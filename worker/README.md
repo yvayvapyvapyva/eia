@@ -121,8 +121,8 @@ REPORT_CHAT_ID_AVTODROM
 `REPORT_BOT_TOKEN` нужен только если отчёты должен слать отдельный третий бот.
 Если его нет, используется `CHANNEL_BOT_TOKEN`.
 
-Для одного общего бота на все проекты можно задать `WEBAPP_BOT_TOKEN`
-без суффикса проекта.
+Текущая схема репозитория — один бот и один канал на все проекты:
+`WEBAPP_BOT_TOKEN`, `REPORT_CHAT_ID`, `CHANNEL_ID`, `SUBSCRIBE_URL`.
 
 ### 2. Канал
 
@@ -137,21 +137,21 @@ SUBSCRIBE_URL = "https://t.me/your_channel"
 
 ### 3. Секреты
 
-Если один бот делает всё:
+Если один бот делает всё (текущая схема):
 
 ```bash
 cd worker
 
-wrangler secret put WEBAPP_BOT_TOKEN_AVTODROM
-wrangler secret put REPORT_CHAT_ID_AVTODROM
+wrangler secret put WEBAPP_BOT_TOKEN
+wrangler secret put REPORT_CHAT_ID
 ```
 
 Если Mini App и канал/отчёты — разные боты:
 
 ```bash
-wrangler secret put WEBAPP_BOT_TOKEN_AVTODROM
+wrangler secret put WEBAPP_BOT_TOKEN
 wrangler secret put CHANNEL_BOT_TOKEN
-wrangler secret put REPORT_CHAT_ID_AVTODROM
+wrangler secret put REPORT_CHAT_ID
 ```
 
 Можно залить всё сразу из `.dev.vars`:

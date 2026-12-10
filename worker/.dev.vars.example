@@ -1,20 +1,16 @@
 # Скопируйте в .dev.vars для `wrangler dev` и заполните.
 # .dev.vars в .gitignore и в репозиторий не попадает.
 
-# Вариант 1: один бот на все проекты, он же админ канала и шлёт отчёты.
-# Тогда задайте глобальные имена без суффикса проекта:
-# WEBAPP_BOT_TOKEN=123456789:REPLACE_ME
-# REPORT_CHAT_ID=123456789
-# Для avtodrom можно оставить и проектные имена:
-WEBAPP_BOT_TOKEN_AVTODROM=123456789:REPLACE_ME
-REPORT_CHAT_ID_AVTODROM=123456789
-# CHANNEL_BOT_TOKEN и REPORT_BOT_TOKEN можно не задавать:
-# воркер возьмёт токен выше для getChatMember и sendMessage.
+# Один бот на все проекты: владеет Mini App, он же админ канала
+# и отправитель отчётов. Достаточно глобальных имён без суффикса.
+WEBAPP_BOT_TOKEN=123456789:REPLACE_ME
+REPORT_CHAT_ID=123456789
 
-# Вариант 2: Mini App привязан к одному боту, а канал/отчёты — к другому.
-# Раскомментируйте и задайте токен бота-админа/отчётника.
-# WEBAPP_BOT_TOKEN_AVTODROM=123456789:REPLACE_WEBAPP
-# CHANNEL_BOT_TOKEN=987654321:REPLACE_ADMIN
+# CHANNEL_BOT_TOKEN и REPORT_BOT_TOKEN не нужны: воркер использует
+# WEBAPP_BOT_TOKEN и для getChatMember, и для sendMessage.
 
-# Куда присылать отчёты avtodrom (личка, группа или канал).
-REPORT_CHAT_ID_AVTODROM=123456789
+# Если когда-нибудь понадобится отдельный бот/чат для проекта,
+# можно переопределить проектные имена:
+# WEBAPP_BOT_TOKEN_<PROJECT>=...
+# REPORT_CHAT_ID_<PROJECT>=...
+# CHANNEL_BOT_TOKEN=...
