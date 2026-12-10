@@ -52,7 +52,6 @@
   let reportSent = false;
   let onAllowed = null;
   let subscribeUrl = String(cfg.subscribeUrl || '');
-  let recheckTimer = 0;
 
   function ensureDom() {
     if (root) return;
@@ -90,24 +89,12 @@
 
     subscribeBtn.addEventListener('click', openSubscribe);
     retryBtn.addEventListener('click', function () { runCheck(); });
-
-    // Автопроверка нужна только пока окно подписки открыто: вернулся
-    // из канала — сразу перепроверили. После успешного запуска больше
-    // не проверяем: если подписка была на старте, приложение работает.
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) scheduleRecheck();
-    });
-    window.addEventListener('focus', scheduleRecheck);
-    window.addEventListener('pageshow', scheduleRecheck);
-    try {
-      const wa = window.Telegram && window.Telegram.WebApp;
-      if (wa && typeof wa.onEvent === 'function') wa.onEvent('viewportChanged', scheduleRecheck);
-    } catch (e) {}
   }
 
   function showChecking() {
     ensureDom();
     root.hidden = false;
+    titleEl.hidden = false;
     titleEl.textContent = 'Проверяем доступ';
     textEl.textContent = 'Приложение работает только для подписчиков канала КОЛЕСО ВОЖДЕНИЕ.';
     spinnerEl.hidden = false;
@@ -120,18 +107,23 @@
     ensureDom();
     if (url) subscribeUrl = String(url);
     root.hidden = false;
-    titleEl.textContent = 'Подписка на канал';
+    titleEl.hidden = true;
+    titleEl.textContent = '';
     textEl.textContent = 'Приложение работает только для подписчиков канала КОЛЕСО ВОЖДЕНИЕ.';
     spinnerEl.hidden = true;
     actionsEl.hidden = false;
     actionsErrEl.hidden = true;
     subscribeBtn.hidden = !subscribeUrl;
-    noteEl.textContent = subscribeUrl ? '' : 'Ссылка на канал не настроена. Сообщите администратору.';
+    const restart = 'После подписки запустите приложение заново.';
+    noteEl.textContent = subscribeUrl
+      ? restart
+      : restart + ' Ссылка на канал не настроена. Сообщите администратору.';
   }
 
   function showError(message) {
     ensureDom();
     root.hidden = false;
+    titleEl.hidden = false;
     titleEl.textContent = 'Не удалось проверить доступ';
     textEl.textContent = message;
     spinnerEl.hidden = true;
@@ -143,6 +135,7 @@
   function showNoTelegram() {
     ensureDom();
     root.hidden = false;
+    titleEl.hidden = false;
     titleEl.textContent = 'Откройте через Telegram';
     textEl.textContent = 'Проверка подписки работает только внутри Telegram. ' +
       'Откройте Mini App из бота.';
@@ -166,16 +159,6 @@
     } catch (e) {
       try { window.open(subscribeUrl, '_blank', 'noopener'); } catch (e2) {}
     }
-  }
-
-  // Перепроверка только для открытого окна подписки. Если доступ уже выдан,
-  // не делаем ничего — приложение продолжает работать до следующего запуска.
-  function scheduleRecheck() {
-    if (granted || checking || !root || root.hidden) return;
-    clearTimeout(recheckTimer);
-    recheckTimer = setTimeout(function () {
-      if (!granted && !checking && !document.hidden) runCheck();
-    }, 700);
   }
 
   function waitForTelegram(timeoutMs) {
