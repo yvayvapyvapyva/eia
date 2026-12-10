@@ -38,6 +38,11 @@ jobs:
         with:
           path: avtodrom/deploy
 
+      # Иногда deploy-pages успевает запросить артефакт раньше, чем он
+      # становится виден через API. Короткая пауза убирает эту гонку.
+      - name: Wait for artifact
+        run: sleep 5
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
