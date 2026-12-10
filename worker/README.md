@@ -65,21 +65,33 @@ POST /v1/<project>/launch
 
 ### 1. Боты
 
-- Бот, к которому привязан Mini App, должен подписывать `initData`.
-  Его токен — `WEBAPP_BOT_TOKEN_<PROJECT>`.
-- Бот-администратор канала нужен для `getChatMember`.
-  Его токен — `CHANNEL_BOT_TOKEN`.
-- Бот для отчётов — `REPORT_BOT_TOKEN` (может совпадать с предыдущими).
+Есть два допустимых варианта.
 
-Если все проекты используют одного бота, достаточно общих
-`WEBAPP_BOT_TOKEN`, `CHANNEL_BOT_TOKEN`, `REPORT_BOT_TOKEN`.
-Для отдельных ботов используйте суффикс проекта, например:
+**Один бот на всё:** владеет Mini App, он же администратор канала и
+отправитель отчётов. Тогда нужен только один токен:
 
 ```text
 WEBAPP_BOT_TOKEN_AVTODROM
-REPORT_BOT_TOKEN_AVTODROM
 REPORT_CHAT_ID_AVTODROM
 ```
+
+`CHANNEL_BOT_TOKEN` и `REPORT_BOT_TOKEN` можно не задавать: воркер
+использует токен WebApp-бота для `getChatMember` и `sendMessage`.
+
+**Два бота:** Mini App привязан к одному боту, а канал и отчёты — к другому.
+Тогда:
+
+```text
+WEBAPP_BOT_TOKEN_AVTODROM   # бот, который подписывает initData
+CHANNEL_BOT_TOKEN           # бот-админ канала и отправитель отчётов
+REPORT_CHAT_ID_AVTODROM
+```
+
+`REPORT_BOT_TOKEN` нужен только если отчёты должен слать отдельный третий бот.
+Если его нет, используется `CHANNEL_BOT_TOKEN`.
+
+Для одного общего бота на все проекты можно задать `WEBAPP_BOT_TOKEN`
+без суффикса проекта.
 
 ### 2. Канал
 
@@ -94,15 +106,27 @@ SUBSCRIBE_URL = "https://t.me/your_channel"
 
 ### 3. Секреты
 
+Если один бот делает всё:
+
 ```bash
 cd worker
 
 wrangler secret put WEBAPP_BOT_TOKEN_AVTODROM
-wrangler secret put CHANNEL_BOT_TOKEN
-wrangler secret put REPORT_BOT_TOKEN
-
-# Куда присылать отчёты avtodrom
 wrangler secret put REPORT_CHAT_ID_AVTODROM
+```
+
+Если Mini App и канал/отчёты — разные боты:
+
+```bash
+wrangler secret put WEBAPP_BOT_TOKEN_AVTODROM
+wrangler secret put CHANNEL_BOT_TOKEN
+wrangler secret put REPORT_CHAT_ID_AVTODROM
+```
+
+Можно залить всё сразу из `.dev.vars`:
+
+```bash
+wrangler secret bulk .dev.vars
 ```
 
 Для локальной разработки скопируйте `.dev.vars.example` в `.dev.vars`.

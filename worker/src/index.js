@@ -94,16 +94,18 @@ function projectKey(project) {
 
 function projectConfig(env, project) {
   const k = projectKey(project);
+  const webappToken = env["WEBAPP_BOT_TOKEN_" + k] || env.WEBAPP_BOT_TOKEN || "";
+
+  // Бот-админ канала и бот для отчётов могут быть одним ботом. Если отдельный
+  // REPORT_BOT_TOKEN не задан, отчёты отправляются токеном админа канала.
+  const channelToken = env.CHANNEL_BOT_TOKEN || webappToken;
+
   return {
-    webappToken: env["WEBAPP_BOT_TOKEN_" + k] || env.WEBAPP_BOT_TOKEN || "",
-    channelToken: env.CHANNEL_BOT_TOKEN
-      || env["WEBAPP_BOT_TOKEN_" + k]
-      || env.WEBAPP_BOT_TOKEN
-      || "",
+    webappToken,
+    channelToken,
     reportToken: env["REPORT_BOT_TOKEN_" + k]
       || env.REPORT_BOT_TOKEN
-      || env["WEBAPP_BOT_TOKEN_" + k]
-      || env.WEBAPP_BOT_TOKEN
+      || channelToken
       || "",
     reportChat: env["REPORT_CHAT_ID_" + k] || env.REPORT_CHAT_ID || "",
   };
