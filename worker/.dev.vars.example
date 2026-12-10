@@ -1,0 +1,16 @@
+# Скопируйте в .dev.vars для `wrangler dev` и заполните.
+# .dev.vars в .gitignore.
+
+# Токен бота, к которому привязан Mini App avtodrom.
+# Нужен для проверки подписи initData.
+WEBAPP_BOT_TOKEN_AVTODROM=123456789:REPLACE_ME
+
+# Бот-администратор канала. Может быть тем же ботом.
+# Используется только для getChatMember.
+CHANNEL_BOT_TOKEN=123456789:REPLACE_ME
+
+# Бот для отправки отчётов. Может совпадать с предыдущими.
+REPORT_BOT_TOKEN=123456789:REPLACE_ME
+
+# Куда присылать отчёты avtodrom (личка, группа или канал).
+REPORT_CHAT_ID_AVTODROM=123456789

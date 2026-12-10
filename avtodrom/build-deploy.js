@@ -63,6 +63,14 @@ if (/cdn\.babylonjs\.com|assets\.babylonjs\.com|telegram\.org\/js\/telegram-web-
 
 fs.mkdirSync(path.join(OUT, 'auto'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
+// GitHub Pages: отключаем Jekyll, чтобы он не трогал файлы и папки.
+fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+// config.js и access-gate.js не инлайним: их можно править в deploy
+// (URL воркера, gate) без пересборки минифицированного бандла.
+for (const f of ['config.js', 'access-gate.js']) {
+  if (!fs.existsSync(path.join(ROOT, f))) throw new Error('нет ' + f);
+  fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
+}
 fs.copyFileSync(path.join(ROOT, 'auto', 'car.glb'), path.join(OUT, 'auto', 'car.glb'));
 // Надстройки моделей (<модель>.cfg.js) грузятся рантаймом отдельно — копируем как есть.
 for (const f of fs.readdirSync(path.join(ROOT, 'auto'))) {

@@ -1,0 +1,58 @@
+# eia
+
+Монорепозиторий Mini Apps для одного Telegram-бота и одного канала.
+
+## Проекты
+
+| Папка | Что это |
+|---|---|
+| `avtodrom/` | 3D-автодром: площадка, машина, реплеи, упражнения |
+| `worker/` | Общий Cloudflare Worker: отчёты о запуске и проверка подписки на канал |
+| `project-2/` | Место для следующих проектов |
+
+## avtodrom
+
+Исходники и сборка:
+
+```bash
+cd avtodrom
+node build-deploy.js
+```
+
+Результат сборки — `avtodrom/deploy/`. Именно содержимое этой папки
+загружается в Yandex Object Storage:
+
+- если бакет на один проект — можно в корень бакета;
+- если проектов несколько — в префикс `avtodrom/` (тогда URL приложения
+  станет `https://<bucket>/avtodrom/`).
+
+После смены пути обновите URL Mini App в BotFather.
+
+Локальный запуск: открыть `avtodrom/index.html` через HTTP-сервер
+(например, Live Server), не через `file://`.
+
+## GitHub Pages
+
+Сборка публикуется workflow `.github/workflows/pages.yml`: он загружает
+готовую папку `avtodrom/deploy` как артефакт Pages.
+
+Что сделать один раз в GitHub:
+
+1. Settings → Pages → Source: **GitHub Actions**.
+2. Запушить сборку в `main` (или запустить workflow вручную).
+
+URL проекта будет вида:
+
+```text
+https://<user>.github.io/eia/
+```
+
+Все пути внутри `deploy` относительные (`vendor/...`, `auto/...`, `video/...`),
+поэтому та же сборка работает и из корня домена, и из подпапки, и из
+Yandex Object Storage. Главное — сохранять структуру папки `deploy`
+и открывать приложение по URL с завершающим `/` (GitHub Pages это делает
+автоматически).
+
+## Worker
+
+Инструкция по настройке и деплою: [`worker/README.md`](worker/README.md).

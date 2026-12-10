@@ -1,0 +1,19 @@
+name = "eia-api"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+
+[vars]
+# Один канал на все проекты.
+CHANNEL_ID = "@replace_me"
+SUBSCRIBE_URL = "https://t.me/replace_me"
+
+# "*" удобно на старте; в продакшене перечислите домены проектов.
+ALLOWED_ORIGINS = "*"
+
+# Сколько секунд считать initData свежим.
+MAX_AUTH_AGE_SECONDS = "86400"
+
+# Опционально: KV для кэша подписки между изолятами.
+# [[kv_namespaces]]
+# binding = "ACCESS_CACHE"
+# id = "replace_with_kv_id"
