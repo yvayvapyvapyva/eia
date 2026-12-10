@@ -1,3 +1,4 @@
+# Публикует уже собранную минифицированную папку avtodrom/deploy.
 name: Deploy avtodrom to GitHub Pages
 
 on:
