@@ -104,6 +104,40 @@
         } catch (e) { return null; }
     }
 
+    // Прямая отправка меты в общий воркер (без гейта). Используется PAD:
+    // редактор не блокируется подпиской, но отчёт всё равно уходит.
+    function postReportMeta(meta) {
+        try {
+            const cfg = window.EIA_CONFIG;
+            const wa = window.Telegram && window.Telegram.WebApp;
+            if (!cfg || !cfg.apiBase || !wa || !wa.initData) return;
+            const base = String(cfg.apiBase).replace(/\/+$/, '');
+            const project = encodeURIComponent(cfg.project || 'pad');
+            fetch(base + '/v1/' + project + '/launch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ initData: wa.initData, meta: meta || null }),
+            }).catch(() => {});
+        } catch (e) {}
+    }
+
+    var launchMetaSent = false;
+    function sendLaunchMeta(extra) {
+        if (launchMetaSent) return;
+        launchMetaSent = true;
+        let posted = false;
+        const go = () => {
+            if (posted) return;
+            posted = true;
+            postReportMeta(buildReportMeta(extra));
+        };
+        if (window._tgInitDone) go();
+        else if (typeof window.onTgReady === 'function') {
+            window.onTgReady(go);
+            setTimeout(go, 6000);
+        } else go();
+    }
+
     function sendLaunchReport() {
         try {
             const wa = window.Telegram && window.Telegram.WebApp;
@@ -134,16 +168,13 @@
 
     // Отправляет отчёт о загрузке сцены из менеджера сцен (такой же формат, что и запуск).
     function sendSceneReport(sceneName, sceneId) {
-        // При включённом гейте отчёт о сцене идёт через общий воркер.
-        if (window.EIA_CONFIG && window.EIA_CONFIG.gate && window.EIA_CONFIG.apiBase
-            && window.AccessGate && typeof window.AccessGate.report === 'function') {
-            try {
-                window.AccessGate.report(buildReportMeta({
-                    sceneName: sceneName || '',
-                    sceneId: sceneId || '',
-                    source: 'menu',
-                }));
-            } catch (e) {}
+        // Отчёт о сцене идёт через общий воркер, если он настроен.
+        if (window.EIA_CONFIG && window.EIA_CONFIG.apiBase) {
+            postReportMeta(buildReportMeta({
+                sceneName: sceneName || '',
+                sceneId: sceneId || '',
+                source: 'menu',
+            }));
             return;
         }
         try {
@@ -174,20 +205,24 @@
     window.sendSceneReport = sendSceneReport;
     window.buildReportMeta = buildReportMeta;
 
-    const gateOn = !!(window.EIA_CONFIG && window.EIA_CONFIG.gate && window.EIA_CONFIG.apiBase);
-    if (window.disableLaunchReport !== true && !gateOn) {
-        // Отчёт о запуске отправляем только после того, как Telegram
-        // проинициализирован — иначе userSummary() вернёт 'default'.
-        if (window._tgInitDone) {
-            sendLaunchReportOnce();
-        } else if (typeof window.onTgReady === 'function') {
-            window.onTgReady(sendLaunchReportOnce);
-            // Резерв: если SDK Telegram так и не загрузился (недоступен/заблокирован),
-            // через 6 секунд всё равно отправляем анонимный отчёт, чтобы запуск
-            // не потерялся совсем.
-            setTimeout(sendLaunchReportOnce, 6000);
+    const cfg = window.EIA_CONFIG || {};
+    const hasNewApi = !!(cfg.apiBase);
+    if (window.disableLaunchReport !== true) {
+        if (hasNewApi && window.AccessGate && typeof window.AccessGate.report === 'function') {
+            // Viewer: отчёт о запуске отправляет access-gate вместе с проверкой.
+        } else if (hasNewApi) {
+            // PAD-редактор: без гейта, но отчёт идёт в общий воркер.
+            sendLaunchMeta();
         } else {
-            sendLaunchReportOnce();
+            // Старый report_proxy.
+            if (window._tgInitDone) {
+                sendLaunchReportOnce();
+            } else if (typeof window.onTgReady === 'function') {
+                window.onTgReady(sendLaunchReportOnce);
+                setTimeout(sendLaunchReportOnce, 6000);
+            } else {
+                sendLaunchReportOnce();
+            }
         }
     }
 })();

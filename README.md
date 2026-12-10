@@ -55,7 +55,8 @@ node pad/build-minified.js
 ```
 
 Результат — `pad/deploy-2files/` (`pad.html`, `viewer.html`, `pic/`, `znaki/`).
-PAD и viewer используют общий воркер с проектом `pad` и проверку подписки.
+PAD-редактор работает без блокировки, viewer использует проверку подписки;
+оба отправляют отчёты через общий воркер (проект `pad`).
 
 ## GitHub Pages
 
