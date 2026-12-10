@@ -112,5 +112,7 @@ for (const page of ['pad.html', 'viewer.html']) {
 }
 
 fs.writeFileSync(path.join(output, 'version.txt'), version);
+// GitHub Pages: корень /pad/ должен открывать PAD, а не 404.
+fs.copyFileSync(path.join(output, 'pad.html'), path.join(output, 'index.html'));
 
 console.log(`Minified PAD deploy bundle created: ${output} (version ${version})`);
