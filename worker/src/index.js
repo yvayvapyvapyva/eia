@@ -205,7 +205,9 @@ async function checkMembership(userId, cfg, env, force) {
     || (r.status === "restricted" && r.is_member === true);
 
   const value = { allowed, status: r.status || "unknown" };
-  await cacheSet(env, cacheKey, value, allowed ? 300 : 30);
+  // Успех кэшируем недолго: после отписки доступ должен отваливаться
+  // в пределах минуты даже без force.
+  await cacheSet(env, cacheKey, value, allowed ? 60 : 30);
   return value;
 }
 

@@ -49,10 +49,14 @@
   let actionsEl = null, actionsErrEl = null, subscribeBtn = null, checkBtn = null, retryBtn = null, noteEl = null;
   let granted = false;
   let checking = false;
+  let started = false;
   let reportSent = false;
   let onAllowed = null;
   let subscribeUrl = String(cfg.subscribeUrl || '');
   let recheckTimer = 0;
+  let lastAutoCheck = 0;
+  const AUTO_CHECK_MS = 60000;   // фоновая перепроверка, пока приложение открыто
+  const AUTO_CHECK_MIN_GAP = 3000; // не дёргаем сервер на каждый focus подряд
 
   function ensureDom() {
     if (root) return;
@@ -95,9 +99,9 @@
     retryBtn.addEventListener('click', function () { runCheck(true); });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) scheduleRecheck();
+      if (!document.hidden) scheduleRecheck(true);
     });
-    window.addEventListener('focus', scheduleRecheck);
+    window.addEventListener('focus', function () { scheduleRecheck(true); });
   }
 
   function showChecking() {
@@ -164,12 +168,42 @@
     }
   }
 
-  function scheduleRecheck() {
-    if (granted || checking || !root || root.hidden) return;
+  // force=true — проверка с обходом серверного кэша (возврат из канала).
+  // force=false — фоновая, может взять кэш.
+  function scheduleRecheck(force) {
+    if (checking || !started) return;
+    if (!granted && (!root || root.hidden)) return;
+    const now = Date.now();
+    if (now - lastAutoCheck < AUTO_CHECK_MIN_GAP) return;
+    lastAutoCheck = now;
     clearTimeout(recheckTimer);
     recheckTimer = setTimeout(function () {
-      if (!granted && !checking && root && !root.hidden) runCheck(true);
-    }, 700);
+      if (checking || document.hidden) return;
+      runCheck(!!force, { silent: true });
+    }, 500);
+  }
+
+  // Отзыв доступа: гасим кинематический реплей и входы, чтобы машина
+  // не продолжала ехать под заблокирующим окном.
+  function revokeAccess() {
+    granted = false;
+    try {
+      const R = window.Replay;
+      if (R && (R.isPlaying?.() || R.isPaused?.())) R.stopPlayback();
+    } catch (e) {}
+    try {
+      if (typeof keys !== 'undefined') for (const k in keys) keys[k] = false;
+    } catch (e) {}
+    try {
+      if (typeof touchThrottle !== 'undefined') touchThrottle = 0;
+      if (typeof touchSteerEnabled !== 'undefined') touchSteerEnabled = false;
+    } catch (e) {}
+    try {
+      if (typeof CAR !== 'undefined' && CAR) { CAR.v = 0; CAR.steer = 0; }
+    } catch (e) {}
+    try {
+      if (typeof syncDvThrottle === 'function') syncDvThrottle();
+    } catch (e) {}
   }
 
   function waitForTelegram(timeoutMs) {
@@ -191,78 +225,91 @@
     } catch (e) { return null; }
   }
 
-  async function runCheck(force) {
-    if (granted || checking) return;
+  async function runCheck(force, opts) {
+    if (checking) return;
+    const silent = !!(opts && opts.silent);
     checking = true;
-    showChecking();
 
-    let wa = null;
     try {
-      wa = await waitForTelegram(8000);
-    } catch (e) {}
+      // Фоновая проверка уже пущенного приложения не показывает спиннер.
+      if (!silent || !granted) showChecking();
 
-    if (!wa || !wa.initData) {
+      let wa = null;
+      try {
+        wa = await waitForTelegram(8000);
+      } catch (e) {}
+
+      if (!wa || !wa.initData) {
+        if (silent && granted) return;
+        showNoTelegram();
+        return;
+      }
+
+      const report = reportSent ? null : buildReport();
+      let res = null;
+      try {
+        res = await fetch(apiBase + '/v1/' + encodeURIComponent(project) + '/launch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: wa.initData,
+            report: report,
+            force: !!force,
+          }),
+        });
+      } catch (e) {
+        // Фоновая проверка не должна выкидывать из приложения из-за сети.
+        if (silent && granted) return;
+        showError('Нет связи с сервером проверки. Проверьте интернет и попробуйте ещё раз.');
+        return;
+      }
+
+      // Запрос дошёл до сервера: повторные проверки уже без отчёта,
+      // чтобы не спамить при нажатии «Я подписался».
+      reportSent = true;
+
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+
+      if (data && data.allowed === true) {
+        granted = true;
+        hideGate();
+        const fn = onAllowed;
+        onAllowed = null;
+        if (fn) { try { fn(); } catch (e) { console.error(e); } }
+        return;
+      }
+
+      if (data && data.error === 'telegram_unavailable') {
+        if (silent && granted) return;
+        showError('Telegram временно недоступен. Попробуйте ещё раз через минуту.');
+        return;
+      }
+      if (data && data.error === 'no_init_data') {
+        if (granted) revokeAccess();
+        showNoTelegram();
+        return;
+      }
+      if (data && data.error === 'invalid_init_data') {
+        if (granted) revokeAccess();
+        showError('Не удалось проверить данные Telegram. Перезапустите приложение.');
+        return;
+      }
+      if (data && data.allowed === false) {
+        if (granted) revokeAccess();
+        showDenied(data.subscribeUrl || subscribeUrl);
+        return;
+      }
+
+      if (silent && granted) return;
+      showError('Сервер проверки ответил неожиданно. Попробуйте ещё раз.');
+    } finally {
       checking = false;
-      showNoTelegram();
-      return;
     }
-
-    const report = reportSent ? null : buildReport();
-    let res = null;
-    try {
-      res = await fetch(apiBase + '/v1/' + encodeURIComponent(project) + '/launch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          initData: wa.initData,
-          report: report,
-          force: !!force,
-        }),
-      });
-    } catch (e) {
-      checking = false;
-      showError('Нет связи с сервером проверки. Проверьте интернет и попробуйте ещё раз.');
-      return;
-    }
-
-    // Запрос дошёл до сервера: повторные проверки уже без отчёта,
-    // чтобы не спамить при нажатии «Я подписался».
-    reportSent = true;
-
-    let data = null;
-    try { data = await res.json(); } catch (e) {}
-    checking = false;
-
-    if (data && data.allowed === true) {
-      granted = true;
-      hideGate();
-      const fn = onAllowed;
-      onAllowed = null;
-      if (fn) { try { fn(); } catch (e) { console.error(e); } }
-      return;
-    }
-
-    if (data && data.error === 'telegram_unavailable') {
-      showError('Telegram временно недоступен. Попробуйте ещё раз через минуту.');
-      return;
-    }
-    if (data && data.error === 'no_init_data') {
-      showNoTelegram();
-      return;
-    }
-    if (data && data.error === 'invalid_init_data') {
-      showError('Не удалось проверить данные Telegram. Перезапустите приложение.');
-      return;
-    }
-    if (data && data.allowed === false) {
-      showDenied(data.subscribeUrl || subscribeUrl);
-      return;
-    }
-
-    showError('Сервер проверки ответил неожиданно. Попробуйте ещё раз.');
   }
 
   function requireAccess(fn) {
+    started = true;
     if (granted) {
       try { fn(); } catch (e) { console.error(e); }
       return;
@@ -274,6 +321,15 @@
   window.AccessGate = {
     enabled: true,
     require: requireAccess,
-    check: function () { return runCheck(true); },
+    check: function () { return runCheck(true, { silent: granted }); },
   };
+
+  // Пока приложение открыто, раз в минуту тихо проверяем подписку.
+  // Возврат из канала дополнительно проверяется через focus/visibility
+  // с обходом серверного кэша.
+  setInterval(function () {
+    if (started && granted && !document.hidden && !checking) {
+      runCheck(false, { silent: true });
+    }
+  }, AUTO_CHECK_MS);
 })();
