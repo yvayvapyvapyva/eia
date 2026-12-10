@@ -17,8 +17,8 @@ cd avtodrom
 node build-deploy.js
 ```
 
-Результат — `avtodrom/deploy/`. Содержимое этой папки загружается
-в Yandex Object Storage.
+Результат — `avtodrom/deploy/`. Содержимое этой папки публикуется
+на GitHub Pages workflow `.github/workflows/pages.yml`.
 
 ## Проверка подписки
 

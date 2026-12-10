@@ -201,6 +201,5 @@ wrangler tail
 можно задать `ALLOWED_ORIGINS_<PROJECT>`.
 
 В продакшене лучше не оставлять `*`, а перечислить домены, с которых
-открываются Mini Apps. Для Yandex Object Storage это будет домен сайта
-бакета (например, `https://<bucket>.website.yandexcloud.net`) или ваш
-собственный домен.
+открываются Mini Apps. Для этого репозитория это GitHub Pages:
+`https://yvayvapyvapyva.github.io`.

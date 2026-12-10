@@ -102,19 +102,13 @@ SIGNS_OWNER_LOGIN=eliseev88888 ./pad/deploy.sh
 
 ## Статика
 
-Основной хостинг — GitHub Pages, папка `/eia/pad/`:
+Хостинг — GitHub Pages, папка `/eia/pad/`:
 
 - PAD: https://yvayvapyvapyva.github.io/eia/pad/
 - viewer: https://yvayvapyvapyva.github.io/eia/pad/viewer.html
 
 Сборка: `node pad/build-minified.js`. Workflow Pages публикует
 `pad/deploy-2files/` автоматически после пуша.
-
-Резервный вариант — Yandex Object Storage:
-
-- Бакет: `pad2`
-- Сайт: https://pad2.website.yandexcloud.net/
-- Публикация: `yc storage s3 cp --recursive pad/deploy-2files/ s3://pad2/`.
 
 `version.txt` и встроенная проверка версии сбрасывают кэш Telegram WebView;
 при деплое меняйте `pad/version.txt`.

@@ -8,7 +8,7 @@ CHANNEL_ID = "@koleso_vozhdenie"
 SUBSCRIBE_URL = "https://t.me/koleso_vozhdenie"
 
 # "*" удобно на старте; в продакшене перечислите домены проектов.
-ALLOWED_ORIGINS = "https://yvayvapyvapyva.github.io,https://pad2.website.yandexcloud.net"
+ALLOWED_ORIGINS = "https://yvayvapyvapyva.github.io"
 
 # Сколько секунд считать initData свежим.
 MAX_AUTH_AGE_SECONDS = "86400"
