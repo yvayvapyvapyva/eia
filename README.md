@@ -47,18 +47,19 @@ node build.mjs
 
 ## GitHub Pages
 
-Сборка публикуется workflow `.github/workflows/pages.yml`: он загружает
-готовую папку `avtodrom/deploy` как артефакт Pages.
+Сборка публикуется workflow `.github/workflows/pages.yml`: он собирает
+сайт из `avtodrom/deploy` (корень) и `scep/build` (папка `/scep/`).
 
 Что сделать один раз в GitHub:
 
 1. Settings → Pages → Source: **GitHub Actions**.
 2. Запушить сборку в `main` (или запустить workflow вручную).
 
-URL проекта будет вида:
+URL проектов:
 
 ```text
-https://<user>.github.io/eia/
+https://<user>.github.io/eia/       — avtodrom
+https://<user>.github.io/eia/scep/  — scep
 ```
 
 Все пути внутри `deploy` относительные (`vendor/...`, `auto/...`, `video/...`),

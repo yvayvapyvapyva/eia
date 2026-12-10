@@ -1,11 +1,14 @@
-# Публикует уже собранную минифицированную папку avtodrom/deploy.
-name: Deploy avtodrom to GitHub Pages
+# Публикует собранные приложения:
+#   /            — avtodrom
+#   /scep/       — scep
+name: Deploy eia to GitHub Pages
 
 on:
   push:
     branches: [main]
     paths:
       - 'avtodrom/deploy/**'
+      - 'scep/build/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -31,12 +34,21 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      # Публикуем уже собранную минифицированную версию.
-      # Сборка выполняется локально: cd avtodrom && node build-deploy.js
-      - name: Upload avtodrom/deploy
+      # Публикуем уже собранные минифицированные версии.
+      # Сборка выполняется локально:
+      #   cd avtodrom && node build-deploy.js
+      #   cd scep && node build.mjs
+      - name: Prepare site
+        run: |
+          rm -rf _site
+          mkdir -p _site/scep
+          cp -R avtodrom/deploy/. _site/
+          cp -R scep/build/. _site/scep/
+
+      - name: Upload site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: avtodrom/deploy
+          path: _site
 
       # Иногда deploy-pages успевает запросить артефакт раньше, чем он
       # становится виден через API. Короткая пауза убирает эту гонку.
