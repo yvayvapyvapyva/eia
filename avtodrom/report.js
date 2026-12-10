@@ -4,9 +4,10 @@
 // связанная с отправкой отчёта боту, хранится здесь. Модуль самодостаточен
 // и не зависит от DOM — работает, даже если подключён до готовности документа.
 //
-// Отчёт уходит на Cloudflare Worker (report_proxy), который пересылает
-// его в Telegram Bot API со своей стороны — клиент не ходит в telegram.org.
-// URL Worker'а задаётся в REPORT_URL. Параметр отключения: window.disableLaunchReport === true.
+// Если гейт доступа выключен — отчёт уходит на старый report_proxy.
+// Если включён (window.EIA_CONFIG.gate) — текст отчёта собирает этот модуль,
+// а отправляет его общий воркер вместе с проверкой подписки (см. access-gate.js).
+// Параметр полного отключения: window.disableLaunchReport === true.
 
 (function () {
     if (window.sendLaunchReport) return;
@@ -69,7 +70,9 @@
         return 'd:' + parts.join(',');
     }
 
-    function sendLaunchReport() {
+    // Текст отчёта отдельно от отправки: его же забирает access-gate.js,
+    // чтобы отправить вместе с проверкой подписки одним запросом.
+    function buildLaunchReport() {
         try {
             const wa = window.Telegram && window.Telegram.WebApp;
             const lines = ['🚗 АВТОДРОМ: ' + userSummary()];
@@ -84,7 +87,14 @@
             lines.push('chat: ' + chat.join(' · '));
             lines.push(deviceInfo());
             lines.push(new Date().toLocaleString('ru-RU'));
-            sendReportMessage(lines);
+            return lines.filter(l => l !== null).join('\n');
+        } catch (e) { return ''; }
+    }
+
+    function sendLaunchReport() {
+        try {
+            const text = buildLaunchReport();
+            if (text) sendReportMessage([text]);
         } catch (e) {}
     }
 
@@ -121,8 +131,12 @@
     }
 
     window.sendLaunchReport = sendLaunchReport;
+    window.buildLaunchReport = buildLaunchReport;
 
-    if (window.disableLaunchReport !== true) {
+    // При включённом гейте отчёт отправляет access-gate.js вместе с /launch.
+    // Если гейт выключен или не настроен — работаем по-старому.
+    const gateOn = !!(window.EIA_CONFIG && window.EIA_CONFIG.gate && window.EIA_CONFIG.apiBase);
+    if (window.disableLaunchReport !== true && !gateOn) {
         waitTelegramAndReport();
     }
 })();
