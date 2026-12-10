@@ -14,7 +14,15 @@ POST /v1/<project>/launch
 ```json
 {
   "initData": "query_id=...&user=...&auth_date=...&hash=...",
-  "report": "🚗 АВТОДРОМ: ..."
+  "meta": {
+    "platform": "ios",
+    "version": "8.0",
+    "chatType": "private",
+    "screen": "390x844",
+    "language": "ru",
+    "device": "iPhone (iOS 17.0)",
+    "tz": "Europe/Moscow"
+  }
 }
 ```
 
@@ -48,6 +56,8 @@ POST /v1/<project>/launch
 ```
 
 Проверка `getChatMember` выполняется при каждом запуске. Кэша нет.
+Текст отчёта собирается в воркере из проверенного `user` и `meta`;
+клиентский текст отчёта больше не принимается.
 
 ## Как это работает
 

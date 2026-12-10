@@ -174,9 +174,9 @@
     });
   }
 
-  function buildReport() {
+  function buildReportMeta() {
     try {
-      return typeof window.buildLaunchReport === 'function' ? window.buildLaunchReport() : null;
+      return typeof window.buildReportMeta === 'function' ? window.buildReportMeta() : null;
     } catch (e) { return null; }
   }
 
@@ -197,7 +197,7 @@
         return;
       }
 
-      const report = reportSent ? null : buildReport();
+      const meta = reportSent ? null : buildReportMeta();
       let res = null;
       try {
         res = await fetch(apiBase + '/v1/' + encodeURIComponent(project) + '/launch', {
@@ -205,7 +205,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             initData: wa.initData,
-            report: report,
+            meta: meta,
           }),
         });
       } catch (e) {

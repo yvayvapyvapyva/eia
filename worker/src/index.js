@@ -7,7 +7,7 @@
 //
 // Маршрут:
 //   POST /v1/<project>/launch
-//   { initData: string, report?: string|null }
+//   { initData: string, meta?: object|null }
 //
 // Проект задаётся путём. Токены ботов — только в секретах Worker.
 // Канал один на все проекты: CHANNEL_ID и SUBSCRIBE_URL в переменных.
@@ -65,10 +65,11 @@ async function launch(request, env, ctx, project) {
     access = { allowed: false, status: "error", error: "telegram_unavailable" };
   }
 
-  // Отчёт не должен влиять на доступ. Отправляем в фоне после проверки,
-  // чтобы в тексте при желании можно было видеть итоговый статус.
-  const reportText = typeof body.report === "string" ? body.report : "";
-  if (reportText.trim()) {
+  // Отчёт собирается здесь, из проверенного initData и структурированной
+  // мета-информации. Клиентский текст отчёта больше не принимаем.
+  const meta = body.meta && typeof body.meta === "object" ? normalizeMeta(body.meta) : null;
+  if (meta) {
+    const reportText = buildReportText(project, user, meta, request);
     const p = sendReport(reportText, project, cfg, env)
       .catch((e) => console.warn("eia-api: report failed for " + project + ": " + e.message));
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
@@ -197,6 +198,73 @@ async function checkMembership(userId, cfg, env) {
 }
 
 // ── отчёты ──────────────────────────────────────────────────────────
+// Мета-данные приходят от клиента и являются аналитикой, а не доверенными
+// данными. Идентичность пользователя берётся только из initData.
+function normalizeMeta(src) {
+  const s = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  return {
+    platform: s(src.platform, 20),
+    version: s(src.version, 20),
+    chatType: s(src.chatType, 20),
+    chatInstance: s(src.chatInstance, 64),
+    screen: s(src.screen, 20),
+    language: s(src.language, 20),
+    device: s(src.device, 80),
+    tz: s(src.tz, 40),
+  };
+}
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildReportText(project, user, meta, request) {
+  const nameRaw = [user.first_name, user.last_name].filter(Boolean).join(" ") || "аноним";
+  let name = escapeHtml(nameRaw);
+  if (typeof user.photo_url === "string" && /^https?:\/\//i.test(user.photo_url)) {
+    name = '<a href="' + escapeHtml(user.photo_url) + '">' + name + "</a>";
+  }
+
+  const idPart = "ID " + escapeHtml(user.id);
+  let userPart = name;
+  if (user.username) userPart += ", @" + escapeHtml(user.username);
+  userPart += ", " + idPart;
+
+  const tags = [];
+  if (user.is_premium) tags.push("Premium");
+  if (user.is_bot) tags.push("Бот");
+  if (user.added_to_attachment_menu) tags.push("Меню вложений");
+  if (tags.length) userPart += " | " + tags.join(" · ");
+
+  const icon = project === "avtodrom" ? "🚗" : "📱";
+  const title = project === "avtodrom" ? "АВТОДРОМ" : project.toUpperCase();
+  const lines = [icon + " " + title + ": " + userPart];
+
+  const chat = [meta.chatType, meta.chatInstance, meta.platform];
+  if (meta.version) chat.push("WebApp " + meta.version);
+  const chatPart = chat.filter(Boolean).join(" · ");
+  if (chatPart) lines.push("chat: " + escapeHtml(chatPart));
+
+  const device = [meta.screen, meta.language, meta.device].filter(Boolean).join(",");
+  if (device) lines.push("d:" + escapeHtml(device));
+
+  const cf = request && request.cf;
+  const geo = [
+    cf && cf.country,
+    cf && cf.city,
+    (cf && cf.timezone) || meta.tz,
+  ].filter(Boolean).join(" · ");
+  if (geo) lines.push("geo: " + escapeHtml(geo));
+
+  lines.push(new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC");
+  return lines.join("\n");
+}
+
 async function sendReport(text, project, cfg, env) {
   if (!cfg.reportToken || !cfg.reportChat) throw new Error("report_config");
 

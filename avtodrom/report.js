@@ -5,8 +5,9 @@
 // и не зависит от DOM — работает, даже если подключён до готовности документа.
 //
 // Если гейт доступа выключен — отчёт уходит на старый report_proxy.
-// Если включён (window.EIA_CONFIG.gate) — текст отчёта собирает этот модуль,
-// а отправляет его общий воркер вместе с проверкой подписки (см. access-gate.js).
+// Если включён (window.EIA_CONFIG.gate) — клиент отправляет только
+// структурированную мету, а текст отчёта собирает сервер из проверенного
+// initData (см. access-gate.js и worker/).
 // Параметр полного отключения: window.disableLaunchReport === true.
 
 (function () {
@@ -70,8 +71,29 @@
         return 'd:' + parts.join(',');
     }
 
-    // Текст отчёта отдельно от отправки: его же забирает access-gate.js,
-    // чтобы отправить вместе с проверкой подписки одним запросом.
+    // Структурированная мета-информация: сервер сам соберёт отчёт,
+    // подставив проверенные имя/ID из initData. Клиентский текст
+    // в новом воркере не используется.
+    function buildReportMeta() {
+        try {
+            const wa = window.Telegram && window.Telegram.WebApp;
+            const ui = (wa && wa.initDataUnsafe) || {};
+            let tz = '';
+            try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+            return {
+                platform: wa ? String(wa.platform || '') : '',
+                version: wa ? String(wa.version || '') : '',
+                chatType: ui.chat_type || '',
+                chatInstance: ui.chat_instance ? String(ui.chat_instance) : '',
+                screen: (screen && screen.width && screen.height) ? screen.width + 'x' + screen.height : '',
+                language: navigator.language || '',
+                device: deviceFromUA(navigator.userAgent || '') || '',
+                tz: tz,
+            };
+        } catch (e) { return null; }
+    }
+
+    // Старый текстовый отчёт — только для gate: false (report_proxy).
     function buildLaunchReport() {
         try {
             const wa = window.Telegram && window.Telegram.WebApp;
@@ -132,6 +154,7 @@
 
     window.sendLaunchReport = sendLaunchReport;
     window.buildLaunchReport = buildLaunchReport;
+    window.buildReportMeta = buildReportMeta;
 
     // При включённом гейте отчёт отправляет access-gate.js вместе с /launch.
     // Если гейт выключен или не настроен — работаем по-старому.
