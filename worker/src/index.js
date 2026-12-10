@@ -69,7 +69,7 @@ async function launch(request, env, ctx, project) {
   // мета-информации. Клиентский текст отчёта больше не принимаем.
   const meta = body.meta && typeof body.meta === "object" ? normalizeMeta(body.meta) : null;
   if (meta) {
-    const reportText = buildReportText(project, user, meta, request);
+    const reportText = buildReportText(project, user, meta, request, access);
     const p = sendReport(reportText, project, cfg, env)
       .catch((e) => console.warn("eia-api: report failed for " + project + ": " + e.message));
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
@@ -223,7 +223,7 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function buildReportText(project, user, meta, request) {
+function buildReportText(project, user, meta, request, access) {
   const nameRaw = [user.first_name, user.last_name].filter(Boolean).join(" ") || "аноним";
   let name = escapeHtml(nameRaw);
   if (typeof user.photo_url === "string" && /^https?:\/\//i.test(user.photo_url)) {
@@ -244,6 +244,14 @@ function buildReportText(project, user, meta, request) {
   const icon = project === "avtodrom" ? "🚗" : "📱";
   const title = project === "avtodrom" ? "АВТОДРОМ" : project.toUpperCase();
   const lines = [icon + " " + title + ": " + userPart];
+
+  let accessText = "неизвестно";
+  if (access) {
+    if (access.error) accessText = "ошибка проверки (" + access.error + ")";
+    else if (access.allowed) accessText = "подписан (" + (access.status || "member") + ")";
+    else accessText = "не подписан (" + (access.status || "left") + ")";
+  }
+  lines.push("доступ: " + escapeHtml(accessText));
 
   const chat = [meta.chatType, meta.chatInstance, meta.platform];
   if (meta.version) chat.push("WebApp " + meta.version);

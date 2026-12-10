@@ -67,6 +67,24 @@ POST /v1/<project>/launch
 4. Через бота-администратора канала вызывается `getChatMember`.
 5. Отчёт отправляется в фоне через `ctx.waitUntil` и не влияет на доступ.
 
+Пример отчёта:
+
+```text
+[avtodrom]
+🚗 АВТОДРОМ: Иван, @ivan, ID 123 | Premium
+доступ: подписан (member)
+chat: private · 123 · ios · WebApp 8.0
+d:390x844,ru,iPhone (iOS 17.0)
+geo: RU · Москва · Europe/Moscow
+2026-12-10 14:54:03 UTC
+```
+
+Если пользователь не подписан:
+
+```text
+доступ: не подписан (left)
+```
+
 Подписчиком считаются статусы `creator`, `administrator`, `member`,
 а также `restricted` с `is_member: true`.
 
