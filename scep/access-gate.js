@@ -19,12 +19,13 @@
       enabled: false,
       require: function (fn) { try { fn(); } catch (e) {} },
       requireAsync: function () { return Promise.resolve(); },
+      report: function () { return Promise.resolve(); },
     };
     return;
   }
 
   const CSS = [
-    '#eiaGate{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;',
+    '#eiaGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;',
     'background:rgba(10,12,16,.94);color:#e8ebf2;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;',
     '-webkit-user-select:none;user-select:none;}',
     '#eiaGate[hidden]{display:none}',
@@ -181,8 +182,8 @@
     } catch (e) { return null; }
   }
 
-  // Ждём проверку версии (scep): при редиректе на ?v=... не делаем
-  // лишний запрос доступа и не отправляем второй отчёт.
+  // Ждём проверку версии (если приложение её использует): при редиректе
+  // на ?v=... не делаем лишний запрос доступа и не отправляем второй отчёт.
   function waitVersionCheck() {
     const p = window.__versionCheck;
     if (!p || typeof p.then !== 'function') return Promise.resolve();
@@ -264,6 +265,19 @@
     }
   }
 
+  // Дополнительный отчёт без UI (например, загрузка сцены в PAD).
+  // Использует тот же /launch: воркер проверит доступ и отправит meta.
+  function sendReportMeta(meta) {
+    return waitForTelegram(8000).then(function (wa) {
+      if (!wa || !wa.initData) return;
+      return fetch(apiBase + '/v1/' + encodeURIComponent(project) + '/launch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: wa.initData, meta: meta || null }),
+      });
+    }).catch(function () {});
+  }
+
   function requireAccess(fn) {
     if (granted) {
       try { fn(); } catch (e) { console.error(e); }
@@ -279,6 +293,7 @@
     requireAsync: function () {
       return new Promise(function (resolve) { requireAccess(resolve); });
     },
+    report: sendReportMeta,
     check: runCheck,
   };
 })();

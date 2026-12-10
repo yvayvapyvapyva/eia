@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PAD</title>
+    <script>
+        // Старые ссылки на режим вьювера ведут на отдельную страницу viewer.html.
+        const __viewerParams = new URLSearchParams(location.search);
+        if (__viewerParams.get('viewer') === '1') {
+            __viewerParams.delete('viewer');
+            const __qs = __viewerParams.toString();
+            location.replace('viewer.html' + (__qs ? '?' + __qs : '') + location.hash);
+        }
+    </script>
+    <script>
+        // Загружаем Telegram WebApp SDK асинхронно с таймаутом,
+        // чтобы при блокировке/недоступности telegram.org страница
+        // не зависала на десятки секунд (синхронный <script> блокирует рендер).
+        window._tgInitDone = false;
+        window._tgReadyCbs = [];
+        window.onTgReady = function (cb) {
+            if (window._tgInitDone) { try { cb(); } catch (e) {} }
+            else window._tgReadyCbs.push(cb);
+        };
+        function _initTelegram() {
+            if (window._tgInitDone) return;
+            if (!(window.Telegram && window.Telegram.WebApp)) return;
+            window._tgInitDone = true;
+            var wa = window.Telegram.WebApp;
+            wa.ready();
+            wa.expand();
+            if (typeof wa.disableVerticalSwipes === 'function') wa.disableVerticalSwipes();
+            if (typeof wa.requestFullscreen === 'function') {
+                try { wa.requestFullscreen(); } catch (e) {}
+            }
+            var applyTgInsets = function () {
+                var top = 0;
+                var cs = wa.contentSafeAreaInset, sa = wa.safeAreaInset;
+                if (cs && typeof cs.top === 'number') top = Math.max(top, cs.top);
+                if (sa && typeof sa.top === 'number') top = Math.max(top, sa.top);
+                document.documentElement.style.setProperty('--tg-top', Math.max(0, top) + 'px');
+            };
+            applyTgInsets();
+            ['viewportChanged', 'contentSafeAreaChanged', 'safeAreaChanged'].forEach(function (ev) {
+                if (typeof wa.onEvent === 'function') wa.onEvent(ev, applyTgInsets);
+            });
+            var cbs = window._tgReadyCbs;
+            window._tgReadyCbs = [];
+            for (var i = 0; i < cbs.length; i++) {
+                try { cbs[i](); } catch (e) {}
+            }
+        }
+        (function () {
+            var s = document.createElement('script');
+            s.src = 'https://telegram.org/js/telegram-web-app.js';
+            s.async = true;
+            s.onerror = function () { console.warn('Telegram WebApp SDK не загружен'); };
+            var timer = setTimeout(function () { s.src = ''; }, 5000);
+            s.onload = function () { clearTimeout(timer); _initTelegram(); };
+            document.head.appendChild(s);
+        })();
+        // Если SDK уже был в кэше браузера — инициализируем сразу
+        _initTelegram();
+    </script>
+    <script src="config.js"></script>
+    <script src="report.js?v=7"></script>
+    <script src="access-gate.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="pad.css">
+</head>
+<body>
+<div id="loading"><div class="spinner"></div></div>
+<div id="map"></div>
+<button id="addPicBtn" class="fab open">
+    <img id="addPicThumb" alt="">
+</button>
+<button id="addZnakBtn" class="fab">
+    <img id="addZnakThumb" alt="">
+</button>
+<button id="drawBtn" class="fab">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+</button>
+<button id="eraserBtn" class="fab">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><g transform="rotate(45 12 12)"><rect x="7.75" y="2" width="8.5" height="12" rx="2"/><rect x="7.75" y="15" width="8.5" height="6.5" rx="2"/></g></svg>
+</button>
+<button id="textBtn" class="fab" title="Текст">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M5 4v3h5.5v12.5h3V7H19V4z"/></svg>
+</button>
+<button id="locateBtn" class="fab">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+</button>
+<button id="hideUiBtn" class="fab" title="Скрыть элементы управления">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+</button>
+<div id="baseLayerWrap">
+    <button id="baseLayerBtn" class="fab" title="Подложка" aria-label="Подложка">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 2 1 8l11 6 11-6-11-6zm0 2.35L19.3 8 12 11.65 4.7 8 12 4.35zM1 12l11 6 11-6-2.2-1.2L12 15.55 3.2 10.8 1 12zm0 4 11 6 11-6-2.2-1.2L12 19.55 3.2 14.8 1 16z"/></svg>
+    </button>
+    <div id="baseLayerPanel" role="group" aria-label="Подложка карты">
+        <button type="button" data-base-layer="sat">Спутник</button>
+        <button type="button" data-base-layer="map">Схема</button>
+        <button type="button" data-base-layer="hybrid">Гибрид</button>
+    </div>
+</div>
+<button id="pddBtn">ПДД</button>
+<button id="signsExitTop" type="button">Выйти</button>
+<button id="signsSaveTop" type="button"><span class="signs-save-long">Сохранить изменения</span><span class="signs-save-short">Сохранить</span></button>
+<div id="signsExitModal" role="dialog" aria-modal="true" aria-labelledby="signsExitTitle">
+    <div id="signsExitBox">
+        <h3 id="signsExitTitle">Сохранить изменения?</h3>
+        <div id="signsExitInfo">
+            <div>Профиль: <b id="signsExitOwner">eliseev88888</b></div>
+            <div>Знаков: <b id="signsExitBefore">0</b> → <b id="signsExitAfter">0</b></div>
+        </div>
+        <div id="signsExitError" role="alert"></div>
+        <div id="signsExitButtons">
+            <button id="signsExitSave" type="button" class="primary">Сохранить</button>
+            <button id="signsExitDiscard" type="button">Не сохранять</button>
+            <button id="signsExitCancel" type="button">Отмена</button>
+        </div>
+    </div>
+</div>
+<div id="pddModal">
+    <div class="pdd-header">
+        <button id="pddBack" class="pdd-nav">&#8592;</button>
+        <div id="pddTitle">ПДД РФ</div>
+        <button id="pddSearchBtn" class="pdd-nav" title="Поиск">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </button>
+        <button id="pddClose" class="pdd-nav">&#10005;</button>
+    </div>
+    <div class="pdd-search">
+        <input id="pddSearch" type="search" placeholder="Поиск по ПДД..." autocomplete="off" spellcheck="false">
+    </div>
+    <div id="pddBody"></div>
+</div>
+<div id="rotateBtn">
+    <button class="rot-btn" id="rotCCWBtn" title="Против часовой стрелки">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg>
+    </button>
+    <button class="rot-btn" id="rotCWBtn" title="По часовой стрелке">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" style="transform:scaleX(-1)"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg>
+    </button>
+</div>
+<div id="historyBtn">
+    <button class="rot-btn" id="undoBtn" title="Отменить">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="rot-btn" id="redoBtn" title="Вернуть">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+    </button>
+</div>
+<div id="picPanel" class="visible">
+    <div id="picGrid"></div>
+</div>
+<div id="signsGroupsBar">
+    <div id="znakPanelHead">
+        <div id="znakTabs"></div>
+    </div>
+</div>
+<div id="znakModal" class="znak-modal" onclick="if(event.target===this) closeZnakPanel()">
+    <div id="znakPanel" role="dialog" aria-modal="true" aria-label="Добавить знак">
+        <div id="znakTopRow">
+            <input id="znakSearch" type="search" placeholder="Поиск по всем знакам" autocomplete="off" oninput="znakSearchChanged(this.value)">
+            <button id="znakCloseBtn" type="button" aria-label="Закрыть окно" title="Закрыть" onclick="closeZnakPanel()">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+        <div id="znakBody">
+            <div id="znakScroll">
+                <div id="znakGrid"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="colorPanel">
+    <div id="colorRow">
+        <div class="color-btn" data-color="#000000" style="background:#000000;"></div>
+        <div class="color-btn" data-color="#ffffff" style="background:#ffffff;"></div>
+        <div class="color-btn" data-color="#30D158" style="background:#30D158;"></div>
+        <div class="color-btn" data-color="#FFD60A" style="background:#FFD60A;"></div>
+        <div class="color-btn" data-color="#FF453A" style="background:#FF453A;"></div>
+    </div>
+</div>
+<input id="widthSlider" type="range" min="1" max="30" value="5">
+<div id="signalBtns">
+    <div class="sig-fab" id="sigLeftBtn"><svg viewBox="0 0 22 10" width="30" height="13.6" fill="currentColor"><rect x="11" y="2.5" width="8" height="5" rx="1.2"/><polygon points="11,0.5 3,5 11,9.5"/></svg></div>
+    <div class="sig-fab" id="sigHazBtn"><svg viewBox="0 0 22 10" width="30" height="13.6" fill="currentColor"><g><polygon points="6,0.5 0,5 6,9.5"/><rect x="6" y="3" width="5" height="4" rx="1.2"/></g><g><polygon points="16,0.5 22,5 16,9.5"/><rect x="11" y="3" width="5" height="4" rx="1.2"/></g></svg></div>
+    <div class="sig-fab" id="sigRightBtn"><svg viewBox="0 0 22 10" width="30" height="13.6" fill="currentColor"><rect x="3" y="2.5" width="8" height="5" rx="1.2"/><polygon points="11,0.5 19,5 11,9.5"/></svg></div>
+    <div class="sig-fab" id="signLegBtn" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="9" y="2" width="6" height="20" rx="3" fill="#8E8E93" stroke="#fff" stroke-width="1"/></svg></div>
+    <div class="sig-fab" id="signPlatesBtn" style="display:none" title="Знаки на столбе"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M19 15v6M16 18h6"/></svg></div>
+    <div class="sig-fab" id="signRotCCWBtn" style="display:none" title="Повернуть против часовой стрелки"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg></div>
+    <div class="sig-fab" id="signRotCWBtn" style="display:none" title="Повернуть по часовой стрелке"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="transform:scaleX(-1)"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg></div>
+    <div class="sig-fab" id="signDragBtn" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z"/></svg></div>
+    <div class="sig-fab danger" id="sigDelBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="sig-fab play" id="sigPlayBtn" style="display:none">
+        <svg class="pb-ic-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
+        <svg class="pb-ic-stop" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="display:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+    </div>
+</div>
+<div id="tlMini">
+    <div class="tlm-wrap">
+        <div class="tlm-body">
+            <div class="tlm-lamp tlm-red" data-key="red"></div>
+            <div class="tlm-lamp tlm-yellow" data-key="yellow"></div>
+            <div class="tlm-lamp tlm-green" data-key="green"></div>
+        </div>
+        <div class="tlm-side" data-key="left"><svg viewBox="0 0 22 10" width="34" height="15.6"><rect x="11" y="3" width="7" height="4" fill="currentColor"/><polygon points="11,1 4,5 11,9" fill="currentColor"/></svg></div>
+        <div class="tlm-side" data-key="right"><svg viewBox="0 0 22 10" width="34" height="15.6"><rect x="4" y="3" width="7" height="4" fill="currentColor"/><polygon points="11,1 18,5 11,9" fill="currentColor"/></svg></div>
+    </div>
+    <div class="sig-fab" id="tlLegBtn"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="9" y="2" width="6" height="20" rx="3" fill="#8E8E93" stroke="#fff" stroke-width="1"/></svg></div>
+    <div class="sig-fab" id="tlDragBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z"/></svg></div>
+    <div class="sig-fab danger" id="tlDelBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+</div>
+
+<div id="textPanel">
+    <div class="sig-fab" id="textCollapseBtn"><svg data-icon="collapse" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 5-6 5M21 7l-6 5 6 5"/></svg><svg data-icon="expand" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 3 12l6 5M15 7l6 5-6 5"/></svg></div>
+    <div class="sig-fab" id="textEditBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20h16M5.5 17.5l.5-3L15.5 5a2.12 2.12 0 0 1 3 3L9 17.5l-3 .5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="sig-fab" id="textDragBtn"><svg data-icon="drag" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z"/></svg><svg data-icon="drag-off" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z"/></svg></div>
+    <div class="sig-fab danger" id="textDelBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div>
+</div>
+
+<button id="viewerHelpBtn" type="button" aria-label="Что означают машинки" title="Справка">?</button>
+<div id="viewerHelpModal" role="dialog" aria-modal="true" aria-labelledby="viewerHelpTitle" onclick="if(event.target===this) closeViewerHelp()">
+    <div id="viewerHelpCard">
+        <div id="viewerHelpTitle">Машинки и манёвры</div>
+        <div id="viewerHelpText">Цвет машинки показывает, какие манёвры она выполняет.</div>
+        <div class="viewer-help-row">
+            <div class="viewer-help-car"><img src="pic/1.png" alt="Белая машинка"></div>
+            <div class="viewer-help-body"><b>Белая машинка</b>Развороты на перекрёстке.</div>
+        </div>
+        <div class="viewer-help-row">
+            <div class="viewer-help-car"><img src="pic/3.png" alt="Синяя машинка"></div>
+            <div class="viewer-help-body"><b>Синяя машинка</b>Развороты вне перекрёстка.</div>
+        </div>
+        <div class="viewer-help-row">
+            <div class="viewer-help-car"><img src="pic/2.png" alt="Жёлтая машинка"></div>
+            <div class="viewer-help-body"><b>Жёлтая машинка</b>Автодромные упражнения: параллельная парковка, гараж, разворот в ограниченном пространстве, горка.</div>
+        </div>
+        <div id="viewerBaseTitle">Подложка</div>
+        <div id="viewerBaseButtons">
+            <button type="button" data-base-layer="sat">Спутник</button>
+            <button type="button" data-base-layer="map">Схема</button>
+            <button type="button" data-base-layer="hybrid">Гибрид</button>
+        </div>
+        <button id="viewerHelpClose" type="button">Понятно</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="mapEngine.js?v=5"></script>
+<script src="pdd.js"></script>
+<script src="pad-core.js"></script>
+<script>
+(async () => {
+    const { YMap, YMapDefaultFeaturesLayer, YMapMarker, YMapListener } = await ymaps3.ready;
+
+    // При запуске без ссылки на сцену центр берём из последней известной
+    // позиции (или дефолтный): GPS не блокирует создание карты.
+    let center = hasStartParam() ? null : readPadLastPos();
+    map = new YMap(document.getElementById('map'), {
+        location: { center: center || [43.9968, 56.3269], zoom: 19 },
+        zoomRounding: 'smooth',
+        zoomRange: { min: 0, max: 21 },
+        mode: 'raster',
+        projection: ymaps3.projections.sphericalMercator,
+        behaviors: appBehaviors
+    });
+    // Базовый слой «Яндекс.Спутник» создаётся вместе с картой в mapEngine.js.
+    map.addChild(new YMapDefaultFeaturesLayer({ zIndex: 100000 }));
+    map.addChild(new YMapListener({
+        onUpdate: updateAllPicMarkers
+    }));
+
+    const el = document.createElement('div');
+    el.style.cssText = 'width:40px;height:40px;transform:translate(-50%,-50%);display:none;';
+    el.innerHTML = userLocSvg;
+    userMarker = new YMapMarker({ coordinates: [0, 0] }, el);
+    userMarker._el = el;
+    map.addChild(userMarker);
+
+    if (center) lastPos = [center[1], center[0]];
+    updateMarker();
+
+    // Первый фикс не блокирует карту: когда придёт, переносим камеру туда,
+    // если пользователь ещё не трогал карту сам.
+    if (!hasStartParam()) {
+        const mapEl = document.getElementById('map');
+        let mapMovedByUser = false;
+        ['pointerdown', 'wheel', 'touchstart'].forEach(type => {
+            mapEl.addEventListener(type, () => { mapMovedByUser = true; }, { passive: true });
+        });
+        getPos().then(pos => {
+            if (!pos) return;
+            savePadLastPos(pos);
+            lastPos = [pos[1], pos[0]];
+            updateMarker();
+            if (mapMovedByUser) return;
+            map.update({ location: { center: [pos[0], pos[1]], duration: 600 } });
+        }).catch(() => {});
+    }
+
+    map.addChild(new YMapListener({
+        onPointerDown: (_, event) => {
+            if (window.closeTextPanel && !window._textTapPointer) {
+                window.closeTextPanel();
+            }
+            if (window.onMapTap && typeof window.onMapTap === 'function') {
+                const handled = window.onMapTap(event);
+                if (handled) return;
+            }
+            if (anyPanelOpen()) {
+                placedMarkers.forEach(m => { if (m._panelOpen) setPanel(m, false); });
+                return;
+            }
+            if (eraserMode) {
+                if (!event?.coordinates) return;
+                eraserPointerId = event.pointerId;
+                eraserDrag = true;
+                eraseAt(event.coordinates);
+                if (event.screenCoordinates) eraseMarkerAtScreen(event.screenCoordinates[0], event.screenCoordinates[1]);
+                return;
+            }
+            if (textMode) {
+                if (!event?.coordinates) return;
+                placeTextField(event.coordinates[1], event.coordinates[0]);
+                return;
+            }
+            if (!drawMode || !event?.coordinates || drawing) return;
+            drawing = true;
+            drawPointerId = event.pointerId;
+            drawFeature = null;
+            lineCoords = [];
+            lastDrawScreen = null;
+            addDrawPoint(event.coordinates, event.screenCoordinates);
+        },
+        onPointerMove: (_, event) => {
+            if (eraserMode) {
+                if (eraserDrag && event?.coordinates && event.pointerId === eraserPointerId) {
+                    eraseAt(event.coordinates);
+                    if (event.screenCoordinates) eraseMarkerAtScreen(event.screenCoordinates[0], event.screenCoordinates[1]);
+                }
+                return;
+            }
+            if (!drawMode || !drawing || !event?.coordinates || event.pointerId !== drawPointerId) return;
+            addDrawPoint(event.coordinates, event.screenCoordinates);
+        },
+        onPointerUp: () => {
+            if (drawing && drawFeature) {
+                const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
+                drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: drawWidth, widthM: drawWidth * metersPerPixel(wLat) });
+                commit();
+            }
+            if (eraserMode && eraserDrag) commit();
+            drawing = false;
+            drawFeature = null;
+            lineCoords = [];
+            eraserDrag = false;
+            drawPointerId = null;
+            eraserPointerId = null;
+        },
+        onPointerCancel: () => {
+            if (drawing && drawFeature) {
+                const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
+                drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: drawWidth, widthM: drawWidth * metersPerPixel(wLat) });
+                commit();
+            }
+            if (eraserMode && eraserDrag) commit();
+            drawing = false;
+            drawFeature = null;
+            lineCoords = [];
+            eraserDrag = false;
+            drawPointerId = null;
+            eraserPointerId = null;
+        }
+    }));
+
+    document.getElementById('drawBtn').addEventListener('click', () => {
+        if (drawMode) {
+            stopDraw();
+        } else {
+            if (eraserMode) stopEraser();
+            document.getElementById('picPanel').classList.remove('visible');
+            document.getElementById('addPicBtn').classList.remove('open');
+            document.getElementById('znakModal').classList.remove('visible');
+            document.getElementById('addZnakBtn').classList.remove('open');
+            const dlTlP = document.getElementById('tlPanel');
+            const dlTlB = document.getElementById('addTlBtn');
+            if (dlTlP) dlTlP.classList.remove('visible');
+            if (dlTlB) dlTlB.classList.remove('open');
+            if (textMode) stopTextMode();
+            startDraw();
+        }
+    });
+
+    document.getElementById('eraserBtn').addEventListener('pointerdown', () => {
+        eraserLongPressFired = false;
+        eraserLongPress = setTimeout(() => {
+            eraserLongPressFired = true;
+            clearEverything();
+        }, 1000);
+    });
+    const cancelEraserLongPress = () => {
+        if (eraserLongPress) { clearTimeout(eraserLongPress); eraserLongPress = null; }
+    };
+    document.getElementById('eraserBtn').addEventListener('pointerup', cancelEraserLongPress);
+    document.getElementById('eraserBtn').addEventListener('pointercancel', cancelEraserLongPress);
+    document.getElementById('eraserBtn').addEventListener('click', () => {
+        if (eraserLongPressFired) {
+            eraserLongPressFired = false;
+            return;
+        }
+        if (eraserMode) {
+            stopEraser();
+        } else {
+            if (drawMode) stopDraw();
+            document.getElementById('picPanel').classList.remove('visible');
+            document.getElementById('addPicBtn').classList.remove('open');
+            document.getElementById('znakModal').classList.remove('visible');
+            document.getElementById('addZnakBtn').classList.remove('open');
+            const elTlP = document.getElementById('tlPanel');
+            const elTlB = document.getElementById('addTlBtn');
+            if (elTlP) elTlP.classList.remove('visible');
+            if (elTlB) elTlB.classList.remove('open');
+            if (textMode) stopTextMode();
+            startEraser();
+        }
+    });
+
+    document.getElementById('textBtn').addEventListener('click', () => {
+        if (textMode) {
+            stopTextMode();
+        } else if (textEditing) {
+            // Повторное нажатие завершает текущую надпись, не создавая новую.
+            commitTextEditing();
+        } else {
+            if (drawMode) stopDraw();
+            if (eraserMode) stopEraser();
+            document.getElementById('picPanel').classList.remove('visible');
+            document.getElementById('addPicBtn').classList.remove('open');
+            document.getElementById('znakModal').classList.remove('visible');
+            document.getElementById('addZnakBtn').classList.remove('open');
+            const txTlP = document.getElementById('tlPanel');
+            const txTlB = document.getElementById('addTlBtn');
+            if (txTlP) txTlP.classList.remove('visible');
+            if (txTlB) txTlB.classList.remove('open');
+            startTextMode();
+            if (map && map.center) {
+                // Сразу ставим поле в центр карты и возвращаем карте обычное управление.
+                // Фокус остаётся в поле — клавиатура открывается в этом же жесте.
+                if (typeof window.exitTextPlacementMode === 'function') window.exitTextPlacementMode();
+                placeTextField(map.center[1], map.center[0]);
+            }
+        }
+    });
+
+    document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            drawColor = btn.dataset.color;
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+    });
+
+    document.getElementById('widthSlider').addEventListener('input', e => {
+        drawWidth = parseInt(e.target.value, 10);
+    });
+
+    // Регулярное онлайн-обновление синего маркера (без перемещения камеры).
+    let userWatchId = null;
+    let flyPending = false;
+    function flyToUser() {
+        if (!lastPos) return;
+        flyPending = false;
+        map.update({ location: { center: [lastPos[1], lastPos[0]], duration: 400 } });
+    }
+    function startUserTracking() {
+        if (userWatchId != null) return;
+        userWatchId = navigator.geolocation.watchPosition(p => {
+            lastPos = [p.coords.latitude, p.coords.longitude];
+            updateMarker();
+            if (flyPending) flyToUser();
+        }, () => { userWatchId = null; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+    }
+
+    // Геопозиция для режима знаков: показываем точку, даже если PAD открыт
+    // по ссылке на сцену и стартовое автоцентрирование было пропущено.
+    window.ensureUserLocation = function () {
+        if (!navigator.geolocation) return;
+        try { startUserTracking(); } catch (e) {}
+        if (lastPos) {
+            updateMarker();
+            return;
+        }
+        try {
+            getPos().then(pos => {
+                if (!pos) return;
+                lastPos = [pos[1], pos[0]];
+                updateMarker();
+            }).catch(() => {});
+        } catch (e) {}
+    };
+
+    document.getElementById('locateBtn').addEventListener('click', () => {
+        startUserTracking();
+        if (lastPos) flyToUser();
+        else flyPending = true;
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', undoAction);
+    document.getElementById('redoBtn').addEventListener('click', redoAction);
+
+    document.getElementById('sigLeftBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar) setBlink(activeCar, 'left');
+    });
+    document.getElementById('sigRightBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar) setBlink(activeCar, 'right');
+    });
+    document.getElementById('sigHazBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar) setHazard(activeCar);
+    });
+    document.getElementById('sigDelBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar) {
+            removeMarker(activeCar);
+            commit();
+        }
+    });
+    {
+        const pb = document.getElementById('sigPlayBtn');
+        let lpTimer = null, lpFired = false, lpId = null, lpX = 0, lpY = 0;
+        pb.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!activeCar) return;
+            lpFired = false;
+            lpId = e.pointerId;
+            lpX = e.clientX; lpY = e.clientY;
+            clearTimeout(lpTimer);
+            // Долгое нажатие — открыть шторку записи
+            lpTimer = setTimeout(() => {
+                lpTimer = null;
+                lpFired = true;
+                if (window.openScrubber && activeCar) window.openScrubber(activeCar);
+            }, LP_DURATION_MS);
+        });
+        pb.addEventListener('pointermove', e => {
+            if (e.pointerId !== lpId || lpFired) return;
+            if (Math.hypot(e.clientX - lpX, e.clientY - lpY) > LP_MOVE_TOLERANCE_PX) {
+                clearTimeout(lpTimer); lpTimer = null;
+            }
+        });
+        pb.addEventListener('pointerup', e => {
+            if (e.pointerId !== lpId) return;
+            clearTimeout(lpTimer); lpTimer = null;
+            if (lpFired || !activeCar) return;
+            // Короткое нажатие — запуск/остановка одиночного воспроизведения
+            if (window.isSinglePlaying && window.isSinglePlaying(activeCar)) {
+                if (window.stopAll) window.stopAll();
+                updateSignalBtns();
+            } else if (window.startSinglePlay) {
+                window.startSinglePlay(activeCar);
+            }
+        });
+        pb.addEventListener('pointercancel', e => {
+            if (e.pointerId !== lpId) return;
+            clearTimeout(lpTimer); lpTimer = null;
+        });
+    }
+    function setupSignRotateBtn(btnId, dir) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        let holdTimer = null;
+        let repeatTimer = null;
+        let changed = false;
+        const rotate = () => {
+            if (!activeCar || !activeCar._isZnak) return;
+            activeCar._heading = ((activeCar._heading + dir * 5) % 360 + 360) % 360;
+            updatePicTransform(activeCar);
+            changed = true;
+        };
+        const stop = () => {
+            clearTimeout(holdTimer);
+            clearInterval(repeatTimer);
+            holdTimer = null;
+            repeatTimer = null;
+            if (changed) {
+                changed = false;
+                commit();
+            }
+        };
+        btn.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            changed = false;
+            rotate();
+            holdTimer = setTimeout(() => {
+                repeatTimer = setInterval(rotate, 100);
+            }, 450);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+            btn.addEventListener(ev, stop);
+        });
+    }
+    setupSignRotateBtn('signRotCCWBtn', -1);
+    setupSignRotateBtn('signRotCWBtn', 1);
+
+    document.getElementById('signLegBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar && activeCar._isZnak) toggleSignLeg(activeCar);
+    });
+    document.getElementById('signDragBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar && activeCar._isZnak) {
+            setMarkerDragEnabled(activeCar, !activeCar._dragEnabled);
+            updateSignalBtns();
+        }
+    });
+    document.getElementById('signPlatesBtn').addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar && activeCar._isZnak) openZnakPanel('attach');
+    });
+    // Мини-светофор: нажатие лампочки/стрелки переключает сигнал активного светофора
+    document.querySelectorAll('#tlMini .tlm-lamp, #tlMini .tlm-side').forEach(el => {
+        el.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!activeCar || !activeCar._isTl || !window.tlSetLamp) return;
+            const key = el.dataset.key;
+            window.tlSetLamp(activeCar, key, !activeCar._lampState[key]);
+            updateSignalBtns();
+        });
+    });
+    document.getElementById('tlLegBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar && activeCar._isTl && window.toggleTlLeg) window.toggleTlLeg(activeCar);
+    });
+    document.getElementById('tlDragBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar && activeCar._isTl) {
+            setMarkerDragEnabled(activeCar, !activeCar._dragEnabled);
+            updateSignalBtns();
+        }
+    });
+    document.getElementById('tlDelBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeCar && activeCar._isTl) {
+            removeMarker(activeCar);
+            commit();
+        }
+    });
+
+    // Нажатие по пустому месту карты сбрасывает активную машинку
+    window.addEventListener('pointerdown', e => {
+        if (!activeCar) return;
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (!t.closest('#map')) return;
+        if (t.closest('.pic-marker')) return;
+        setActiveCar(null);
+    }, true);
+
+    // Нажатие вне редактируемого текстового поля фиксирует текст (сохраняет его)
+    // и выходит из режима текста
+    window.addEventListener('pointerdown', e => {
+        if (!textEditing) return;
+        const t = e.target;
+        if (t && t.closest && t.closest('.text-item')) return;
+        stopTextMode();
+    }, true);
+
+    const ROTATE_STEP = 5 * Math.PI / 180;
+    const ROTATE_HOLD_STEP = 1 * Math.PI / 180;
+    const ROTATE_HOLD_MS = 1000;
+    const ROTATE_HOLD_INTERVAL = 100;
+
+    function setupRotateBtn(btnId, dir) {
+        const btn = document.getElementById(btnId);
+        let holdTimer = null;
+        let longFired = false;
+        let raf = null;
+
+        const rotateBy = (angle, duration) => map.update({ camera: { azimuth: map.azimuth + dir * angle, duration } });
+
+        const spin = () => {
+            rotateBy(ROTATE_HOLD_STEP, 100);
+            raf = setTimeout(spin, ROTATE_HOLD_INTERVAL);
+        };
+
+        btn.addEventListener('pointerdown', () => {
+            longFired = false;
+            holdTimer = setTimeout(() => {
+                longFired = true;
+                spin();
+            }, ROTATE_HOLD_MS);
+        });
+
+        const stop = () => {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            clearTimeout(raf);
+            raf = null;
+        };
+
+        btn.addEventListener('pointerup', stop);
+        btn.addEventListener('pointercancel', stop);
+
+        btn.addEventListener('click', () => {
+            if (longFired) { longFired = false; return; }
+            rotateBy(ROTATE_STEP, 200);
+        });
+    }
+
+    setupRotateBtn('rotCCWBtn', -1);
+    setupRotateBtn('rotCWBtn', +1);
+
+    let pddStack = [{ type: 'sections' }];
+
+    const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function pddSearchEntries(q) {
+        const low = q.toLowerCase();
+        if (!low) return [];
+        const out = [];
+        PDD_DATA.forEach(sec => {
+            const matches = [];
+            sec.entries.forEach(entry => {
+                if (entry.group) return;
+                const hay = (entry.num + ' ' + entry.text).toLowerCase();
+                if (hay.includes(low)) matches.push(entry);
+            });
+            if (matches.length) out.push({ sec, matches });
+        });
+        return out;
+    }
+
+    function pddSnippet(text, query) {
+        const low = query.toLowerCase();
+        const textLow = text.toLowerCase();
+        const idx = textLow.indexOf(low);
+        const start = Math.max(0, idx - 60);
+        const end = Math.min(text.length, (idx === -1 ? 0 : idx) + Math.max(low.length, 0) + 140);
+        let s = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+        s = escapeHtml(s);
+        if (low) s = s.replace(new RegExp('(' + escapeRegExp(query) + ')', 'gi'), '<mark>$1</mark>');
+        return s;
+    }
+
+    function pddHighlightFull(text, query) {
+        let s = escapeHtml(text);
+        if (query) s = s.replace(new RegExp('(' + escapeRegExp(query) + ')', 'gi'), '<mark>$1</mark>');
+        return s;
+    }
+
+    function pddRender() {
+        const body = document.getElementById('pddBody');
+        const v = pddStack[pddStack.length - 1];
+        document.getElementById('pddTitle').textContent = v.type === 'sections' ? 'ПДД РФ' : v.type === 'items' ? v.sec.title : v.type === 'search' ? 'Поиск: «' + v.query + '»' : 'Пункт ' + v.entry.num;
+        document.getElementById('pddBack').style.visibility = pddStack.length > 1 ? 'visible' : 'hidden';
+        body.innerHTML = '';
+        if (v.type === 'sections') {
+            PDD_DATA.forEach(sec => {
+                const row = document.createElement('div');
+                row.className = 'pdd-row';
+                row.textContent = sec.title;
+                row.addEventListener('click', () => { pddStack.push({ type: 'items', sec }); pddRender(); });
+                body.appendChild(row);
+            });
+        } else if (v.type === 'items') {
+            v.sec.entries.forEach(entry => {
+                if (entry.group) {
+                    const g = document.createElement('div');
+                    g.className = 'pdd-group';
+                    g.textContent = entry.group;
+                    body.appendChild(g);
+                    return;
+                }
+                const row = document.createElement('div');
+                row.className = 'pdd-row';
+                const num = document.createElement('span');
+                num.className = 'pdd-row-num';
+                num.textContent = entry.num + '.';
+                const prev = document.createElement('span');
+                prev.className = 'pdd-row-prev';
+                prev.textContent = entry.text;
+                row.appendChild(num);
+                row.appendChild(prev);
+                row.addEventListener('click', () => { pddStack.push({ type: 'text', sec: v.sec, entry }); pddRender(); });
+                body.appendChild(row);
+            });
+        } else if (v.type === 'search') {
+            const results = pddSearchEntries(v.query);
+            if (!results.length) {
+                const e = document.createElement('div');
+                e.className = 'pdd-empty';
+                e.textContent = 'Ничего не найдено';
+                body.appendChild(e);
+            } else {
+                results.forEach(({ sec, matches }) => {
+                    const g = document.createElement('div');
+                    g.className = 'pdd-group';
+                    g.textContent = sec.title;
+                    body.appendChild(g);
+                    matches.forEach(entry => {
+                        const row = document.createElement('div');
+                        row.className = 'pdd-row';
+                        const num = document.createElement('span');
+                        num.className = 'pdd-row-num';
+                        num.textContent = entry.num + '.';
+                        const prev = document.createElement('span');
+                        prev.className = 'pdd-row-prev';
+                        prev.innerHTML = pddSnippet(entry.text, v.query);
+                        row.appendChild(num);
+                        row.appendChild(prev);
+                        row.addEventListener('click', () => { pddStack.push({ type: 'text', sec, entry, query: v.query }); pddRender(); });
+                        body.appendChild(row);
+                    });
+                });
+            }
+        } else {
+            const t = document.createElement('div');
+            t.className = 'pdd-text';
+            const num = document.createElement('span');
+            num.className = 'pdd-row-num';
+            num.textContent = v.entry.num + '.';
+            t.appendChild(num);
+            if (v.query) {
+                const txt = document.createElement('span');
+                txt.innerHTML = pddHighlightFull(v.entry.text, v.query);
+                t.appendChild(txt);
+                body.appendChild(t);
+                requestAnimationFrame(() => {
+                    const mark = t.querySelector('mark');
+                    if (mark) mark.scrollIntoView({ block: 'center' });
+                });
+            } else {
+                const txt = document.createElement('span');
+                txt.textContent = v.entry.text;
+                t.appendChild(txt);
+                body.appendChild(t);
+            }
+        }
+        body.scrollTop = 0;
+    }
+
+    const pddBtn = document.getElementById('pddBtn');
+    const pddModal = document.getElementById('pddModal');
+    const togglePdd = () => {
+        const open = !pddModal.classList.contains('visible');
+        pddModal.classList.toggle('visible', open);
+        pddBtn.classList.toggle('active', open);
+        document.body.classList.toggle('pdd-open', open);
+        if (open) { pddStack = [{ type: 'sections' }]; document.getElementById('pddSearch').value = ''; setSearchVisible(false); pddRender(); }
+        placeGalleryAbove();
+    };
+    // Переключение режима скрытия элементов управления (общая логика для
+    // кнопки #hideUiBtn и долгого нажатия на кнопку ПДД).
+    const setControlsHidden = (hidden) => {
+        document.body.classList.toggle('controls-hidden', hidden);
+        const hideUiBtn = document.getElementById('hideUiBtn');
+        if (hideUiBtn) hideUiBtn.classList.toggle('active', hidden);
+        // Блокировать перетаскивание в режиме скрытия не нужно: знаки, светофоры
+        // и текст и так перемещаются только через включаемый в их панелях режим,
+        // а панели в этом режиме скрыты. Машинки можно двигать всегда, кроме
+        // момента воспроизведения записи (играющие маркеры блокирует recplay.js).
+        placedMarkers.forEach(m => m.update({ draggable: markerDraggable(m) && !m._playing }));
+        mapSigns.forEach(m => m.update({ draggable: markerDraggable(m) }));
+        // при скрытии закрываем шторку и все панели
+        if (hidden) {
+            if (pddModal.classList.contains('visible')) togglePdd();
+            ['picPanel', 'znakPanel', 'tlPanel'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('visible');
+            });
+            document.getElementById('addPicBtn').classList.remove('open');
+            document.getElementById('addZnakBtn').classList.remove('open');
+            const tlb = document.getElementById('addTlBtn');
+            if (tlb) tlb.classList.remove('open');
+        }
+    };
+    const toggleControlsHidden = () => {
+        const hidden = !document.body.classList.contains('controls-hidden');
+        setControlsHidden(hidden);
+    };
+    document.getElementById('hideUiBtn').addEventListener('click', toggleControlsHidden);
+    // Долгое нажатие на кнопку ПДД: скрыть/вернуть все элементы управления
+    let pddLpTimer = null, pddLpFired = false;
+    const pddLpClear = () => { if (pddLpTimer) { clearTimeout(pddLpTimer); pddLpTimer = null; } };
+    pddBtn.addEventListener('pointerdown', () => {
+        pddLpFired = false;
+        pddLpTimer = setTimeout(() => {
+            pddLpTimer = null;
+            pddLpFired = true;
+            toggleControlsHidden();
+        }, 500);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => pddBtn.addEventListener(ev, pddLpClear));
+    pddBtn.addEventListener('click', () => {
+        if (pddLpFired) { pddLpFired = false; return; } // это был long-press — не открываем шторку
+        togglePdd();
+    });
+    document.getElementById('pddClose').addEventListener('click', togglePdd);
+    document.getElementById('pddBack').addEventListener('click', () => {
+        if (pddStack[pddStack.length - 1].type === 'search') { exitSearch(); return; }
+        if (pddStack.length > 1) { pddStack.pop(); pddRender(); }
+        else togglePdd();
+    });
+
+    const pddSearchInput = document.getElementById('pddSearch');
+    const pddSearchBox = document.querySelector('.pdd-search');
+    const pddSearchBtn = document.getElementById('pddSearchBtn');
+    const setSearchVisible = (v) => {
+        pddSearchBox.classList.toggle('visible', v);
+        pddSearchBtn.classList.toggle('active', v);
+        if (v) pddSearchInput.focus();
+    };
+    const exitSearch = () => {
+        pddSearchInput.value = '';
+        setSearchVisible(false);
+        const si = pddStack.findIndex(x => x.type === 'search');
+        if (si !== -1) { pddStack = pddStack.slice(0, si); pddRender(); }
+    };
+    pddSearchBtn.addEventListener('click', () => {
+        if (pddSearchBox.classList.contains('visible')) exitSearch();
+        else setSearchVisible(true);
+    });
+    pddSearchInput.addEventListener('input', () => {
+        const q = pddSearchInput.value.trim().replace(/\s+/g, ' ');
+        const top = pddStack[pddStack.length - 1];
+        if (!q) {
+            if (top.type === 'search') { pddStack.pop(); pddRender(); }
+            return;
+        }
+        if (top.type === 'search') {
+            if (top.query !== q) { top.query = q; pddRender(); }
+        } else {
+            pddStack.push({ type: 'search', query: q });
+            pddRender();
+        }
+    });
+
+    const pddHeader = document.querySelector('.pdd-header');
+    let pddDrag = null;
+    pddHeader.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.pdd-nav')) return;
+        document.body.classList.add('pdd-drag');
+        pddDrag = { startY: e.clientY, startH: pddModal.offsetHeight };
+        pddHeader.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    });
+    const galleryBtn = document.getElementById('addPicBtn');
+    const galleryPanel = document.getElementById('picPanel');
+    const znakBtn = document.getElementById('addZnakBtn');
+    const znakPanelEl = document.getElementById('znakPanel');
+    function placeGalleryAbove() {
+        // Кнопки нижнего ряда поднимаются вместе со шторкой ПДД, панели галерей — ещё выше (над кнопками)
+        const btns = ['addPicBtn', 'addZnakBtn', 'addTlBtn', 'textBtn', 'eraserBtn', 'drawBtn']
+            .map(id => document.getElementById(id)).filter(Boolean);
+        const panels = ['picPanel', 'tlPanel']
+            .map(id => document.getElementById(id)).filter(Boolean);
+        const signModal = document.getElementById('znakModal');
+        // У панели знаков положение задаёт не bottom самой панели, а отступ
+        // оверлея-шторки — иначе отступ складывается и панель уезжает вверх.
+        if (znakPanelEl) znakPanelEl.style.bottom = '';
+        if (document.body.classList.contains('pdd-open')) {
+            const h = pddModal.offsetHeight + 12;
+            for (const el of btns) el.style.bottom = h + 'px';
+            for (const el of panels) el.style.bottom = (h + 64) + 'px';
+            if (signModal) signModal.style.setProperty('--pad-sheet-bottom', (h + 64) + 'px');
+            const colorPanel = document.getElementById('colorPanel');
+            const widthSlider = document.getElementById('widthSlider');
+            if (colorPanel) colorPanel.style.bottom = (h + 64) + 'px';
+            if (widthSlider) widthSlider.style.bottom = (h + 128) + 'px';
+        } else {
+            for (const el of btns) el.style.bottom = '';
+            for (const el of panels) el.style.bottom = '';
+            if (signModal) signModal.style.removeProperty('--pad-sheet-bottom');
+            const colorPanel = document.getElementById('colorPanel');
+            const widthSlider = document.getElementById('widthSlider');
+            if (colorPanel) colorPanel.style.bottom = '';
+            if (widthSlider) widthSlider.style.bottom = '';
+        }
+    }
+    pddHeader.addEventListener('pointermove', (e) => {
+        if (!pddDrag) return;
+        const h = pddDrag.startH + (pddDrag.startY - e.clientY);
+        const vh = window.innerHeight;
+        pddModal.style.height = Math.min(vh, Math.max(vh * 0.15, h)) + 'px';
+        placeGalleryAbove();
+    });
+    const endPddDrag = () => { pddDrag = null; document.body.classList.remove('pdd-drag'); };
+    pddHeader.addEventListener('pointerup', endPddDrag);
+    pddHeader.addEventListener('pointercancel', endPddDrag);
+
+    document.getElementById('addPicBtn').addEventListener('click', () => {
+        if (drawMode) stopDraw();
+        if (eraserMode) stopEraser();
+        if (textMode) stopTextMode();
+        const panel = document.getElementById('picPanel');
+        panel.classList.toggle('visible');
+        document.getElementById('addPicBtn').classList.toggle('open', panel.classList.contains('visible'));
+        if (panel.classList.contains('visible')) {
+            // Сетка строится один раз при старте; пересоздание заставляет картинки мигать
+            if (!document.getElementById('picGrid').children.length) buildPicGrid();
+            document.getElementById('znakModal').classList.remove('visible');
+            document.getElementById('addZnakBtn').classList.remove('open');
+            const tlPanel = document.getElementById('tlPanel');
+            if (tlPanel) { tlPanel.classList.remove('visible'); }
+            const tlBtn = document.getElementById('addTlBtn');
+            if (tlBtn) tlBtn.classList.remove('open');
+        }
+    });
+
+    document.getElementById('addZnakBtn').addEventListener('click', async () => {
+        if (drawMode) stopDraw();
+        if (eraserMode) stopEraser();
+        if (textMode) stopTextMode();
+        const modal = document.getElementById('znakModal');
+        if (!signsLayerMode) {
+            // Вход в режим знаков: окно каталога изначально закрыто,
+            // его открывает вкладка группы знаков.
+            await enterSignsLayer();
+            return;
+        }
+        if (!modal.classList.contains('visible')) {
+            openZnakPanel('place');
+            return;
+        }
+        // Галерея открыта — повторное нажатие выходит из режима слоя знаков.
+        await requestExitSignsLayer();
+    });
+
+    const znakSearch = document.getElementById('znakSearch');
+    if (znakSearch) {
+    }
+
+    buildPicGrid();
+    loadZnakCatalog();
+    document.getElementById('addPicThumb').src = 'pic/' + encodeURIComponent(PIC_FILES[0]);
+    document.getElementById('addZnakThumb').src = 'znaki/webp/1.1.webp';
+    document.querySelector('.color-btn[data-color="#000000"]').classList.add('active');
+    commit();
+    document.getElementById('loading').classList.add('hidden');
+})();
+</script>
+<script src="padtext.js"></script>
+<script src="recplay.js"></script>
+<script src="saveState.js?v=21"></script>
+<script>
+// Deep-link сцены: startapp содержит s + постоянный ID сцены.
+// Сцены общие, привязки к аккаунту нет.
+(function () {
+    let loadOverlay = null;
+    const FLY_PAUSE_MS = 900; // длительность полёта карты к сцене + запас на отработку
+
+    function showLoadOverlay() {
+        if (loadOverlay) return;
+        loadOverlay = document.createElement('div');
+        loadOverlay.id = 'loadOverlay';
+        const spin = document.createElement('div');
+        spin.className = 'load-spinner';
+        const label = document.createElement('div');
+        label.textContent = 'Загружаю сцену';
+        loadOverlay.appendChild(spin);
+        loadOverlay.appendChild(label);
+        document.body.appendChild(loadOverlay);
+    }
+
+    function hideLoadOverlay() {
+        if (!loadOverlay) return;
+        loadOverlay.remove();
+        loadOverlay = null;
+    }
+
+    function handleStartParam() {
+        try {
+            const search = new URLSearchParams(location.search);
+            const sceneIdParam = search.get('scene');
+            const directSceneId = /^[a-z0-9]{8}$/.test(sceneIdParam || '') ? sceneIdParam : null;
+            const urlParam = search.get('startapp');
+            const wa = window.Telegram && window.Telegram.WebApp;
+            const tgParam = (wa && wa.initDataUnsafe && wa.initDataUnsafe.start_param) || null;
+            // В WebView startapp лежит в initDataUnsafe.start_param, который появляется
+            // только после загрузки SDK Telegram. Если SDK ещё не готов — ждём его.
+            if (!directSceneId && !tgParam && !urlParam && !window._tgInitDone && typeof window.onTgReady === 'function') {
+                window.onTgReady(handleStartParam);
+                return;
+            }
+            const param = tgParam || urlParam;
+            const match = param && /^s([a-z0-9]{8})$/.exec(param);
+            const sceneId = directSceneId || (match && match[1]);
+            if (!sceneId) return;
+            // Показываем спиннер «Загрузка», пока сцена грузится в карту.
+            showLoadOverlay();
+            if (!window.loadSharedScene) { setTimeout(handleStartParam, 100); return; }
+            // При запуске по ссылке с параметром сразу включаем режим прозрачности
+            if (document.body) {
+                document.body.classList.add('controls-hidden');
+                const hub = document.getElementById('hideUiBtn');
+                if (hub) hub.classList.add('active');
+            }
+            // Ждём готовности карты
+            const doLoad = () => {
+                window.loadSharedScene(sceneId).then(() => {
+                    // Сцена применена — ждём завершения полёта карты к сцене.
+                    setTimeout(() => hideLoadOverlay(), FLY_PAUSE_MS);
+                    // Записи в сцене есть — включаем кнопку запуска воспроизведения
+                    // (имитация нажатия: тот же старт, что и по тапу пользователя).
+                    // Играющие машинки блокирует markPlaying() в recplay.js.
+                    const pb = document.getElementById('playAllBtn');
+                    if (pb && !pb.classList.contains('active')) pb.click();
+                });
+            };
+            if (map) {
+                doLoad();
+            } else {
+                const t = setInterval(() => {
+                    if (map) { clearInterval(t); doLoad(); }
+                }, 500);
+            }
+        } catch (e) { /* безвредно: ссылка с параметром не должна ломать запуск */ }
+    }
+    handleStartParam();
+})();
+</script>
+<script>
+// Справка вьювера: кнопка «?» открывает описание машинок и манёвров.
+(function () {
+    // Единая синхронизация активной подложки для PAD и вьювера.
+    function syncAllBaseLayerButtons(mode) {
+        document.querySelectorAll('#baseLayerPanel button, #viewerBaseButtons button').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-base-layer') === mode);
+        });
+    }
+    window.padSyncBaseLayerButtons = syncAllBaseLayerButtons;
+    window.addEventListener('padbaselayerchange', function (event) {
+        const mode = event.detail && event.detail.mode;
+        if (mode) syncAllBaseLayerButtons(mode);
+    });
+    setTimeout(function () {
+        if (typeof window.padGetBaseLayer === 'function') {
+            syncAllBaseLayerButtons(window.padGetBaseLayer());
+        }
+    }, 1500);
+
+    const btn = document.getElementById('viewerHelpBtn');
+    const modal = document.getElementById('viewerHelpModal');
+    const close = document.getElementById('viewerHelpClose');
+    if (!btn || !modal) return;
+    window.openViewerHelp = function () { modal.classList.add('visible'); };
+    window.closeViewerHelp = function () { modal.classList.remove('visible'); };
+    btn.addEventListener('click', window.openViewerHelp);
+    if (close) close.addEventListener('click', window.closeViewerHelp);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') window.closeViewerHelp();
+    });
+
+    // Переключение подложки: спутник / схема / гибрид.
+    const baseButtons = Array.from(document.querySelectorAll('#viewerBaseButtons button'));
+    function syncBaseButtons(mode) {
+        if (typeof window.padSyncBaseLayerButtons === 'function') {
+            window.padSyncBaseLayerButtons(mode);
+            return;
+        }
+        baseButtons.forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-base-layer') === mode);
+        });
+    }
+    baseButtons.forEach(function (b) {
+        b.addEventListener('click', function () {
+            const mode = b.getAttribute('data-base-layer');
+            const applied = typeof window.padSetBaseLayer === 'function'
+                ? window.padSetBaseLayer(mode)
+                : mode;
+            syncBaseButtons(applied);
+        });
+    });
+    syncBaseButtons(typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat');
+
+    // Кнопка подложки в PAD: спутник / схема / гибрид.
+    const padBaseBtn = document.getElementById('baseLayerBtn');
+    const padBasePanel = document.getElementById('baseLayerPanel');
+    const padBaseButtons = Array.from(document.querySelectorAll('#baseLayerPanel button'));
+    function syncPadBaseButtons(mode) {
+        if (typeof window.padSyncBaseLayerButtons === 'function') {
+            window.padSyncBaseLayerButtons(mode);
+            return;
+        }
+        padBaseButtons.forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-base-layer') === mode);
+        });
+    }
+    function setPadBasePanel(open) {
+        if (!padBasePanel || !padBaseBtn) return;
+        padBasePanel.classList.toggle('visible', !!open);
+        padBaseBtn.classList.toggle('open', !!open);
+    }
+    if (padBaseBtn && padBasePanel) {
+        padBaseBtn.addEventListener('click', function (event) {
+            event.stopPropagation();
+            setPadBasePanel(!padBasePanel.classList.contains('visible'));
+        });
+        padBaseButtons.forEach(function (b) {
+            b.addEventListener('click', function (event) {
+                event.stopPropagation();
+                const mode = b.getAttribute('data-base-layer');
+                const applied = typeof window.padSetBaseLayer === 'function'
+                    ? window.padSetBaseLayer(mode)
+                    : mode;
+                syncPadBaseButtons(applied);
+                setPadBasePanel(false);
+            });
+        });
+        document.addEventListener('pointerdown', function (event) {
+            if (!padBasePanel.classList.contains('visible')) return;
+            const target = event.target;
+            if (target && target.closest &&
+                (target.closest('#baseLayerPanel') || target.closest('#baseLayerBtn'))) return;
+            setPadBasePanel(false);
+        }, true);
+        syncPadBaseButtons(typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat');
+    }
+})();
+</script>
+<script>
+// Нажатие любой кнопки интерфейса закрывает открытую шторку менеджера сцен.
+document.addEventListener('pointerdown', (e) => {
+    if (typeof window.closeSceneManager !== 'function') return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.scene-io-modal')) return; // клики внутри шторки её не закрывают
+    if (t.closest('#saveBtn')) return; // кнопка менеджера сама переключает шторку
+    if (t.closest('.fab') || t.closest('#pddBtn') || t.closest('#savePddGroup')) {
+        window.closeSceneManager();
+    }
+}, true);
+</script>
+<script>AccessGate.require(function(){});</script>
+</body>
+</html>

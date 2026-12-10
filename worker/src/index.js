@@ -211,6 +211,10 @@ function normalizeMeta(src) {
     language: s(src.language, 20),
     device: s(src.device, 80),
     tz: s(src.tz, 40),
+    mode: s(src.mode, 20),
+    sceneId: s(src.sceneId, 16),
+    sceneName: s(src.sceneName, 80),
+    source: s(src.source, 20),
   };
 }
 
@@ -244,9 +248,17 @@ function buildReportText(project, user, meta, request, access) {
   const titles = {
     avtodrom: ["🚗", "АВТОДРОМ"],
     scep: ["🚀", "СЦЕПЛЕНИЕ 3D"],
+    pad: ["🚦", "PAD"],
   };
   const [icon, title] = titles[project] || ["📱", project.toUpperCase()];
   const lines = [icon + " " + title + ": " + userPart];
+
+  if (meta.mode) lines.push("mode: " + escapeHtml(meta.mode));
+  if (meta.sceneId) {
+    const scene = meta.sceneName ? meta.sceneName + " (" + meta.sceneId + ")" : meta.sceneId;
+    const source = meta.source ? " · " + meta.source : "";
+    lines.push("scene: " + escapeHtml(scene + source));
+  }
 
   let accessText = "неизвестно";
   if (access) {
