@@ -241,8 +241,11 @@ function buildReportText(project, user, meta, request, access) {
   if (user.added_to_attachment_menu) tags.push("Меню вложений");
   if (tags.length) userPart += " | " + tags.join(" · ");
 
-  const icon = project === "avtodrom" ? "🚗" : "📱";
-  const title = project === "avtodrom" ? "АВТОДРОМ" : project.toUpperCase();
+  const titles = {
+    avtodrom: ["🚗", "АВТОДРОМ"],
+    scep: ["🚀", "СЦЕПЛЕНИЕ 3D"],
+  };
+  const [icon, title] = titles[project] || ["📱", project.toUpperCase()];
   const lines = [icon + " " + title + ": " + userPart];
 
   let accessText = "неизвестно";

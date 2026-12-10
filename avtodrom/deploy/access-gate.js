@@ -18,6 +18,7 @@
     window.AccessGate = {
       enabled: false,
       require: function (fn) { try { fn(); } catch (e) {} },
+      requireAsync: function () { return Promise.resolve(); },
     };
     return;
   }
@@ -180,11 +181,22 @@
     } catch (e) { return null; }
   }
 
+  // Ждём проверку версии (если приложение её использует): при редиректе
+  // на ?v=... не делаем лишний запрос доступа и не отправляем второй отчёт.
+  function waitVersionCheck() {
+    const p = window.__versionCheck;
+    if (!p || typeof p.then !== 'function') return Promise.resolve();
+    return p.then(function () {
+      if (window.__versionWillReload) return new Promise(function () {});
+    });
+  }
+
   async function runCheck() {
     if (granted || checking) return;
     checking = true;
 
     try {
+      await waitVersionCheck();
       showChecking();
 
       let wa = null;
@@ -264,6 +276,9 @@
   window.AccessGate = {
     enabled: true,
     require: requireAccess,
+    requireAsync: function () {
+      return new Promise(function (resolve) { requireAccess(resolve); });
+    },
     check: runCheck,
   };
 })();

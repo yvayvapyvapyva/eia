@@ -95,12 +95,16 @@ geo: RU · Москва · Europe/Moscow
 Есть два допустимых варианта.
 
 **Один бот на всё:** владеет Mini App, он же администратор канала и
-отправитель отчётов. Тогда нужен только один токен:
+отправитель отчётов. Тогда задайте глобальные имена без суффикса проекта:
 
 ```text
-WEBAPP_BOT_TOKEN_AVTODROM
-REPORT_CHAT_ID_AVTODROM
+WEBAPP_BOT_TOKEN
+REPORT_CHAT_ID
 ```
+
+Они используются всеми проектами (`avtodrom`, `scep`, …). Проектные
+`WEBAPP_BOT_TOKEN_<PROJECT>` / `REPORT_CHAT_ID_<PROJECT>` при необходимости
+перекрывают глобальные значения.
 
 `CHANNEL_BOT_TOKEN` и `REPORT_BOT_TOKEN` можно не задавать: воркер
 использует токен WebApp-бота для `getChatMember` и `sendMessage`.
