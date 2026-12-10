@@ -12,8 +12,3 @@ ALLOWED_ORIGINS = "https://yvayvapyvapyva.github.io"
 
 # Сколько секунд считать initData свежим.
 MAX_AUTH_AGE_SECONDS = "86400"
-
-# Опционально: KV для кэша подписки между изолятами.
-# [[kv_namespaces]]
-# binding = "ACCESS_CACHE"
-# id = "replace_with_kv_id"

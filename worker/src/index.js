@@ -7,16 +7,13 @@
 //
 // Маршрут:
 //   POST /v1/<project>/launch
-//   { initData: string, report?: string|null, force?: boolean }
+//   { initData: string, report?: string|null }
 //
 // Проект задаётся путём. Токены ботов — только в секретах Worker.
 // Канал один на все проекты: CHANNEL_ID и SUBSCRIBE_URL в переменных.
 
 const PROJECT_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const JSON_TYPE = "application/json; charset=utf-8";
-
-// Резервный кэш на случай, если KV не подключён. Живёт в пределах изолята.
-const memCache = new Map();
 
 export default {
   async fetch(request, env, ctx) {
@@ -62,7 +59,7 @@ async function launch(request, env, ctx, project) {
 
   let access;
   try {
-    access = await checkMembership(user.id, cfg, env, body.force === true);
+    access = await checkMembership(user.id, cfg, env);
   } catch (e) {
     console.warn("eia-api: membership failed for " + project + ": " + e.message);
     access = { allowed: false, status: "error", error: "telegram_unavailable" };
@@ -170,15 +167,9 @@ function safeEqual(a, b) {
 }
 
 // ── подписка на канал ───────────────────────────────────────────────
-async function checkMembership(userId, cfg, env, force) {
+async function checkMembership(userId, cfg, env) {
   const chatId = env.CHANNEL_ID;
   if (!cfg.channelToken || !chatId) throw new Error("server_config");
-
-  const cacheKey = "member:" + userId;
-  if (!force) {
-    const cached = await cacheGet(env, cacheKey);
-    if (cached) return cached;
-  }
 
   const api = "https://api.telegram.org/bot" + cfg.channelToken
     + "/getChatMember?chat_id=" + encodeURIComponent(chatId)
@@ -191,9 +182,7 @@ async function checkMembership(userId, cfg, env, force) {
     const desc = (data && data.description) || "";
     // Пользователь, которого Telegram ещё не видел в канале, — не подписчик.
     if (/user not found|participant/i.test(desc)) {
-      const value = { allowed: false, status: "left" };
-      await cacheSet(env, cacheKey, value, 30);
-      return value;
+      return { allowed: false, status: "left" };
     }
     throw new Error(desc || "telegram_error");
   }
@@ -204,11 +193,7 @@ async function checkMembership(userId, cfg, env, force) {
     || r.status === "member"
     || (r.status === "restricted" && r.is_member === true);
 
-  const value = { allowed, status: r.status || "unknown" };
-  // Успех кэшируем недолго: после отписки доступ должен отваливаться
-  // в пределах минуты даже без force.
-  await cacheSet(env, cacheKey, value, allowed ? 60 : 30);
-  return value;
+  return { allowed, status: r.status || "unknown" };
 }
 
 // ── отчёты ──────────────────────────────────────────────────────────
@@ -249,32 +234,6 @@ async function sendReport(text, project, cfg, env) {
     const t = await res.text().catch(() => "");
     throw new Error("report_http_" + res.status + (t ? ": " + t.slice(0, 200) : ""));
   }
-}
-
-// ── кэш подписки ────────────────────────────────────────────────────
-async function cacheGet(env, key) {
-  if (env.ACCESS_CACHE) {
-    try {
-      return await env.ACCESS_CACHE.get(key, { type: "json" });
-    } catch (e) {}
-  }
-  const item = memCache.get(key);
-  if (!item) return null;
-  if (item.expires <= Date.now()) {
-    memCache.delete(key);
-    return null;
-  }
-  return item.value;
-}
-
-async function cacheSet(env, key, value, ttl) {
-  if (env.ACCESS_CACHE) {
-    try {
-      await env.ACCESS_CACHE.put(key, JSON.stringify(value), { expirationTtl: ttl });
-      return;
-    } catch (e) {}
-  }
-  memCache.set(key, { value, expires: Date.now() + ttl * 1000 });
 }
 
 // ── сеть и ответы ───────────────────────────────────────────────────
