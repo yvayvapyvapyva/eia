@@ -1,6 +1,7 @@
 # Публикует собранные приложения:
 #   /            — avtodrom
 #   /scep/       — scep
+#   /pad/        — PAD + viewer
 name: Deploy eia to GitHub Pages
 
 on:
@@ -9,6 +10,7 @@ on:
     paths:
       - 'avtodrom/deploy/**'
       - 'scep/build/**'
+      - 'pad/deploy-2files/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -41,9 +43,10 @@ jobs:
       - name: Prepare site
         run: |
           rm -rf _site
-          mkdir -p _site/scep
+          mkdir -p _site/scep _site/pad
           cp -R avtodrom/deploy/. _site/
           cp -R scep/build/. _site/scep/
+          cp -R pad/deploy-2files/. _site/pad/
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v4

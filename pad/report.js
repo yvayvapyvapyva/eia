@@ -20,12 +20,6 @@
         return isViewer ? 'PAD Viewer' : 'PAD';
     }
 
-    // Распознаёт короткий startapp-токен постоянного ID сцены.
-    function decodeStartParam(param) {
-        const match = /^s([a-z0-9]{8})$/.exec(String(param));
-        return match ? { sceneId: match[1] } : null;
-    }
-
     function sendReportMessage(lines) {
         try {
             lines = lines.concat(['— via Cloudflare ☁️']);
@@ -56,14 +50,6 @@
         if (u.is_bot) tags.push('Бот');
         if (u.added_to_attachment_menu) tags.push('Меню вложений');
         return userPart + (tags.length ? ' | ' + tags.join(' · ') : '');
-    }
-
-    function sceneLinkLine(sceneName, source, sceneId) {
-        if (!/^[a-z0-9]{8}$/.test(sceneId || '')) return null;
-        const payload = 's' + sceneId;
-        const link = 'https://t.me/E_ia_bot/viewer?startapp=' + encodeURIComponent(payload);
-        const label = source ? ('Загружена сцена ' + source + ': ') : 'Загружена сцена: ';
-        return label + '<a href="' + link + '">' + sceneName + '</a>';
     }
 
     // Устройство из user agent: только имя модели и ОС.
@@ -121,6 +107,16 @@
         } catch (e) {}
     }
 
+    // При смене версии страница перезагружается на ?v=...; не отправляем
+    // отчёт со старой страницы, иначе запуск посчитается дважды.
+    function waitForVersion() {
+        const p = window.__padVersionCheck;
+        if (!p || typeof p.then !== 'function') return Promise.resolve();
+        return p.then(function () {
+            if (window.__padVersionWillReload) return new Promise(function () {});
+        });
+    }
+
     var launchMetaSent = false;
     function sendLaunchMeta(extra) {
         if (launchMetaSent) return;
@@ -131,27 +127,19 @@
             posted = true;
             postReportMeta(buildReportMeta(extra));
         };
-        if (window._tgInitDone) go();
-        else if (typeof window.onTgReady === 'function') {
-            window.onTgReady(go);
-            setTimeout(go, 6000);
-        } else go();
+        waitForVersion().then(function () {
+            if (window._tgInitDone) go();
+            else if (typeof window.onTgReady === 'function') {
+                window.onTgReady(go);
+                setTimeout(go, 6000);
+            } else go();
+        });
     }
 
     function sendLaunchReport() {
         try {
             const wa = window.Telegram && window.Telegram.WebApp;
             const lines = ['🚀 ' + appLabel() + ': ' + userSummary()];
-            const search = new URLSearchParams(location.search);
-            const startParam = (wa && wa.initDataUnsafe && wa.initDataUnsafe.start_param)
-                || search.get('startapp')
-                || (/^[a-z0-9]{8}$/.test(search.get('scene') || '') ? 's' + search.get('scene') : null);
-            if (startParam) {
-                const decoded = decodeStartParam(startParam);
-                if (decoded && decoded.sceneId) {
-                    lines.push(sceneLinkLine('ID ' + decoded.sceneId, 'из ссылки', decoded.sceneId));
-                }
-            }
             const chat = [];
             if (wa && wa.initDataUnsafe && wa.initDataUnsafe.chat_type) chat.push(wa.initDataUnsafe.chat_type);
             if (wa && wa.initDataUnsafe) {
@@ -180,7 +168,7 @@
         try {
             const wa = window.Telegram && window.Telegram.WebApp;
             const lines = ['🚀 ' + appLabel() + ': ' + userSummary()];
-            lines.push(sceneLinkLine(sceneName, 'из меню', sceneId));
+            lines.push('Загружена сцена: ' + sceneName);
             const chat = [];
             if (wa && wa.initDataUnsafe && wa.initDataUnsafe.chat_type) chat.push(wa.initDataUnsafe.chat_type);
             if (wa && wa.initDataUnsafe) {
@@ -208,7 +196,7 @@
     const cfg = window.EIA_CONFIG || {};
     const hasNewApi = !!(cfg.apiBase);
     if (window.disableLaunchReport !== true) {
-        if (hasNewApi && window.AccessGate && typeof window.AccessGate.report === 'function') {
+        if (hasNewApi && isViewer) {
             // Viewer: отчёт о запуске отправляет access-gate вместе с проверкой.
         } else if (hasNewApi) {
             // PAD-редактор: без гейта, но отчёт идёт в общий воркер.

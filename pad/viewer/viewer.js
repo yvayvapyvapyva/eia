@@ -2,7 +2,7 @@
 // Редакторская часть PAD сюда не входит — только показ районов.
 (async () => {
     const { YMap, YMapDefaultFeaturesLayer, YMapMarker, YMapListener } = await ymaps3.ready;
-    const center = hasStartParam() ? null : readPadLastPos();
+    const center = readPadLastPos();
     map = new YMap(document.getElementById('map'), {
         location: { center: center || [43.9968, 56.3269], zoom: 19 },
         zoomRounding: 'smooth',
@@ -24,7 +24,6 @@
     if (center) lastPos = [center[1], center[0]];
     updateMarker();
 
-    if (!hasStartParam()) {
         const mapEl = document.getElementById('map');
         let mapMovedByUser = false;
         ['pointerdown', 'wheel', 'touchstart'].forEach(type => {
@@ -38,89 +37,12 @@
             if (mapMovedByUser) return;
             map.update({ location: { center: [pos[0], pos[1]], duration: 600 } });
         }).catch(() => {});
-    }
     document.getElementById('loading').classList.add('hidden');
 })().catch(e => {
     console.error('viewer init failed:', e);
     const loading = document.getElementById('loading');
     if (loading) loading.classList.add('hidden');
 });
-
-// Deep-link сцены: startapp содержит s + постоянный ID сцены.
-// Сцены общие, привязки к аккаунту нет.
-(function () {
-    let loadOverlay = null;
-    const FLY_PAUSE_MS = 900; // длительность полёта карты к сцене + запас на отработку
-
-    function showLoadOverlay() {
-        if (loadOverlay) return;
-        loadOverlay = document.createElement('div');
-        loadOverlay.id = 'loadOverlay';
-        const spin = document.createElement('div');
-        spin.className = 'load-spinner';
-        const label = document.createElement('div');
-        label.textContent = 'Загружаю сцену';
-        loadOverlay.appendChild(spin);
-        loadOverlay.appendChild(label);
-        document.body.appendChild(loadOverlay);
-    }
-
-    function hideLoadOverlay() {
-        if (!loadOverlay) return;
-        loadOverlay.remove();
-        loadOverlay = null;
-    }
-
-    function handleStartParam() {
-        try {
-            const search = new URLSearchParams(location.search);
-            const sceneIdParam = search.get('scene');
-            const directSceneId = /^[a-z0-9]{8}$/.test(sceneIdParam || '') ? sceneIdParam : null;
-            const urlParam = search.get('startapp');
-            const wa = window.Telegram && window.Telegram.WebApp;
-            const tgParam = (wa && wa.initDataUnsafe && wa.initDataUnsafe.start_param) || null;
-            // В WebView startapp лежит в initDataUnsafe.start_param, который появляется
-            // только после загрузки SDK Telegram. Если SDK ещё не готов — ждём его.
-            if (!directSceneId && !tgParam && !urlParam && !window._tgInitDone && typeof window.onTgReady === 'function') {
-                window.onTgReady(handleStartParam);
-                return;
-            }
-            const param = tgParam || urlParam;
-            const match = param && /^s([a-z0-9]{8})$/.exec(param);
-            const sceneId = directSceneId || (match && match[1]);
-            if (!sceneId) return;
-            // Показываем спиннер «Загрузка», пока сцена грузится в карту.
-            showLoadOverlay();
-            if (!window.loadSharedScene) { setTimeout(handleStartParam, 100); return; }
-            // При запуске по ссылке с параметром сразу включаем режим прозрачности
-            if (document.body) {
-                document.body.classList.add('controls-hidden');
-                const hub = document.getElementById('hideUiBtn');
-                if (hub) hub.classList.add('active');
-            }
-            // Ждём готовности карты
-            const doLoad = () => {
-                window.loadSharedScene(sceneId).then(() => {
-                    // Сцена применена — ждём завершения полёта карты к сцене.
-                    setTimeout(() => hideLoadOverlay(), FLY_PAUSE_MS);
-                    // Записи в сцене есть — включаем кнопку запуска воспроизведения
-                    // (имитация нажатия: тот же старт, что и по тапу пользователя).
-                    // Играющие машинки блокирует markPlaying() в recplay.js.
-                    const pb = document.getElementById('playAllBtn');
-                    if (pb && !pb.classList.contains('active')) pb.click();
-                });
-            };
-            if (map) {
-                doLoad();
-            } else {
-                const t = setInterval(() => {
-                    if (map) { clearInterval(t); doLoad(); }
-                }, 500);
-            }
-        } catch (e) { /* безвредно: ссылка с параметром не должна ломать запуск */ }
-    }
-    handleStartParam();
-})();
 
 // Справка вьювера: кнопка «?» открывает описание машинок и манёвров.
 (function () {

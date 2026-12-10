@@ -58,10 +58,18 @@ node pad/build-minified.js
 PAD-редактор работает без блокировки, viewer использует проверку подписки;
 оба отправляют отчёты через общий воркер (проект `pad`).
 
+Основной хостинг — GitHub Pages:
+
+```text
+https://yvayvapyvapyva.github.io/eia/pad/
+https://yvayvapyvapyva.github.io/eia/pad/viewer.html
+```
+
 ## GitHub Pages
 
 Сборка публикуется workflow `.github/workflows/pages.yml`: он собирает
-сайт из `avtodrom/deploy` (корень) и `scep/build` (папка `/scep/`).
+сайт из `avtodrom/deploy` (корень), `scep/build` (`/scep/`) и
+`pad/deploy-2files` (`/pad/`).
 
 Что сделать один раз в GitHub:
 
@@ -71,8 +79,10 @@ PAD-редактор работает без блокировки, viewer исп
 URL проектов:
 
 ```text
-https://<user>.github.io/eia/       — avtodrom
-https://<user>.github.io/eia/scep/  — scep
+https://<user>.github.io/eia/            — avtodrom
+https://<user>.github.io/eia/scep/       — scep
+https://<user>.github.io/eia/pad/        — PAD
+https://<user>.github.io/eia/pad/viewer.html — viewer
 ```
 
 Все пути внутри `deploy` относительные (`vendor/...`, `auto/...`, `video/...`),

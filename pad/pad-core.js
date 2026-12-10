@@ -67,13 +67,6 @@ const TURN_IND_SIZE_M = 1;
 
 const userLocSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#007AFF" opacity="0.2"/><circle cx="20" cy="20" r="9" fill="#007AFF" stroke="#fff" stroke-width="2.5"/></svg>`;
 
-// Запуск по ссылке на сцену (startapp) — тогда карту центрирует сама сцена.
-function hasStartParam() {
-    const wa = window.Telegram && window.Telegram.WebApp;
-    return !!((wa && wa.initDataUnsafe && wa.initDataUnsafe.start_param)
-        || new URLSearchParams(location.search).get('startapp'));
-}
-
 // Разовое получение текущего местоположения.
 function getPos() {
     return new Promise(resolve => navigator.geolocation.getCurrentPosition(p => resolve([p.coords.longitude, p.coords.latitude]), () => resolve(null), { enableHighAccuracy: true, timeout: 15000 }));

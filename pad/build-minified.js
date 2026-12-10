@@ -45,6 +45,28 @@ function minifyJavaScript(source, file) {
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 
+const version = fs.readFileSync(path.join(root, 'version.txt'), 'utf8').trim();
+if (!version) throw new Error('version.txt пуст');
+
+// Обход кэша Telegram WebView на GitHub Pages: version.txt проверяется
+// без кэша, при смене версии страница перезагружается с ?v=...
+// Существующие query-параметры и hash сохраняются.
+const versionLoader = `(function(){try{
+  window.__padVersionWillReload=false;
+  window.__padVersionCheck=fetch('version.txt?ts='+Date.now(),{cache:'no-store'})
+    .then(function(r){return r.ok?r.text():''})
+    .then(function(tx){
+      var v=String(tx||'').trim(); if(!v)return;
+      var u=new URL(location.href);
+      var cur=u.searchParams.get('v')||'';
+      if(cur===v){try{localStorage.setItem('pad_ver',v)}catch(e){} return;}
+      try{if(cur===''&&localStorage.getItem('pad_ver')===v)return;}catch(e){}
+      window.__padVersionWillReload=true;
+      u.searchParams.set('v',v);
+      location.replace(u.href);
+    }).catch(function(){});
+}catch(e){}})();`;
+
 for (const directory of ['pic', 'znaki']) {
     fs.cpSync(path.join(root, directory), path.join(output, directory), {
         recursive: true,
@@ -58,6 +80,9 @@ for (const page of ['pad.html', 'viewer.html']) {
     const sourcePage = page === 'viewer.html' ? 'viewer/viewer.html' : 'pad.html';
     let html = fs.readFileSync(path.join(root, sourcePage), 'utf8');
     const pageScripts = page === 'viewer.html' ? viewerScripts : scripts;
+
+    // Ставим проверку версии в самое начало <head>, до кода приложения.
+    html = html.replace(/<head([^>]*)>/i, `<head$1><script>${versionLoader}</script>`);
 
     // Общий CSS (pad.css) встраиваем в обе страницы.
     const cssHref = page === 'viewer.html' ? '../pad.css' : 'pad.css';
@@ -86,4 +111,6 @@ for (const page of ['pad.html', 'viewer.html']) {
     fs.writeFileSync(path.join(output, page), html);
 }
 
-console.log(`Minified PAD deploy bundle created: ${output}`);
+fs.writeFileSync(path.join(output, 'version.txt'), version);
+
+console.log(`Minified PAD deploy bundle created: ${output} (version ${version})`);

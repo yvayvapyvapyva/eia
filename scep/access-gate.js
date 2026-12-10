@@ -185,10 +185,12 @@
   // Ждём проверку версии (если приложение её использует): при редиректе
   // на ?v=... не делаем лишний запрос доступа и не отправляем второй отчёт.
   function waitVersionCheck() {
-    const p = window.__versionCheck;
+    const p = window.__versionCheck || window.__padVersionCheck;
     if (!p || typeof p.then !== 'function') return Promise.resolve();
     return p.then(function () {
-      if (window.__versionWillReload) return new Promise(function () {});
+      if (window.__versionWillReload || window.__padVersionWillReload) {
+        return new Promise(function () {});
+      }
     });
   }
 
