@@ -201,5 +201,6 @@ wrangler tail
 можно задать `ALLOWED_ORIGINS_<PROJECT>`.
 
 В продакшене лучше не оставлять `*`, а перечислить домены, с которых
-открываются Mini Apps. Для этого репозитория это GitHub Pages:
-`https://yvayvapyvapyva.github.io`.
+открываются Mini Apps. Для этого репозитория это GitHub Pages
+(`https://yvayvapyvapyva.github.io`) и зеркало в Yandex Object Storage
+(`https://eia.website.yandexcloud.net`).

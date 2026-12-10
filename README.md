@@ -21,10 +21,11 @@ node build-deploy.js
 ```
 
 Результат сборки — `avtodrom/deploy/`. Именно содержимое этой папки
-публикуется workflow GitHub Pages в корень сайта:
+публикуется в папку `/avtodrom/`:
 
 ```text
-https://yvayvapyvapyva.github.io/eia/
+https://yvayvapyvapyva.github.io/eia/avtodrom/
+https://eia.website.yandexcloud.net/avtodrom/
 ```
 
 После смены пути обновите URL Mini App в BotFather.
@@ -41,10 +42,10 @@ cd scep
 node build.mjs
 ```
 
-Результат — `scep/build/index.html` и `scep/build/version.txt`. На хостинг
-нужно заливать оба файла плюс корневой `scep/_headers`. Сборка использует
-общий воркер с проектом `scep`; приложение не создаёт 3D-сцену, пока
-подписка не подтверждена.
+Результат — `scep/build/index.html` и `scep/build/version.txt`. Сборка
+публикуется в папку `/scep/`; `_headers` нужен только для Netlify-подобного
+хостинга. Приложение использует общий воркер с проектом `scep` и не создаёт
+3D-сцену, пока подписка не подтверждена.
 
 ## pad
 
@@ -58,18 +59,22 @@ node pad/build-minified.js
 PAD-редактор работает без блокировки, viewer использует проверку подписки;
 оба отправляют отчёты через общий воркер (проект `pad`).
 
-Основной хостинг — GitHub Pages:
+Хостинг — GitHub Pages и зеркало в Yandex Object Storage:
 
 ```text
 https://yvayvapyvapyva.github.io/eia/pad/
 https://yvayvapyvapyva.github.io/eia/pad/viewer.html
+
+https://eia.website.yandexcloud.net/pad/
+https://eia.website.yandexcloud.net/pad/viewer.html
 ```
 
 ## GitHub Pages
 
 Сборка публикуется workflow `.github/workflows/pages.yml`: он собирает
-сайт из `avtodrom/deploy` (корень), `scep/build` (`/scep/`) и
-`pad/deploy-2files` (`/pad/`).
+сайт из `avtodrom/deploy` (`/avtodrom/`), `scep/build` (`/scep/`) и
+`pad/deploy-2files` (`/pad/`). Корневого `index.html` нет, поэтому `/eia/`
+отдаёт 404.
 
 Что сделать один раз в GitHub:
 
@@ -79,16 +84,36 @@ https://yvayvapyvapyva.github.io/eia/pad/viewer.html
 URL проектов:
 
 ```text
-https://<user>.github.io/eia/            — avtodrom
-https://<user>.github.io/eia/scep/       — scep
-https://<user>.github.io/eia/pad/        — PAD
-https://<user>.github.io/eia/pad/viewer.html — viewer
+https://yvayvapyvapyva.github.io/eia/avtodrom/        — avtodrom
+https://yvayvapyvapyva.github.io/eia/scep/            — scep
+https://yvayvapyvapyva.github.io/eia/pad/             — PAD
+https://yvayvapyvapyva.github.io/eia/pad/viewer.html  — viewer
 ```
 
 Все пути внутри `deploy` относительные (`vendor/...`, `auto/...`, `video/...`),
-поэтому та же сборка работает и из корня домена, и из подпапки. Главное —
-сохранять структуру папки `deploy` и открывать приложение по URL
-с завершающим `/` (GitHub Pages это делает автоматически).
+поэтому сборка работает из любой подпапки. Главное — сохранять структуру
+папки `deploy` и открывать приложение по URL с завершающим `/`.
+
+## Yandex Object Storage
+
+Зеркало публикуется в бакет `eia` с той же структурой папок:
+
+```bash
+yc storage s3 cp --recursive avtodrom/deploy/   s3://eia/avtodrom/
+yc storage s3 cp --recursive scep/build/        s3://eia/scep/
+yc storage s3 cp --recursive pad/deploy-2files/ s3://eia/pad/
+```
+
+URL проектов:
+
+```text
+https://eia.website.yandexcloud.net/avtodrom/        — avtodrom
+https://eia.website.yandexcloud.net/scep/            — scep
+https://eia.website.yandexcloud.net/pad/             — PAD
+https://eia.website.yandexcloud.net/pad/viewer.html  — viewer
+```
+
+Корень бакета намеренно без `index.html` и отдаёт 404.
 
 ## Worker
 

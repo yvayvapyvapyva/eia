@@ -43,8 +43,8 @@ jobs:
       - name: Prepare site
         run: |
           rm -rf _site
-          mkdir -p _site/scep _site/pad
-          cp -R avtodrom/deploy/. _site/
+          mkdir -p _site/avtodrom _site/scep _site/pad
+          cp -R avtodrom/deploy/. _site/avtodrom/
           cp -R scep/build/. _site/scep/
           cp -R pad/deploy-2files/. _site/pad/
 

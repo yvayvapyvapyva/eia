@@ -18,7 +18,12 @@ node build-deploy.js
 ```
 
 Результат — `avtodrom/deploy/`. Содержимое этой папки публикуется
-на GitHub Pages workflow `.github/workflows/pages.yml`.
+в `/avtodrom/` на GitHub Pages и в Yandex Object Storage:
+
+```text
+https://yvayvapyvapyva.github.io/eia/avtodrom/
+https://eia.website.yandexcloud.net/avtodrom/
+```
 
 ## Проверка подписки
 
