@@ -34,7 +34,7 @@ jobs:
       # Публикуем уже собранную минифицированную версию.
       # Сборка выполняется локально: cd avtodrom && node build-deploy.js
       - name: Upload avtodrom/deploy
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: avtodrom/deploy
 
