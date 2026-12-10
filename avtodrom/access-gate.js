@@ -46,7 +46,7 @@
   ].join('');
 
   let root = null, titleEl = null, textEl = null, spinnerEl = null;
-  let actionsEl = null, actionsErrEl = null, subscribeBtn = null, checkBtn = null, retryBtn = null, noteEl = null;
+  let actionsEl = null, actionsErrEl = null, subscribeBtn = null, retryBtn = null, noteEl = null;
   let granted = false;
   let checking = false;
   let reportSent = false;
@@ -71,7 +71,6 @@
         '<div id="eiaGateSpinner" class="eia-gate-spinner"></div>' +
         '<div id="eiaGateActions" class="eia-gate-actions" hidden>' +
           '<button id="eiaGateSubscribe" class="eia-gate-btn primary">Подписаться</button>' +
-          '<button id="eiaGateCheck" class="eia-gate-btn">Я подписался</button>' +
         '</div>' +
         '<div id="eiaGateActionsError" class="eia-gate-actions" hidden>' +
           '<button id="eiaGateRetry" class="eia-gate-btn">Повторить</button>' +
@@ -86,12 +85,10 @@
     actionsEl = document.getElementById('eiaGateActions');
     actionsErrEl = document.getElementById('eiaGateActionsError');
     subscribeBtn = document.getElementById('eiaGateSubscribe');
-    checkBtn = document.getElementById('eiaGateCheck');
     retryBtn = document.getElementById('eiaGateRetry');
     noteEl = document.getElementById('eiaGateNote');
 
     subscribeBtn.addEventListener('click', openSubscribe);
-    checkBtn.addEventListener('click', function () { runCheck(); });
     retryBtn.addEventListener('click', function () { runCheck(); });
 
     // Автопроверка нужна только пока окно подписки открыто: вернулся
@@ -101,13 +98,18 @@
       if (!document.hidden) scheduleRecheck();
     });
     window.addEventListener('focus', scheduleRecheck);
+    window.addEventListener('pageshow', scheduleRecheck);
+    try {
+      const wa = window.Telegram && window.Telegram.WebApp;
+      if (wa && typeof wa.onEvent === 'function') wa.onEvent('viewportChanged', scheduleRecheck);
+    } catch (e) {}
   }
 
   function showChecking() {
     ensureDom();
     root.hidden = false;
     titleEl.textContent = 'Проверяем доступ';
-    textEl.textContent = 'Проверяем подписку на канал…';
+    textEl.textContent = 'Приложение работает только для подписчиков канала КОЛЕСО ВОЖДЕНИЕ.';
     spinnerEl.hidden = false;
     actionsEl.hidden = true;
     actionsErrEl.hidden = true;
@@ -118,9 +120,8 @@
     ensureDom();
     if (url) subscribeUrl = String(url);
     root.hidden = false;
-    titleEl.textContent = 'Нужна подписка';
-    textEl.textContent = 'Чтобы пользоваться приложением, подпишитесь на канал. ' +
-      'После подписки вернитесь сюда и нажмите «Я подписался».';
+    titleEl.textContent = 'Подписка на канал';
+    textEl.textContent = 'Приложение работает только для подписчиков канала КОЛЕСО ВОЖДЕНИЕ.';
     spinnerEl.hidden = true;
     actionsEl.hidden = false;
     actionsErrEl.hidden = true;
@@ -230,7 +231,7 @@
       }
 
       // Запрос дошёл до сервера: повторные проверки уже без отчёта,
-      // чтобы не спамить при нажатии «Я подписался».
+      // чтобы не спамить при возврате из канала.
       reportSent = true;
 
       let data = null;
