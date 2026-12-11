@@ -777,14 +777,20 @@
 
     // ---- Кнопка ----
     function init() {
-        const group = document.createElement('div');
-        group.id = 'savePddGroup';
-        // Слева от ПДД/«Районы» — кнопка подложки. В PAD и во вьювере.
+        // Во вьювере элементы управления живут в нижней плавающей панели.
+        const viewerBar = viewOnly ? document.getElementById('viewerBottomBar') : null;
+        let group;
+        if (viewerBar) {
+            group = viewerBar;
+        } else {
+            group = document.createElement('div');
+            group.id = 'savePddGroup';
+            document.body.appendChild(group);
+        }
         const baseWrap = document.getElementById('baseLayerWrap');
         if (baseWrap) group.appendChild(baseWrap);
         const pddBtn = document.getElementById('pddBtn');
         if (pddBtn) group.appendChild(pddBtn);
-        document.body.appendChild(group);
 
         const btn = document.createElement('button');
         btn.id = 'saveBtn';
@@ -793,9 +799,9 @@
         btn.title = saveBtnLabel;
         btn.setAttribute('aria-label', saveBtnLabel);
         if (viewOnly) {
-            // Во вьювере кнопка подписана «Районы» вместо иконки.
+            // Во вьювере кнопка подписана «Районы» и стоит в нижней панели.
             btn.classList.add('viewer-districts');
-            btn.textContent = saveBtnLabel;
+            btn.innerHTML = '<span class="viewer-bar-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg></span><span class="viewer-bar-label">Районы</span>';
         } else {
             btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M5,3A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5.5L18.5,3H17V9A1,1 0 0,1 16,10H8A1,1 0 0,1 7,9V3H5M12,4V9H15V4H12M7,12H17A1,1 0 0,1 18,13V19H6V13A1,1 0 0,1 7,12Z"/></svg>';
         }

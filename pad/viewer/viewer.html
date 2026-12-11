@@ -67,6 +67,7 @@
 <div id="baseLayerWrap">
     <button id="baseLayerBtn" class="fab" title="Подложка" aria-label="Подложка">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M12 2 1 8l11 6 11-6-11-6zm0 2.35L19.3 8 12 11.65 4.7 8 12 4.35zM1 12l11 6 11-6-2.2-1.2L12 15.55 3.2 10.8 1 12zm0 4 11 6 11-6-2.2-1.2L12 19.55 3.2 14.8 1 16z"/></svg>
+        <span class="viewer-bar-label">Слои</span>
     </button>
     <div id="baseLayerPanel" role="group" aria-label="Подложка карты">
         <button type="button" data-base-layer="sat">Спутник</button>
@@ -80,7 +81,8 @@
     <span id="viewerSceneChipText"></span>
     <span class="viewer-scene-chevron">›</span>
 </div>
-<button id="viewerHelpBtn" type="button" aria-label="Что означают машинки" title="Справка">?</button>
+<button id="viewerHelpBtn" type="button" aria-label="Справка" title="Справка"><span class="viewer-bar-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M11 17h2v-6h-2v6zm1-15C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zM11 9h2V7h-2v2z"/></svg></span><span class="viewer-bar-label">Справка</span></button>
+<div id="viewerBottomBar" role="toolbar" aria-label="Управление просмотром"></div>
 <div id="viewerHelpModal" role="dialog" aria-modal="true" aria-labelledby="viewerHelpTitle" onclick="if(event.target===this) closeViewerHelp()">
     <div id="viewerHelpCard">
         <div id="viewerHelpTitle">Машинки и манёвры</div>

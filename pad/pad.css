@@ -2,7 +2,7 @@
         html, body { height:100%; width:100%; overflow:hidden; background:#000; }
         body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
         button, input, textarea, select { font:inherit; }
-        html.scene-viewer body > :not(#map):not(#loading):not(#savePddGroup):not(#viewerSceneChip):not(#viewerHelpBtn):not(#viewerHelpModal):not(.scene-io-modal):not(script):not(style) { display:none !important; }
+        html.scene-viewer body > :not(#map):not(#loading):not(#savePddGroup):not(#viewerBottomBar):not(#viewerSceneChip):not(#viewerHelpBtn):not(#viewerHelpModal):not(.scene-io-modal):not(script):not(style) { display:none !important; }
         html.scene-viewer #savePddGroup #pddBtn { display:none !important; }
         /* Справка во вьювере: кнопка «?» справа сверху и окно с машинками. */
         #viewerHelpBtn {
@@ -18,7 +18,7 @@
         html.scene-viewer #viewerHelpBtn { display:flex; }
         #viewerSceneChip {
             position:fixed;
-            bottom:calc(18px + env(safe-area-inset-bottom));
+            bottom:calc(80px + env(safe-area-inset-bottom));
             left:50%; transform:translateX(-50%);
             z-index:9005; display:none; align-items:center; gap:8px;
             max-width:calc(100vw - 32px); height:38px; padding:0 14px;
@@ -48,6 +48,60 @@
         #viewerSceneChip.error { border-color:rgba(255,69,58,0.45); }
         #viewerSceneChip.error #viewerSceneChipDot { background:#FF453A; box-shadow:0 0 0 3px rgba(255,69,58,0.16); }
         @keyframes viewerSceneSpin { to { transform:rotate(360deg); } }
+        /* Нижняя плавающая панель вьювера */
+        #viewerBottomBar {
+            position:fixed; left:50%; bottom:calc(12px + env(safe-area-inset-bottom));
+            transform:translateX(-50%); z-index:9006;
+            display:flex; align-items:center; gap:2px;
+            width:min(360px, calc(100vw - 24px)); height:58px; padding:5px;
+            box-sizing:border-box;
+            background:rgba(15,15,15,0.86);
+            border:0.5px solid rgba(255,255,255,0.14);
+            border-radius:29px;
+            box-shadow:0 12px 40px rgba(0,0,0,0.45);
+            backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+            touch-action:manipulation;
+        }
+        #viewerBottomBar:empty { display:none; }
+        #viewerBottomBar > * { flex:1 1 0; min-width:0; }
+        #viewerBottomBar #baseLayerWrap { display:flex; position:relative; }
+        #viewerBottomBar #baseLayerBtn,
+        #viewerBottomBar #saveBtn,
+        #viewerBottomBar #viewerHelpBtn {
+            position:static; top:auto; right:auto; left:auto; transform:none;
+            width:100%; height:48px; min-width:0; border-radius:24px;
+            border:none; background:transparent; box-shadow:none;
+            display:flex; align-items:center; justify-content:center; gap:6px;
+            padding:0 8px; color:#fff; font-size:13px; font-weight:600;
+            cursor:pointer; touch-action:manipulation;
+        }
+        #viewerBottomBar #baseLayerBtn svg { width:19px; height:19px; flex:0 0 auto; }
+        #viewerBottomBar #baseLayerBtn:active,
+        #viewerBottomBar #saveBtn:active,
+        #viewerBottomBar #viewerHelpBtn:active { background:rgba(255,255,255,0.10); }
+        #viewerBottomBar #baseLayerBtn.open,
+        #viewerBottomBar #saveBtn.active {
+            background:rgba(48,209,88,0.16); color:#30D158;
+        }
+        #viewerBottomBar #baseLayerBtn.open { box-shadow:none; }
+        #viewerBottomBar #baseLayerBtn.open svg path { fill:#30D158; }
+        .viewer-bar-icon {
+            display:flex; align-items:center; justify-content:center;
+            width:19px; height:19px; flex:0 0 auto; font-size:17px; font-weight:700; line-height:1;
+        }
+        .viewer-bar-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #viewerBottomBar #baseLayerPanel {
+            position:absolute; left:50%; bottom:calc(100% + 10px); top:auto;
+            transform:translateX(-50%);
+            display:none; flex-direction:column; gap:6px; padding:8px;
+            min-width:150px; border-radius:14px;
+            background:rgba(15,15,15,0.95);
+            border:0.5px solid rgba(255,255,255,0.14);
+            box-shadow:0 8px 32px rgba(0,0,0,0.4);
+            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+        }
+        #viewerBottomBar #baseLayerPanel.visible { display:flex; }
+        #viewerBottomBar #baseLayerPanel button { min-width:0; width:100%; }
         #viewerHelpModal {
             position:fixed; inset:0; z-index:9500; display:none;
             align-items:center; justify-content:center; padding:20px;
