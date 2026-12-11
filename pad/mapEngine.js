@@ -586,6 +586,15 @@
             this.update({ location: location });
         }
 
+        // Вписать прямоугольник [[west,south],[east,north]] в экран.
+        // Используется вьювером, чтобы показать район целиком, а не
+        // полагаться на камеру, сохранённую на экране автора.
+        fitBounds(bounds, options) {
+            if (!this._map || !bounds) return;
+            const opts = Object.assign({ padding: 24, maxZoom: 20, duration: 0 }, options || {});
+            this._map.fitBounds(bounds, opts);
+        }
+
         addChild(child) {
             if (!child) return;
             this._children.push(child);

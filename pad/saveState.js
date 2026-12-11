@@ -36,6 +36,53 @@
         } catch (e) {}
     }
 
+    // Безопасные отступы экрана для вписывания района под плашку и панель.
+    function viewerSafeInsets() {
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;'
+            + 'padding-top:env(safe-area-inset-top);'
+            + 'padding-bottom:env(safe-area-inset-bottom);'
+            + 'padding-left:env(safe-area-inset-left);'
+            + 'padding-right:env(safe-area-inset-right);'
+            + 'visibility:hidden;pointer-events:none;';
+        document.body.appendChild(probe);
+        const cs = getComputedStyle(probe);
+        const out = {
+            top: parseFloat(cs.paddingTop) || 0,
+            bottom: parseFloat(cs.paddingBottom) || 0,
+            left: parseFloat(cs.paddingLeft) || 0,
+            right: parseFloat(cs.paddingRight) || 0
+        };
+        probe.remove();
+        return out;
+    }
+
+    // Границы района: линии, машинки/участники и тексты. Знаки и светофоры
+    // не учитываем — это общий слой, не привязанный к конкретному району.
+    // Записи движения тоже не разбираем: достаточно статичных положений.
+    function districtBounds(snap) {
+        let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+        const add = (lon, lat) => {
+            if (!isFinite(lon) || !isFinite(lat)) return;
+            if (lon < west) west = lon;
+            if (lon > east) east = lon;
+            if (lat < south) south = lat;
+            if (lat > north) north = lat;
+        };
+        (snap.lines || []).forEach(line => {
+            (line.coords || []).forEach(c => {
+                if (Array.isArray(c)) add(+c[0], +c[1]);
+            });
+        });
+        (snap.texts || []).forEach(t => add(+t.lon, +t.lat));
+        (snap.markers || []).forEach(m => {
+            if (m.kind === 'znak' || m.kind === 'tl') return;
+            add(+m.lon, +m.lat);
+        });
+        if (!isFinite(west) || !isFinite(south) || !isFinite(east) || !isFinite(north)) return null;
+        return [[west, south], [east, north]];
+    }
+
     // Таймер защитного «poke» камеры после перелёта к камере сцены
     // (см. pokeCamera ниже). Сбрасывается при повторных загрузках.
     let scenePokeTimer = null;
@@ -257,11 +304,40 @@
             if (window.commit) window.commit();
         }
 
-        if (map && data.camera) {
+        let cameraHandled = false;
+
+        // Во вьювере район вписываем в экран по его содержимому, а не по
+        // камере, сохранённой на экране автора. Поворот всегда северный.
+        if (viewOnly) {
+            const bounds = districtBounds(snap);
+            if (bounds && map && typeof map.fitBounds === 'function') {
+                try {
+                    clearTimeout(scenePokeTimer);
+                    const safe = viewerSafeInsets();
+                    map.fitBounds(bounds, {
+                        padding: {
+                            top: 72 + safe.top,
+                            bottom: 92 + safe.bottom,
+                            left: 24 + safe.left,
+                            right: 24 + safe.right
+                        },
+                        duration: SCENE_FLY_MS,
+                        maxZoom: 20,
+                        bearing: 0,
+                        pitch: 0,
+                        linear: true
+                    });
+                    cameraHandled = true;
+                } catch (e) {}
+            }
+        }
+
+        if (!cameraHandled && map && data.camera) {
             try {
                 const hasCenter = Array.isArray(data.camera.center) && data.camera.center.length >= 2 && data.camera.zoom != null;
-                const hasAz = data.camera.azimuth != null;
-                const az = hasAz ? data.camera.azimuth : 0;
+                // Во вьювере даже fallback всегда разворачиваем на север.
+                const hasAz = viewOnly ? true : data.camera.azimuth != null;
+                const az = viewOnly ? 0 : (hasAz ? data.camera.azimuth : 0);
                 if (hasCenter || hasAz) {
                     // Перелёт к камере сцены. Центр, зум и азимут применяются одним
                     // движением: mapEngine объединяет location и camera в один easeTo.
