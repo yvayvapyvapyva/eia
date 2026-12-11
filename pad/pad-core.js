@@ -1421,11 +1421,12 @@ async function initSignsLayerOnStart() {
         if (window.padApi && typeof map !== 'undefined' && map && typeof map.addChild === 'function') break;
         await wait(250);
     }
-    if (!window.padApi || typeof map === 'undefined' || !map) return;
+    if (!window.padApi || typeof map === 'undefined' || !map) return 0;
     try {
-        await loadSignsLayer();
+        return await loadSignsLayer();
     } catch (e) {
         console.warn('Не удалось загрузить слой знаков при запуске:', e);
+        return 0;
     }
 }
 
@@ -1568,7 +1569,8 @@ if (signsSaveTop) {
     signsSaveTop.addEventListener('click', () => saveSignsLayer());
 }
 updateSignsSaveTop();
-initSignsLayerOnStart();
+// Промис нужен вьюверу, чтобы вписать все знаки в стартовый экран.
+window.padSignsLoadPromise = initSignsLayerOnStart();
 
 // Фабрика маркера (машинка/знак): используется placePic и restoreScene
 function buildPicMarker(isZnak, file, lat, lon, headingDeg, code) {

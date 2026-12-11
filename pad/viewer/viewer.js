@@ -29,14 +29,92 @@
         ['pointerdown', 'wheel', 'touchstart'].forEach(type => {
             mapEl.addEventListener(type, () => { mapMovedByUser = true; }, { passive: true });
         });
+
+        let startupSignsCancelled = false;
+        let signsSettled = false;
+        let signsFitDone = false;
+        let pendingUserPos = null;
+
+        // Если район выбран до окончания загрузки знаков — стартовый обзор
+        // знаков не нужен, район сам впишется по своим точкам.
+        window.addEventListener('padscenestate', function (event) {
+            const state = event && event.detail && event.detail.state;
+            if (state === 'loading' || state === 'loaded' || state === 'error') {
+                startupSignsCancelled = true;
+            }
+        });
+
+        function fitAllSigns() {
+            const signs = (typeof mapSigns !== 'undefined' && Array.isArray(mapSigns)) ? mapSigns : [];
+            let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+            signs.forEach(m => {
+                const lon = +m._lon, lat = +m._lat;
+                if (!isFinite(lon) || !isFinite(lat)) return;
+                if (lon < west) west = lon;
+                if (lon > east) east = lon;
+                if (lat < south) south = lat;
+                if (lat > north) north = lat;
+            });
+            if (!isFinite(west) || !isFinite(south) || !isFinite(east) || !isFinite(north)) return false;
+            if (!map || typeof map.fitBounds !== 'function') return false;
+            const safe = (typeof window.padViewerSafeInsets === 'function')
+                ? window.padViewerSafeInsets()
+                : { top: 0, bottom: 0, left: 0, right: 0 };
+            try {
+                map.fitBounds([[west, south], [east, north]], {
+                    padding: {
+                        top: 24 + safe.top,
+                        bottom: 92 + safe.bottom,
+                        left: 24 + safe.left,
+                        right: 24 + safe.right
+                    },
+                    duration: 600,
+                    maxZoom: 16,
+                    bearing: 0,
+                    pitch: 0,
+                    linear: true
+                });
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function centerOnUser(pos) {
+            if (!pos || mapMovedByUser || startupSignsCancelled || signsFitDone) return;
+            map.update({ location: { center: [pos[0], pos[1]], duration: 600 } });
+        }
+
         getPos().then(pos => {
             if (!pos) return;
             savePadLastPos(pos);
             lastPos = [pos[1], pos[0]];
             updateMarker();
-            if (mapMovedByUser) return;
-            map.update({ location: { center: [pos[0], pos[1]], duration: 600 } });
+            pendingUserPos = pos;
+            if (signsSettled && !signsFitDone) centerOnUser(pos);
         }).catch(() => {});
+
+        const signsPromise = window.padSignsLoadPromise;
+        if (signsPromise && typeof signsPromise.then === 'function') {
+            signsPromise.then(count => {
+                signsSettled = true;
+                if (startupSignsCancelled || mapMovedByUser) return;
+                if (count > 0 && fitAllSigns()) {
+                    signsFitDone = true;
+                    return;
+                }
+                if (pendingUserPos) centerOnUser(pendingUserPos);
+            }).catch(() => {
+                signsSettled = true;
+                if (!startupSignsCancelled && !mapMovedByUser && pendingUserPos) {
+                    centerOnUser(pendingUserPos);
+                }
+            });
+        } else {
+            signsSettled = true;
+            if (pendingUserPos) centerOnUser(pendingUserPos);
+        }
+
     document.getElementById('loading').classList.add('hidden');
 })().catch(e => {
     console.error('viewer init failed:', e);

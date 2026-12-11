@@ -1007,6 +1007,7 @@
     window.padApi = api;
     window.requestPadAdminPassword = requestAdminPassword;
     window.padToast = (text, _type, duration) => showToast(text, duration || 2200);
+    window.padViewerSafeInsets = viewerSafeInsets;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
