@@ -598,7 +598,9 @@
         if (managerEl) { managerEl.classList.add('visible'); return; }
 
         const modal = document.createElement('div');
-        modal.className = 'scene-io-modal scene-io-sheet';
+        modal.className = viewOnly
+            ? 'scene-io-modal scene-io-center scene-io-districts-picker'
+            : 'scene-io-modal scene-io-sheet';
         const box = document.createElement('div');
         box.className = 'scene-io-box';
 
@@ -640,7 +642,7 @@
         modal.addEventListener('click', e => { if (e.target === modal) closeManager(); });
         requestAnimationFrame(() => modal.classList.add('visible'));
         managerEl = modal;
-        attachSheetDrag(modal);
+        if (!viewOnly) attachSheetDrag(modal);
         const btn = document.getElementById('saveBtn');
         if (btn) btn.classList.add('active');
 
@@ -875,6 +877,10 @@
             + '.scene-io-modal.scene-io-center{background:rgba(0,0,0,0.6);pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:24px;}'
             + '.scene-io-modal.scene-io-center .scene-io-box{width:100%;max-width:320px;border-radius:16px;border:0.5px solid rgba(255,255,255,0.12);padding:12px 16px 16px;gap:12px;transform:translateY(0) scale(0.95);transition:transform .2s ease;max-height:85vh;box-shadow:0 20px 60px rgba(0,0,0,0.5);}'
             + '.scene-io-modal.scene-io-center.visible .scene-io-box{transform:translateY(0) scale(1);}'
+            + '.scene-io-modal.scene-io-districts-picker .scene-io-box{width:min(100%,360px);max-width:360px;max-height:min(80vh,520px);padding:0;gap:0;border-radius:20px;overflow:hidden;}'
+            + '.scene-io-modal.scene-io-districts-picker .scene-io-header{padding:14px 16px 10px;}'
+            + '.scene-io-modal.scene-io-districts-picker .scene-io-list{padding:8px 12px 12px;gap:6px;}'
+            + '.scene-io-modal.scene-io-districts-picker .scene-io-status{padding:4px 16px 10px;}'
             + '.scene-io-modal.scene-io-center .scene-io-input{margin:0;}'
             + '.scene-io-modal.scene-io-center .scene-io-header{padding:0 0 6px;}'
             + '.scene-io-modal.scene-io-center .scene-io-opt{width:100%;margin:0;}'
