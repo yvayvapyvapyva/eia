@@ -250,10 +250,14 @@ function buildReportText(project, user, meta, request, access) {
     scep: ["🚀", "СЦЕПЛЕНИЕ 3D"],
     pad: ["🚦", "PAD"],
   };
+  // Вьювер — отдельный сценарий, а не PAD с пометкой режима:
+  // в отчёте он должен выглядеть как самостоятельный запуск.
+  const isViewer = project === "pad" && meta.mode === "viewer";
+  if (isViewer) titles.pad = ["👁", "PAD VIEWER"];
   const [icon, title] = titles[project] || ["📱", project.toUpperCase()];
   const lines = [icon + " " + title + ": " + userPart];
 
-  if (meta.mode) lines.push("mode: " + escapeHtml(meta.mode));
+  if (meta.mode && !isViewer) lines.push("mode: " + escapeHtml(meta.mode));
   if (meta.sceneId) {
     const scene = meta.sceneName ? meta.sceneName + " (" + meta.sceneId + ")" : meta.sceneId;
     const source = meta.source ? " · " + meta.source : "";

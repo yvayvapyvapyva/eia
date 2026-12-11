@@ -85,6 +85,18 @@ geo: RU · Москва · Europe/Moscow
 доступ: не подписан (left)
 ```
 
+Запуск вьювера PAD приходит с `project=pad` и `meta.mode=viewer`, но в отчёте
+показывается отдельным приложением:
+
+```text
+👁 PAD VIEWER: Иван, @ivan, ID 123 | Premium
+scene: Автозавод (abc) · menu
+доступ: подписан (member)
+...
+```
+
+Строка `mode: viewer` для него не выводится — режим уже виден в заголовке.
+
 Подписчиком считаются статусы `creator`, `administrator`, `member`,
 а также `restricted` с `is_member: true`.
 
