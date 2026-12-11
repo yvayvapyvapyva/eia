@@ -186,12 +186,13 @@ document.addEventListener('click', function (event) {
     function showChip(state, name) {
         if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
         if (state === 'none' || (!name && state !== 'loading')) {
-            chip.classList.remove('visible', 'error');
+            chip.classList.remove('visible', 'error', 'loading');
             return;
         }
         const loading = state === 'loading';
         const error = state === 'error';
         chip.classList.add('visible');
+        chip.classList.toggle('loading', loading);
         chip.classList.toggle('error', error);
         if (spinner) spinner.hidden = !loading;
         if (dot) dot.hidden = loading || error;
@@ -205,7 +206,7 @@ document.addEventListener('click', function (event) {
             : 'Открыть список районов');
         if (error) {
             hideTimer = setTimeout(function () {
-                chip.classList.remove('visible', 'error');
+                chip.classList.remove('visible', 'error', 'loading');
                 hideTimer = null;
             }, 4000);
         }

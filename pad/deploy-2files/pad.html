@@ -34,7 +34,8 @@
         html.scene-viewer #viewerHelpBtn { display:flex; }
         #viewerSceneChip {
             position:fixed;
-            bottom:calc(80px + env(safe-area-inset-bottom));
+            top:calc(14px + env(safe-area-inset-top) + var(--tg-top, 0px));
+            bottom:auto;
             left:50%; transform:translateX(-50%);
             z-index:9005; display:none; align-items:center; gap:8px;
             max-width:calc(100vw - 32px); height:38px; padding:0 14px;
@@ -57,9 +58,10 @@
         }
         #viewerSceneChipSpinner {
             width:12px; height:12px; border-radius:50%;
-            border:2px solid rgba(255,255,255,0.2); border-top-color:#FFD60A;
+            border:2px solid rgba(255,255,255,0.2); border-top-color:rgba(255,255,255,0.6);
             flex:0 0 auto; animation:viewerSceneSpin .7s linear infinite;
         }
+        #viewerSceneChip.loading #viewerSceneChipText { color:rgba(255,255,255,0.65); }
         #viewerSceneChipSpinner[hidden], #viewerSceneChipDot[hidden] { display:none; }
         #viewerSceneChip .viewer-scene-chevron { opacity:0.55; font-size:16px; line-height:1; margin-left:1px; }
         #viewerSceneChip.error { border-color:rgba(255,69,58,0.45); }
@@ -144,6 +146,10 @@
         html.scene-viewer .scene-io-item.active .scene-io-item-meta {
             color:rgba(255,255,255,0.55);
         }
+        html.scene-viewer .scene-io-status.busy { color:rgba(255,255,255,0.6); }
+        html.scene-viewer .scene-io-spinner { border-top-color:rgba(255,255,255,0.6); }
+        html.scene-viewer .scene-io-item.loading { border-color:rgba(255,255,255,0.18); }
+        html.scene-viewer .scene-io-item-loading { color:rgba(255,255,255,0.6); }
         #viewerHelpModal {
             position:fixed; inset:0; z-index:9500; display:none;
             align-items:center; justify-content:center; padding:20px;
