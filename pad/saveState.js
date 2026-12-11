@@ -514,8 +514,17 @@
         const meta = document.createElement('div');
         meta.className = 'scene-io-item-meta';
         const parts = [];
-        if (scene.sizeBytes) parts.push(formatSize(scene.sizeBytes));
-        if (scene.savedAt) parts.push(new Date(scene.savedAt).toLocaleString());
+        if (viewOnly) {
+            // Во вьювере размер сцены не нужен, а время только мешает:
+            // оставляем короткую дату.
+            if (scene.savedAt) {
+                const date = new Date(scene.savedAt);
+                if (!isNaN(date.getTime())) parts.push(date.toLocaleDateString('ru-RU'));
+            }
+        } else {
+            if (scene.sizeBytes) parts.push(formatSize(scene.sizeBytes));
+            if (scene.savedAt) parts.push(new Date(scene.savedAt).toLocaleString());
+        }
         meta.textContent = parts.join(' · ');
         left.appendChild(meta);
         main.appendChild(left);
