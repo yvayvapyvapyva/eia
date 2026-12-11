@@ -209,8 +209,9 @@
         }
         html.scene-viewer #viewerHelpModal.visible { opacity:1; visibility:visible; }
         html.scene-viewer #viewerHelpCard {
-            width:min(100%,360px); max-width:360px; max-height:min(60vh,420px);
-            padding:6px; border-radius:20px; overflow-y:auto;
+            width:min(100%,360px); max-width:360px; max-height:min(70vh,520px);
+            padding:6px; border-radius:20px; overflow:hidden;
+            display:flex; flex-direction:column;
             background:linear-gradient(180deg,rgba(30,30,30,0.98) 0%,rgba(18,18,18,0.98) 100%);
             border:0.5px solid rgba(255,255,255,0.14);
             box-shadow:0 12px 40px rgba(0,0,0,0.45);
@@ -218,6 +219,9 @@
             pointer-events:auto;
             transform:none; transition:none;
             box-sizing:border-box;
+        }
+        html.scene-viewer #viewerHelpBody {
+            flex:1 1 auto; min-height:0; overflow-y:auto;
         }
         html.scene-viewer #viewerHelpModal.visible #viewerHelpCard { transform:none; }
         html.scene-viewer #viewerHelpModal:not(.visible) { z-index:9004; }
@@ -228,6 +232,19 @@
         html.scene-viewer .viewer-help-row {
             margin-top:6px; padding:10px 12px; border-radius:14px;
             background:rgba(255,255,255,0.05);
+        }
+        html.scene-viewer #viewerHelpContact {
+            display:flex; align-items:center; justify-content:center; gap:8px;
+            flex:0 0 auto;
+            width:calc(100% - 16px); height:46px; margin:12px 8px 8px;
+            border:none; border-radius:14px; background:#2AABEE; color:#fff;
+            font-size:14px; font-weight:600; cursor:pointer;
+            font-family:inherit;
+            touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+        }
+        html.scene-viewer #viewerHelpContact:active { background:#1E96D6; }
+        html.scene-viewer #viewerHelpContact svg {
+            width:18px; height:18px; flex:0 0 auto; fill:currentColor;
         }
         #map { position:absolute; inset:0; z-index:1; }
         .fab {

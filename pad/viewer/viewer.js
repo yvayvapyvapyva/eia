@@ -163,6 +163,20 @@
     };
     btn.addEventListener('click', window.openViewerHelp);
     if (close) close.addEventListener('click', window.closeViewerHelp);
+
+    // Связь с администратором: открываем чат в Telegram.
+    const contact = document.getElementById('viewerHelpContact');
+    if (contact) {
+        contact.addEventListener('click', function () {
+            const url = 'https://t.me/Eliseev_I_A';
+            const wa = window.Telegram && window.Telegram.WebApp;
+            if (wa && typeof wa.openTelegramLink === 'function') {
+                wa.openTelegramLink(url);
+            } else {
+                window.open(url, '_blank', 'noopener');
+            }
+        });
+    }
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') window.closeViewerHelp();
     });
