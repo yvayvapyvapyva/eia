@@ -84,11 +84,11 @@
         #viewerBottomBar #baseLayerBtn.open,
         #viewerBottomBar #saveBtn.active,
         #viewerBottomBar #viewerHelpBtn.active {
-            background:rgba(48,209,88,0.16); color:#30D158;
+            background:rgba(255,255,255,0.12); color:#fff;
         }
         #viewerBottomBar #baseLayerBtn.open { box-shadow:none; }
-        #viewerBottomBar #baseLayerBtn.open svg path { fill:#30D158; }
-        #viewerBottomBar #viewerHelpBtn.active svg path { fill:#30D158; }
+        #viewerBottomBar #baseLayerBtn.open svg path,
+        #viewerBottomBar #viewerHelpBtn.active svg path { fill:#fff; }
         .viewer-bar-icon {
             display:flex; align-items:center; justify-content:center;
             width:19px; height:19px; flex:0 0 auto; font-size:17px; font-weight:700; line-height:1;
@@ -117,7 +117,16 @@
         }
         html.scene-viewer #baseLayerPanel button:active { background:rgba(255,255,255,0.12); }
         html.scene-viewer #baseLayerPanel button.active {
-            background:rgba(48,209,88,0.12); border-color:rgba(48,209,88,0.5); color:#30D158;
+            background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.16); color:#fff;
+        }
+        html.scene-viewer .scene-io-item.active {
+            background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.16);
+        }
+        html.scene-viewer .scene-io-item.active:active {
+            background:rgba(255,255,255,0.16);
+        }
+        html.scene-viewer .scene-io-item.active .scene-io-item-meta {
+            color:rgba(255,255,255,0.55);
         }
         #viewerHelpModal {
             position:fixed; inset:0; z-index:9500; display:none;
