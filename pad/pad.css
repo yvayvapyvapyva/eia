@@ -220,15 +220,22 @@
         html.scene-viewer #viewerHelpContact {
             display:flex; align-items:center; justify-content:center; gap:8px;
             flex:0 0 auto;
-            width:calc(100% - 16px); height:46px; margin:12px 8px 8px;
+            width:calc(100% - 16px); min-height:52px; margin:12px 8px 8px; padding:8px 12px;
             border:none; border-radius:14px; background:#2AABEE; color:#fff;
             font-size:14px; font-weight:600; cursor:pointer;
             font-family:inherit;
             touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+            box-sizing:border-box;
         }
         html.scene-viewer #viewerHelpContact:active { background:#1E96D6; }
         html.scene-viewer #viewerHelpContact svg {
             width:18px; height:18px; flex:0 0 auto; fill:currentColor;
+        }
+        html.scene-viewer .viewer-help-contact-text {
+            display:flex; flex-direction:column; align-items:center; line-height:1.25;
+        }
+        html.scene-viewer .viewer-help-contact-handle {
+            margin-top:1px; font-size:12px; font-weight:500; opacity:0.85;
         }
         #map { position:absolute; inset:0; z-index:1; }
         .fab {
