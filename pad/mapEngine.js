@@ -61,24 +61,34 @@
         srcY = Math.max(0, Math.min(n - 1, srcY));
         const shiftUp = Math.max(0, Math.min(255.999, yRow - 256 * srcY));
 
-        // Целочисленный сдвиг убирает видимую линию на стыке тайлов.
-        const snap = Math.max(0, Math.min(255, Math.round(shiftUp)));
+        // Дорожный слой и схема у Яндекса отдаются в 512×512 при scale=2.
+        // Спутник этот параметр игнорирует, поэтому для него оставляем 256.
+        const scale = layer === 'sat' ? 1 : 2;
+        const scaleSuffix = scale > 1 ? '&scale=' + scale : '';
+        const needSecond = Math.round(shiftUp * scale) > 0;
 
         const host = layer === 'sat' ? 'core-sat' : 'core-renderer-tiles';
         const base = 'https://' + host + '.maps.yandex.net/tiles?l=' + layer + '&x=' + x + '&y=';
         const signal = abortController && abortController.signal;
         const secondY = Math.min(n - 1, srcY + 1);
         const images = await Promise.all([
-            fetchTileBitmap(base + srcY + '&z=' + z, signal),
-            snap > 0
-                ? fetchTileBitmap(base + secondY + '&z=' + z, signal).catch(function () { return null; })
+            fetchTileBitmap(base + srcY + '&z=' + z + scaleSuffix, signal),
+            needSecond
+                ? fetchTileBitmap(base + secondY + '&z=' + z + scaleSuffix, signal).catch(function () { return null; })
                 : Promise.resolve(null)
         ]);
         const imgA = images[0], imgB = images[1];
 
-        const c = makeCanvas(256, 256);
+        const tileW = (imgA && imgA.width) || (256 * scale);
+        const tileH = (imgA && imgA.height) || (256 * scale);
+        const actualScale = tileH / 256;
+        // Целочисленный сдвиг в пикселях исходного тайла убирает видимую
+        // линию на стыке. Для scale=2 он тоже удваивается.
+        const snap = Math.max(0, Math.min(tileH - 1, Math.round(shiftUp * actualScale)));
+
+        const c = makeCanvas(tileW, tileH);
         c.ctx.drawImage(imgA, 0, -snap);
-        if (imgB) c.ctx.drawImage(imgB, 0, 256 - snap);
+        if (imgB) c.ctx.drawImage(imgB, 0, tileH - snap);
         if (imgA.close) imgA.close();
         if (imgB && imgB.close) imgB.close();
 
@@ -122,9 +132,9 @@
                 }
             },
             layers: [
-                { id: 'pad-yandex-sat', type: 'raster', source: 'pad-yandex-sat' },
-                { id: 'pad-yandex-map', type: 'raster', source: 'pad-yandex-map', layout: { visibility: 'none' } },
-                { id: 'pad-yandex-skl', type: 'raster', source: 'pad-yandex-skl', layout: { visibility: 'none' } }
+                { id: 'pad-yandex-sat', type: 'raster', source: 'pad-yandex-sat', paint: { 'raster-resampling': 'linear' } },
+                { id: 'pad-yandex-map', type: 'raster', source: 'pad-yandex-map', layout: { visibility: 'none' }, paint: { 'raster-resampling': 'linear' } },
+                { id: 'pad-yandex-skl', type: 'raster', source: 'pad-yandex-skl', layout: { visibility: 'none' }, paint: { 'raster-resampling': 'linear' } }
             ]
         };
     }
