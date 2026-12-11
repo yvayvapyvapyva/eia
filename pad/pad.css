@@ -77,9 +77,6 @@
         #eraserBtn.active { background:rgba(255,59,48,0.55); border-color:#FF453A; }
         #drawBtn { bottom:calc(12px + env(safe-area-inset-bottom)); left:140px; right:auto; border-radius:12px; transition:bottom .25s ease; }
         #eraserBtn { bottom:calc(12px + env(safe-area-inset-bottom)); left:204px; right:auto; border-radius:12px; transition:bottom .25s ease; }
-        #polygonBtn { bottom:calc(12px + env(safe-area-inset-bottom)); left:268px; right:auto; border-radius:12px; transition:bottom .25s ease; }
-        #polygonDeleteBtn { bottom:calc(76px + env(safe-area-inset-bottom)); right:12px; left:auto; border-radius:12px; transition:bottom .25s ease; background:rgba(255,69,58,0.88); border-color:rgba(255,69,58,0.95); }
-        #polygonDeleteBtn:active { background:rgba(255,69,58,1); }
         #textBtn { bottom:calc(12px + env(safe-area-inset-bottom)); left:76px; right:auto; border-radius:12px; transition:bottom .25s ease; }
         #addPicBtn { bottom:calc(12px + env(safe-area-inset-bottom)); left:12px; border-radius:12px; overflow:hidden; transition:bottom .25s ease; }
         #addPicBtn img { width:100%; height:100%; object-fit:contain; padding:5px; border-radius:10px; pointer-events:none; box-sizing:border-box; }
@@ -152,14 +149,13 @@
             #savePddGroup #viewerHelpBtn { width:38px; height:38px; }
         }
         @media (max-width: 399px) {
-            #addPicBtn, #textBtn, #drawBtn, #eraserBtn, #polygonBtn {
+            #addPicBtn, #textBtn, #drawBtn, #eraserBtn {
                 width:48px; height:48px; border-radius:10px;
             }
             #addPicBtn { left:12px; }
             #textBtn { left:60px; }
             #drawBtn { left:108px; }
             #eraserBtn { left:156px; }
-            #polygonBtn { left:204px; }
         }
         #hideUiBtn.active { background:rgba(48,209,88,0.5); border-color:#30D158; }
         #rotateBtn {
@@ -407,18 +403,38 @@
         }
         .pdd-open #addPicBtn, .pdd-open #picPanel, .pdd-open #addZnakBtn, .pdd-open #znakPanel, .pdd-open .znak-modal,
         .pdd-open #addTlBtn, .pdd-open #tlPanel, .pdd-open #textBtn, .pdd-open #eraserBtn,
-        .pdd-open #drawBtn, .pdd-open #polygonBtn, .pdd-open #polygonDeleteBtn, .pdd-open #historyBtn, .pdd-open #saveBtn { z-index:9200; }
+        .pdd-open #drawBtn, .pdd-open #historyBtn, .pdd-open #saveBtn { z-index:9200; }
         body.pdd-drag #addPicBtn, body.pdd-drag #picPanel, body.pdd-drag #addZnakBtn, body.pdd-drag #znakPanel,
         body.pdd-drag #addTlBtn, body.pdd-drag #tlPanel, body.pdd-drag #textBtn, body.pdd-drag #eraserBtn,
         body.pdd-drag #drawBtn, body.pdd-drag #historyBtn, body.pdd-drag #saveBtn { transition:none; }
         #colorPanel {
             position:fixed; bottom:calc(76px + env(safe-area-inset-bottom)); left:12px;
-            z-index:9005; display:none; flex-direction:row; gap:10px;
+            z-index:9005; display:none; flex-direction:row; align-items:center; gap:10px;
             background:rgba(15,15,15,0.82); border:0.5px solid rgba(255,255,255,0.12); border-radius:100px;
             padding:8px 14px; box-shadow:0 20px 60px rgba(0,0,0,0.4);
+            max-width:calc(100vw - 24px); box-sizing:border-box;
         }
         #colorPanel.visible { display:flex; }
         #colorRow { display:flex; flex-direction:row; gap:10px; }
+        #vertexModeToggle {
+            display:flex; align-items:center; gap:6px; flex-shrink:0;
+            height:34px; padding:0 11px; border-radius:999px;
+            border:1px solid rgba(255,255,255,0.16); background:rgba(255,255,255,0.07);
+            color:rgba(255,255,255,0.82); font-size:12px; font-weight:600;
+            cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+            white-space:nowrap; user-select:none; -webkit-user-select:none;
+        }
+        #vertexModeToggle:active { transform:scale(0.96); }
+        #vertexModeToggle .vm-dot {
+            width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.35);
+            transition:background .15s ease, box-shadow .15s ease;
+        }
+        #vertexModeToggle.active {
+            background:rgba(48,209,88,0.22); border-color:#30D158; color:#fff;
+        }
+        #vertexModeToggle.active .vm-dot {
+            background:#30D158; box-shadow:0 0 0 3px rgba(48,209,88,0.18);
+        }
         #widthSlider {
             position:fixed; bottom:calc(140px + env(safe-area-inset-bottom)); left:12px;
             z-index:9005; display:none; width:238px; height:8px; margin:0;
@@ -434,17 +450,17 @@
         #widthSlider::-moz-range-thumb {
             width:22px; height:22px; border-radius:50%; background:#fff; cursor:pointer;
         }
-        .poly-vertex {
+        .line-vertex {
             width:32px; height:32px; display:flex; align-items:center; justify-content:center;
             cursor:grab; touch-action:none; -webkit-tap-highlight-color:transparent;
         }
-        .poly-vertex:active { cursor:grabbing; }
-        .poly-vertex-dot {
+        .line-vertex:active { cursor:grabbing; }
+        .line-vertex-dot {
             width:16px; height:16px; border-radius:50%; box-sizing:border-box;
             background:#fff; border:2px solid #30D158;
             box-shadow:0 1px 6px rgba(0,0,0,0.45);
         }
-        .poly-vertex.first .poly-vertex-dot {
+        .line-vertex.first .line-vertex-dot {
             width:19px; height:19px; background:#30D158; border-color:#fff;
             box-shadow:0 0 0 3px rgba(48,209,88,0.35), 0 1px 6px rgba(0,0,0,0.45);
         }
@@ -688,3 +704,10 @@
             animation:loadSpin .7s linear infinite;
         }
         @keyframes loadSpin { to { transform:rotate(360deg); } }
+
+@media (max-width: 399px) {
+    #colorPanel { gap:6px; padding:6px 10px; }
+    #colorRow { gap:6px; }
+    .color-btn { width:30px; height:30px; }
+    #vertexModeToggle { height:30px; padding:0 9px; font-size:11px; gap:5px; }
+}

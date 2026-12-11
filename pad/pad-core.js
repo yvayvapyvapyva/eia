@@ -7,10 +7,9 @@ let signsLayerLoadPromise = null;
 let eraserMode = false, drawnLines = [], eraserDrag = false;
 let drawColor = '#000000';
 let drawWidth = 5;
-let polygonMode = false, polygonDrawing = false;
-let polygonCoords = [], polygonPreview = null;
-let selectedPolygon = null, polygonHandles = [];
-let polygonHintShown = false, polygonCloseHintShown = false, polygonEditHintShown = false;
+let vertexMode = false, vertexDrawing = false;
+let selectedLine = null, vertexHandles = [];
+let vertexHintShown = false, vertexCloseHintShown = false, vertexEditHintShown = false;
 let drawPointerId = null;
 let eraserPointerId = null;
 let eraserLongPress = null;
@@ -511,28 +510,43 @@ function setHandlesVisible(v) {
     });
 }
 
-function polygonToast(text) {
+function vertexToast(text) {
     if (typeof window.padToast === 'function') {
         try { window.padToast(text); } catch (e) {}
     }
 }
 
-function polygonUniqueCoords(line) {
+function lineIsClosed(line) {
+    if (!line) return false;
+    if (line.closed) return true;
+    const coords = line.coords || [];
+    if (coords.length < 4) return false;
+    const a = coords[0], b = coords[coords.length - 1];
+    return !!(a && b && a[0] === b[0] && a[1] === b[1]);
+}
+
+function lineUniqueCoords(line) {
     const coords = line && line.coords ? line.coords : [];
-    if (line && line.closed && coords.length >= 2) {
+    if (lineIsClosed(line) && coords.length >= 2) {
         const a = coords[0], b = coords[coords.length - 1];
         if (a && b && a[0] === b[0] && a[1] === b[1]) return coords.slice(0, -1);
     }
     return coords;
 }
 
-function closePolygonRing(coords) {
+function closeRing(coords) {
     const out = coords.map(c => [c[0], c[1]]);
     if (out.length) out.push([out[0][0], out[0][1]]);
     return out;
 }
 
-function pointInPolygon(p, ring) {
+function metersBetween(a, b) {
+    const dx = 111320 * Math.cos(a[1] * Math.PI / 180) * (a[0] - b[0]);
+    const dy = 111320 * (a[1] - b[1]);
+    return Math.hypot(dx, dy);
+}
+
+function pointInRing(p, ring) {
     let inside = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const xi = ring[i][0], yi = ring[i][1];
@@ -563,7 +577,7 @@ function nearestPointOnSegment(p, a, b) {
     };
 }
 
-function nearestPolygonSegment(p, coords) {
+function nearestLineSegment(p, coords) {
     let best = null;
     for (let i = 0; i < coords.length - 1; i++) {
         const hit = nearestPointOnSegment(p, coords[i], coords[i + 1]);
@@ -572,30 +586,32 @@ function nearestPolygonSegment(p, coords) {
     return best;
 }
 
-function polygonAtPoint(p) {
+function lineAtPoint(p) {
     const th = 14 * metersPerPixel(p[1]);
+    let near = null, nearDist = Infinity;
     for (let i = drawnLines.length - 1; i >= 0; i--) {
         const line = drawnLines[i];
-        if (!line.closed || !line.coords || line.coords.length < 4) continue;
-        const unique = polygonUniqueCoords(line);
-        if (pointInPolygon(p, unique) || distToLineMeters(p, line.coords) <= th) return line;
+        if (!line.coords || line.coords.length < 2) continue;
+        const d = distToLineMeters(p, line.coords);
+        if (d <= th && d < nearDist) {
+            near = line;
+            nearDist = d;
+        }
+    }
+    if (near) return near;
+    for (let i = drawnLines.length - 1; i >= 0; i--) {
+        const line = drawnLines[i];
+        if (!lineIsClosed(line)) continue;
+        if (pointInRing(p, lineUniqueCoords(line))) return line;
     }
     return null;
 }
 
-function updatePolygonFeature(line) {
+function updateLineFeature(line) {
     if (!line || !line.feature) return;
     line.feature.update({
         geometry: { type: 'LineString', coordinates: line.coords.map(c => [c[0], c[1]]) },
         style: { stroke: [{ width: line.width, color: hexToRgba(line.color || '#000000', 0.7) }] }
-    });
-}
-
-function updatePolygonPreview() {
-    if (!polygonPreview) return;
-    polygonPreview.update({
-        geometry: { type: 'LineString', coordinates: polygonCoords.map(c => [c[0], c[1]]) },
-        style: { stroke: [{ width: drawWidth, color: hexToRgba(drawColor, 0.7) }] }
     });
 }
 
@@ -607,48 +623,51 @@ function syncDrawStyleUI() {
     if (slider) slider.value = String(Math.max(1, Math.min(30, Math.round(drawWidth))));
 }
 
-function updatePolygonUI() {
-    const del = document.getElementById('polygonDeleteBtn');
-    if (del) del.style.display = selectedPolygon ? 'flex' : 'none';
+function syncVertexToggleUI() {
+    const toggle = document.getElementById('vertexModeToggle');
+    if (!toggle) return;
+    toggle.classList.toggle('active', !!vertexMode);
+    toggle.setAttribute('aria-checked', vertexMode ? 'true' : 'false');
 }
 
-function removePolygonHandles() {
-    polygonHandles.forEach(h => {
+function removeVertexHandles() {
+    vertexHandles.forEach(h => {
         if (h.marker) {
             try { map.removeChild(h.marker); } catch (e) {}
         }
     });
-    polygonHandles = [];
+    vertexHandles = [];
 }
 
-function deletePolygonVertex(line, index) {
-    if (line) {
-        const unique = polygonUniqueCoords(line).map(c => [c[0], c[1]]);
-        if (unique.length <= 3) { polygonToast('Минимум 3 вершины'); return; }
-        unique.splice(index, 1);
-        line.coords = closePolygonRing(unique);
-        updatePolygonFeature(line);
-        rebuildPolygonHandles();
-        commit();
+function deleteVertex(line, index) {
+    if (!line) return;
+    const unique = lineUniqueCoords(line).map(c => [c[0], c[1]]);
+    const closed = lineIsClosed(line);
+    const min = closed ? 3 : 2;
+    if (unique.length <= min) {
+        vertexToast('Минимум ' + min + ' вершины');
         return;
     }
-    if (polygonCoords.length <= 3) { polygonToast('Минимум 3 вершины'); return; }
-    polygonCoords.splice(index, 1);
-    updatePolygonPreview();
-    rebuildPolygonHandles();
+    unique.splice(index, 1);
+    line.coords = closed ? closeRing(unique) : unique;
+    line.closed = closed;
+    updateLineFeature(line);
+    rebuildVertexHandles();
+    commit();
 }
 
-function rebuildPolygonHandles() {
-    removePolygonHandles();
-    const coords = polygonDrawing
-        ? polygonCoords
-        : (selectedPolygon ? polygonUniqueCoords(selectedPolygon) : []);
+function rebuildVertexHandles() {
+    removeVertexHandles();
+    const line = selectedLine;
+    if (!line) return;
+    const coords = lineUniqueCoords(line);
     if (!coords.length) return;
+    const closed = lineIsClosed(line);
     coords.forEach((coord, index) => {
         const el = document.createElement('div');
-        el.className = 'poly-vertex' + (polygonDrawing && index === 0 ? ' first' : '');
+        el.className = 'line-vertex' + (!closed && index === 0 ? ' first' : '');
         const dot = document.createElement('span');
-        dot.className = 'poly-vertex-dot';
+        dot.className = 'line-vertex-dot';
         el.appendChild(dot);
 
         let pressTimer = null;
@@ -668,8 +687,7 @@ function rebuildPolygonHandles() {
             pressTimer = setTimeout(() => {
                 pressTimer = null;
                 if (pressMoved) return;
-                if (polygonDrawing) deletePolygonVertex(null, index);
-                else if (selectedPolygon) deletePolygonVertex(selectedPolygon, index);
+                deleteVertex(line, index);
                 pressFired = true;
             }, 650);
         });
@@ -683,9 +701,8 @@ function rebuildPolygonHandles() {
             cancelPress();
             if (pressFired) { pressFired = false; return; }
             if (pressMoved) return;
-            if (polygonDrawing && index === 0) {
-                if (polygonCoords.length >= 3) closePolygon();
-                else polygonToast('Нужно минимум 3 точки');
+            if (!lineIsClosed(line) && index === 0 && lineUniqueCoords(line).length >= 3) {
+                closeLine(line);
             }
         });
         el.addEventListener('pointercancel', cancelPress);
@@ -696,99 +713,103 @@ function rebuildPolygonHandles() {
             onDragStart: () => { pressMoved = true; cancelPress(); },
             onDragMove: (ll) => {
                 const next = [ll[0], ll[1]];
-                if (polygonDrawing) {
-                    polygonCoords[index] = next;
-                    updatePolygonPreview();
-                } else if (selectedPolygon) {
-                    selectedPolygon.coords[index] = next;
-                    if (selectedPolygon.closed) {
-                        const last = selectedPolygon.coords.length - 1;
-                        selectedPolygon.coords[last] = [selectedPolygon.coords[0][0], selectedPolygon.coords[0][1]];
-                    }
-                    updatePolygonFeature(selectedPolygon);
+                line.coords[index] = next;
+                if (lineIsClosed(line)) {
+                    const last = line.coords.length - 1;
+                    line.coords[last] = [line.coords[0][0], line.coords[0][1]];
                 }
+                updateLineFeature(line);
             },
-            onDragEnd: () => {
-                if (selectedPolygon) commit();
-            }
+            onDragEnd: () => { commit(); }
         }, el);
         map.addChild(marker);
-        polygonHandles.push({ marker, el, index });
+        vertexHandles.push({ marker, el, index });
     });
 }
 
-function cancelPolygonPreview() {
-    if (polygonPreview) {
-        try { map.removeChild(polygonPreview); } catch (e) {}
-        polygonPreview = null;
-    }
-    polygonCoords = [];
-    polygonDrawing = false;
-    removePolygonHandles();
-}
-
-function startNewPolygonAt(coord) {
-    deselectPolygon();
-    cancelPolygonPreview();
-    polygonDrawing = true;
-    polygonCloseHintShown = false;
-    polygonCoords = [[coord[0], coord[1]]];
-    polygonPreview = new ymaps3.YMapFeature({
-        geometry: { type: 'LineString', coordinates: polygonCoords },
-        style: { stroke: [{ width: drawWidth, color: hexToRgba(drawColor, 0.7) }] }
-    });
-    map.addChild(polygonPreview);
-    rebuildPolygonHandles();
-}
-
-function addPolygonVertex(coord) {
-    if (!polygonDrawing) { startNewPolygonAt(coord); return; }
-    const last = polygonCoords[polygonCoords.length - 1];
-    if (last && Math.abs(last[0] - coord[0]) < 1e-10 && Math.abs(last[1] - coord[1]) < 1e-10) return;
-    polygonCoords.push([coord[0], coord[1]]);
-    updatePolygonPreview();
-    rebuildPolygonHandles();
-    if (polygonCoords.length === 3 && !polygonCloseHintShown) {
-        polygonCloseHintShown = true;
-        polygonToast('Контур: тап по первой точке, чтобы замкнуть');
+function finishVertexLine() {
+    if (!vertexDrawing) return;
+    const line = selectedLine;
+    vertexDrawing = false;
+    if (line && line.coords && line.coords.length < 2) {
+        if (line.feature) {
+            try { map.removeChild(line.feature); } catch (e) {}
+        }
+        const idx = drawnLines.indexOf(line);
+        if (idx !== -1) drawnLines.splice(idx, 1);
+        selectedLine = null;
+        removeVertexHandles();
+    } else if (line) {
+        commit();
     }
 }
 
-function closePolygon() {
-    if (!polygonDrawing || polygonCoords.length < 3) {
-        polygonToast('Нужно минимум 3 точки');
-        return;
-    }
-    const coords = closePolygonRing(polygonCoords);
-    const feature = polygonPreview;
-    if (feature) {
-        feature.update({
-            geometry: { type: 'LineString', coordinates: coords },
-            style: { stroke: [{ width: drawWidth, color: hexToRgba(drawColor, 0.7) }] }
-        });
-    }
+function stopVertexEditing() {
+    finishVertexLine();
+    deselectLine();
+}
+
+function startNewVertexLine(coord) {
+    finishVertexLine();
+    deselectLine();
+    vertexDrawing = true;
+    vertexCloseHintShown = false;
     const line = {
-        feature,
-        coords,
+        feature: null,
+        coords: [[coord[0], coord[1]]],
         color: drawColor,
         width: drawWidth,
-        widthM: drawWidth * metersPerPixel(coords[0][1]),
-        closed: true
+        widthM: drawWidth * metersPerPixel(coord[1]),
+        closed: false
     };
+    line.feature = new ymaps3.YMapFeature({
+        geometry: { type: 'LineString', coordinates: line.coords },
+        style: { stroke: [{ width: line.width, color: hexToRgba(line.color, 0.7) }] }
+    });
+    map.addChild(line.feature);
     drawnLines.push(line);
-    polygonPreview = null;
-    polygonDrawing = false;
-    polygonCoords = [];
-    selectedPolygon = line;
-    rebuildPolygonHandles();
-    updatePolygonUI();
-    commit();
-    polygonToast('Полигон замкнут');
+    selectedLine = line;
+    rebuildVertexHandles();
 }
 
-function selectPolygon(line) {
-    if (!line || !line.closed || selectedPolygon === line) return;
-    selectedPolygon = line;
+function addVertexToLine(coord) {
+    if (!vertexDrawing || !selectedLine) {
+        startNewVertexLine(coord);
+        return;
+    }
+    const line = selectedLine;
+    const mpp = metersPerPixel(coord[1]);
+    if (line.coords.length >= 3 && metersBetween(coord, line.coords[0]) <= 16 * mpp) {
+        closeLine(line);
+        return;
+    }
+    line.coords.push([coord[0], coord[1]]);
+    updateLineFeature(line);
+    rebuildVertexHandles();
+    if (line.coords.length === 3 && !vertexCloseHintShown) {
+        vertexCloseHintShown = true;
+        vertexToast('Тап по первой точке, чтобы замкнуть линию');
+    }
+}
+
+function closeLine(line) {
+    if (!line || lineIsClosed(line) || !line.coords) return;
+    if (line.coords.length < 3) {
+        vertexToast('Нужно минимум 3 точки');
+        return;
+    }
+    line.coords = closeRing(line.coords);
+    line.closed = true;
+    updateLineFeature(line);
+    if (vertexDrawing && selectedLine === line) vertexDrawing = false;
+    rebuildVertexHandles();
+    commit();
+    vertexToast('Линия замкнута');
+}
+
+function selectLine(line) {
+    if (!line || selectedLine === line) return;
+    selectedLine = line;
     const lat = line.coords && line.coords[0] ? line.coords[0][1] : map.center[1];
     const mpp = metersPerPixel(lat);
     let width = line.width || 5;
@@ -796,91 +817,61 @@ function selectPolygon(line) {
     drawWidth = Math.max(1, Math.min(30, Math.round(width)));
     drawColor = line.color || '#000000';
     syncDrawStyleUI();
-    rebuildPolygonHandles();
-    updatePolygonUI();
-    if (!polygonEditHintShown) {
-        polygonEditHintShown = true;
-        polygonToast('Тяните вершины. Удержание — удалить, тап по линии — добавить');
+    syncVertexToggleUI();
+    rebuildVertexHandles();
+    if (!vertexEditHintShown) {
+        vertexEditHintShown = true;
+        vertexToast('Тяните вершины. Тап по линии — добавить, удержание — удалить');
     }
 }
 
-function deselectPolygon() {
-    selectedPolygon = null;
-    removePolygonHandles();
-    updatePolygonUI();
+function deselectLine() {
+    selectedLine = null;
+    removeVertexHandles();
 }
 
-function insertPolygonVertex(line, segmentIndex, point) {
-    if (!line || !line.closed || !line.coords) return;
+function insertLineVertex(line, segmentIndex, point) {
+    if (!line || !line.coords) return;
     line.coords.splice(segmentIndex + 1, 0, [point[0], point[1]]);
-    updatePolygonFeature(line);
-    rebuildPolygonHandles();
+    line.closed = lineIsClosed(line);
+    updateLineFeature(line);
+    rebuildVertexHandles();
     commit();
 }
 
-function deleteSelectedPolygon() {
-    if (!selectedPolygon) return;
-    const line = selectedPolygon;
-    eraseLine(line);
-    commit();
-}
-
-function applyPolygonStyle(commitAfter) {
-    if (polygonDrawing && polygonPreview) {
-        updatePolygonPreview();
-        return;
-    }
-    if (!selectedPolygon) return;
-    selectedPolygon.color = drawColor;
-    selectedPolygon.width = drawWidth;
-    const lat = selectedPolygon.coords && selectedPolygon.coords[0] ? selectedPolygon.coords[0][1] : map.center[1];
-    selectedPolygon.widthM = drawWidth * metersPerPixel(lat);
-    updatePolygonFeature(selectedPolygon);
+function applyVertexStyle(commitAfter) {
+    if (!selectedLine) return;
+    selectedLine.color = drawColor;
+    selectedLine.width = drawWidth;
+    const lat = selectedLine.coords && selectedLine.coords[0] ? selectedLine.coords[0][1] : map.center[1];
+    selectedLine.widthM = drawWidth * metersPerPixel(lat);
+    updateLineFeature(selectedLine);
     if (commitAfter) commit();
 }
 
-function startPolygon() {
-    if (polygonMode) return;
-    if (drawMode) stopDraw();
-    if (eraserMode) stopEraser();
-    if (textMode) stopTextMode();
-    polygonMode = true;
-    setActiveCar(null);
-    setMarkersDraggable(false);
-    setHandlesVisible(false);
-    document.getElementById('polygonBtn').classList.add('active');
-    document.getElementById('drawBtn').classList.remove('active');
-    document.getElementById('eraserBtn').classList.remove('active');
-    document.querySelectorAll('.pic-item').forEach(c => c.classList.remove('active'));
-    selectedPic = null;
-    document.getElementById('colorPanel').classList.add('visible');
-    document.getElementById('widthSlider').classList.add('visible');
-    syncDrawStyleUI();
-    map.update({ behaviors: appBehaviors });
-    if (!polygonHintShown) {
-        polygonHintShown = true;
-        polygonToast('Тап — вершина. Замкнуть — тап по первой точке');
+function setVertexMode(on) {
+    on = !!on;
+    if (vertexMode === on) return;
+    vertexMode = on;
+    if (drawMode) {
+        if (on) {
+            deselectLine();
+            map.update({ behaviors: appBehaviors });
+            if (!vertexHintShown) {
+                vertexHintShown = true;
+                vertexToast('Тап — вершина. Замкнуть — тап по первой точке. Карта двигается протяжкой');
+            }
+        } else {
+            stopVertexEditing();
+            map.update({ behaviors: [] });
+        }
     }
-}
-
-function stopPolygon() {
-    if (!polygonMode) return;
-    cancelPolygonPreview();
-    deselectPolygon();
-    polygonMode = false;
-    polygonDrawing = false;
-    polygonCoords = [];
-    document.getElementById('polygonBtn').classList.remove('active');
-    document.getElementById('colorPanel').classList.remove('visible');
-    document.getElementById('widthSlider').classList.remove('visible');
-    updatePolygonUI();
-    setMarkersDraggable(true);
-    setHandlesVisible(true);
-    map.update({ behaviors: appBehaviors });
+    syncVertexToggleUI();
 }
 
 function startDraw() {
-    if (polygonMode) stopPolygon();
+    if (eraserMode) stopEraser();
+    if (textMode) stopTextMode();
     drawMode = true;
     setActiveCar(null);
     setMarkersDraggable(false);
@@ -890,10 +881,17 @@ function startDraw() {
     selectedPic = null;
     document.getElementById('colorPanel').classList.add('visible');
     document.getElementById('widthSlider').classList.add('visible');
-    map.update({ behaviors: [] });
+    syncDrawStyleUI();
+    syncVertexToggleUI();
+    map.update({ behaviors: vertexMode ? appBehaviors : [] });
+    if (vertexMode && !vertexHintShown) {
+        vertexHintShown = true;
+        vertexToast('Тап — вершина. Замкнуть — тап по первой точке. Карта двигается протяжкой');
+    }
 }
 
 function stopDraw() {
+    stopVertexEditing();
     drawing = false;
     drawMode = false;
     setMarkersDraggable(true);
@@ -905,7 +903,7 @@ function stopDraw() {
 }
 
 function startEraser() {
-    if (polygonMode) stopPolygon();
+    if (drawMode) stopDraw();
     drawing = false;
     drawMode = false;
     eraserMode = true;
@@ -935,7 +933,7 @@ function eraseLine(line) {
     if (line.feature) map.removeChild(line.feature);
     const idx = drawnLines.indexOf(line);
     if (idx !== -1) drawnLines.splice(idx, 1);
-    if (selectedPolygon === line) deselectPolygon();
+    if (selectedLine === line) deselectLine();
 }
 
 // Удаление машинки/знака/светофора/текста под точкой экрана (режим ластика)
@@ -959,9 +957,9 @@ function eraseAt(coords) {
     for (let i = drawnLines.length - 1; i >= 0; i--) {
         const line = drawnLines[i];
         if (!line.coords || line.coords.length < 2) continue;
-        if (line.closed) {
-            const unique = polygonUniqueCoords(line);
-            if (pointInPolygon(coords, unique) || distToLineMeters(coords, line.coords) < 8 * mpp) {
+        if (lineIsClosed(line)) {
+            const unique = lineUniqueCoords(line);
+            if (pointInRing(coords, unique) || distToLineMeters(coords, line.coords) < 8 * mpp) {
                 eraseLine(line);
             }
             continue;
@@ -1032,7 +1030,9 @@ function unpackRecSamples(arr) {
 function serializeScene() {
     if (textEditing) commitTextEditing();
     return {
-        lines: drawnLines.map(l => ({ coords: l.coords.map(c => c.slice()), color: l.color || '#000000', width: l.width || 5, widthM: l.widthM || null, closed: !!l.closed })),
+        lines: drawnLines
+            .filter(l => l.coords && l.coords.length >= 2)
+            .map(l => ({ coords: l.coords.map(c => c.slice()), color: l.color || '#000000', width: l.width || 5, widthM: l.widthM || null, closed: lineIsClosed(l) })),
         texts: textItems.map(m => ({ lat: m._lat, lon: m._lon, text: m._ta ? m._ta.textContent || '' : '', collapsed: !!(m._select && m._select.classList.contains('collapsed')) })),
         markers: placedMarkers.map(m => ({
             kind: m._isTl ? 'tl' : (m._isZnak ? 'znak' : 'pic'),
@@ -1053,7 +1053,6 @@ function restoreScene(snap) {
     drawFeature = null;
     lineCoords = [];
     lastDrawScreen = null;
-    if (polygonMode) stopPolygon();
     if (drawMode) stopDraw();
     if (eraserMode) stopEraser();
     if (textMode) stopTextMode();
@@ -1066,8 +1065,10 @@ function restoreScene(snap) {
         const color = l.color || '#000000';
         let width = l.width || 5;
         let widthM = null;
-        const closed = !!l.closed;
         let coords = Array.isArray(l.coords) ? l.coords.map(c => [c[0], c[1]]) : [];
+        const closed = !!l.closed || (coords.length >= 4
+            && coords[0][0] === coords[coords.length - 1][0]
+            && coords[0][1] === coords[coords.length - 1][1]);
         if (closed && coords.length >= 3) {
             const a = coords[0], b = coords[coords.length - 1];
             if (!a || !b || a[0] !== b[0] || a[1] !== b[1]) coords.push([a[0], a[1]]);
@@ -1441,7 +1442,6 @@ function closeSignsLayerPanels() {
 
 async function enterSignsLayer() {
     if (signsLayerMode) return;
-    if (polygonMode) stopPolygon();
     if (drawMode) stopDraw();
     if (eraserMode) stopEraser();
     if (typeof textMode !== 'undefined' && textMode) stopTextMode();
@@ -1894,7 +1894,6 @@ function removeMarker(marker) {
 }
 
 function clearEverything() {
-    if (polygonMode) stopPolygon();
     if (drawMode) stopDraw();
     if (eraserMode) stopEraser();
     if (textMode) stopTextMode();

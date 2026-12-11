@@ -39,7 +39,8 @@ const TEXT_FONT_SIZE_PX = 16;
 const TEXT_BADGE_WIDTH_M = 3;
 
 function startTextMode() {
-    if (typeof polygonMode !== 'undefined' && polygonMode) stopPolygon();
+    if (drawMode) stopDraw();
+    if (eraserMode) stopEraser();
     textMode = true;
     setActiveCar(null);
     setMarkersDraggable(false);
