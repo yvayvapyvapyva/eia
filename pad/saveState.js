@@ -851,7 +851,7 @@
             + '.scene-io-modal.scene-io-picker .scene-io-box{width:min(100%,360px);max-width:360px;max-height:min(60vh,420px);padding:6px;gap:0;border-radius:20px;border:0.5px solid rgba(255,255,255,0.14);background:linear-gradient(180deg,rgba(30,30,30,0.98) 0%,rgba(18,18,18,0.98) 100%);box-shadow:0 12px 40px rgba(0,0,0,0.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}'
             + '.scene-io-modal.scene-io-picker .scene-io-list{padding:2px;gap:6px;}'
             + '.scene-io-modal.scene-io-picker .scene-io-status{padding:8px 12px 10px;}'
-            + '.scene-io-modal.scene-io-picker.scene-io-closing{z-index:9400;pointer-events:none;}'
+            + '.scene-io-modal.scene-io-picker.scene-io-closing{z-index:9004;pointer-events:none;}'
             + '.scene-io-modal.scene-io-picker.scene-io-closing .scene-io-box{pointer-events:none;}'
             + '.scene-io-modal.scene-io-center .scene-io-input{margin:0;}'
             + '.scene-io-modal.scene-io-center .scene-io-header{padding:0 0 6px;}'
