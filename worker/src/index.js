@@ -116,6 +116,11 @@ async function webReport(request, env, ctx, project) {
   const cfg = projectConfig(env, project);
   const reportText = buildWebReportText(project, meta, request);
   const p = sendReport(reportText, project, cfg, env, "VIEWER WEB")
+    .then((messageId) => {
+      if (meta.lat != null && meta.lon != null) {
+        return sendReportLocation(meta, cfg, env, messageId);
+      }
+    })
     .catch((e) => console.warn("eia-api: web report failed for " + project + ": " + e.message));
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
 
@@ -364,6 +369,12 @@ function buildWebReportText(project, meta, request) {
   ].filter(Boolean).join(" · ");
   if (geo) lines.push("geo: " + escapeHtml(geo));
 
+  if (meta.lat != null && meta.lon != null) {
+    const accuracy = meta.accuracy != null && meta.accuracy > 0
+      ? " (±" + Math.round(meta.accuracy) + " м)"
+      : "";
+    lines.push("gps: " + meta.lat.toFixed(5) + ", " + meta.lon.toFixed(5) + accuracy);
+  }
   if (meta.page) lines.push("page: " + escapeHtml(meta.page));
   if (meta.referrer) lines.push("ref: " + escapeHtml(meta.referrer));
 

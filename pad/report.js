@@ -186,11 +186,15 @@
             // тогда отчёт отправит access-gate, а не web-ветка.
             const wa = window.Telegram && window.Telegram.WebApp;
             if (wa && wa.initData) return;
-            postWebReport(buildReportMeta({
+            // Для web-отчёта тоже добавляем гео и нативную метку, но только
+            // если разрешение уже выдано. Без разрешения helper сразу null.
+            buildReportMetaWithGeo({
                 source: 'web',
                 page: location.pathname,
                 referrer: document.referrer || '',
-            }));
+            }).then(function (meta) {
+                postWebReport(meta);
+            });
         });
     }
 
