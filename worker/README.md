@@ -21,7 +21,11 @@ POST /v1/<project>/launch
     "screen": "390x844",
     "language": "ru",
     "device": "iPhone (iOS 17.0)",
-    "tz": "Europe/Moscow"
+    "tz": "Europe/Moscow",
+    "mode": "viewer",
+    "lat": 56.3269,
+    "lon": 43.9968,
+    "accuracy": 15
   }
 }
 ```
@@ -91,12 +95,17 @@ geo: RU · Москва · Europe/Moscow
 ```text
 [VIEWER]
 👁 VIEWER: Иван, @ivan, ID 123 | Premium
+gps: 56.32690, 43.99680 (±15 м)
 scene: Автозавод (abc) · menu
 доступ: подписан (member)
 ...
 ```
 
 Строка `mode: viewer` для него не выводится — режим уже виден в заголовке.
+Координаты принимаются только для `project=pad` и `mode=viewer`; редактор
+и другие проекты их игнорируют. При запуске вьювера (без `sceneId`) воркер
+дополнительно отправляет нативную геометку через `sendLocation` — отдельным
+сообщением-ответом на отчёт. Если координат нет, отправляется только текст.
 
 Подписчиком считаются статусы `creator`, `administrator`, `member`,
 а также `restricted` с `is_member: true`.

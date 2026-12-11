@@ -212,7 +212,14 @@
         return;
       }
 
-      const meta = reportSent ? null : buildReportMeta();
+      let meta = null;
+      if (!reportSent) {
+        // Вьювер: если гео уже разрешено, добавляем координаты в отчёт.
+        // Без разрешения helper сразу возвращает null, без задержки и запроса.
+        meta = (typeof window.buildReportMetaWithGeo === 'function')
+          ? await window.buildReportMetaWithGeo()
+          : buildReportMeta();
+      }
       let res = null;
       try {
         res = await fetch(apiBase + '/v1/' + encodeURIComponent(project) + '/launch', {

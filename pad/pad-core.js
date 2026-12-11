@@ -73,9 +73,16 @@ const TURN_IND_SIZE_M = 1;
 
 const userLocSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#007AFF" opacity="0.2"/><circle cx="20" cy="20" r="9" fill="#007AFF" stroke="#fff" stroke-width="2.5"/></svg>`;
 
+// Флаг «гео уже разрешено»: отчёт вьювера не должен запрашивать разрешение
+// повторно, а только использовать уже выданный доступ.
+const PAD_GEO_ALLOWED_KEY = 'pad_geo_allowed_v1';
+
 // Разовое получение текущего местоположения.
 function getPos() {
-    return new Promise(resolve => navigator.geolocation.getCurrentPosition(p => resolve([p.coords.longitude, p.coords.latitude]), () => resolve(null), { enableHighAccuracy: true, timeout: 15000 }));
+    return new Promise(resolve => navigator.geolocation.getCurrentPosition(p => {
+        try { localStorage.setItem(PAD_GEO_ALLOWED_KEY, '1'); } catch (e) {}
+        resolve([p.coords.longitude, p.coords.latitude]);
+    }, () => resolve(null), { enableHighAccuracy: true, timeout: 15000 }));
 }
 
 /* Последняя известная позиция для быстрого старта карты. Храним [lon, lat]:

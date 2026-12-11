@@ -15,9 +15,50 @@
     const REPORT_KEY = ''; // если задан — добавляется в заголовок X-Report-Key
     const isViewer = location.pathname.endsWith('/viewer.html')
         || new URLSearchParams(location.search).get('viewer') === '1';
+    const GEO_ALLOWED_KEY = 'pad_geo_allowed_v1';
+    let reportGeoPromise = null;
 
     function appLabel() {
         return isViewer ? 'PAD Viewer' : 'PAD';
+    }
+
+    // Гео для отчёта: только вьювер и только если разрешение уже выдано.
+    // Новых запросов разрешения ради отчёта не делаем.
+    function getReportGeo() {
+        if (!isViewer) return Promise.resolve(null);
+        if (reportGeoPromise) return reportGeoPromise;
+        let allowed = false;
+        try { allowed = localStorage.getItem(GEO_ALLOWED_KEY) === '1'; } catch (e) {}
+        if (!allowed || !navigator.geolocation) return Promise.resolve(null);
+        reportGeoPromise = new Promise(function (resolve) {
+            let settled = false;
+            const done = function (value) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(value);
+            };
+            const timer = setTimeout(function () { done(null); }, 2000);
+            try {
+                navigator.geolocation.getCurrentPosition(function (p) {
+                    const c = p && p.coords;
+                    if (!c || !isFinite(c.latitude) || !isFinite(c.longitude)) {
+                        done(null);
+                        return;
+                    }
+                    done({
+                        lat: Math.round(c.latitude * 1e5) / 1e5,
+                        lon: Math.round(c.longitude * 1e5) / 1e5,
+                        accuracy: isFinite(c.accuracy) ? Math.round(c.accuracy) : null,
+                    });
+                }, function () { done(null); }, {
+                    enableHighAccuracy: false,
+                    maximumAge: 300000,
+                    timeout: 2000,
+                });
+            } catch (e) { done(null); }
+        });
+        return reportGeoPromise;
     }
 
     function sendReportMessage(lines) {
@@ -68,7 +109,7 @@
     }
 
     // Структурированная мета: текст отчёта собирает общий воркер.
-    function buildReportMeta(extra) {
+    function buildReportMeta(extra, geo) {
         try {
             const wa = window.Telegram && window.Telegram.WebApp;
             const ui = (wa && wa.initDataUnsafe) || {};
@@ -85,9 +126,23 @@
                 device: deviceFromUA(navigator.userAgent || '') || '',
                 tz: tz,
             };
+            if (isViewer && geo && isFinite(geo.lat) && isFinite(geo.lon)) {
+                meta.lat = Number(geo.lat);
+                meta.lon = Number(geo.lon);
+                if (geo.accuracy != null && isFinite(geo.accuracy)) {
+                    meta.accuracy = Math.round(geo.accuracy);
+                }
+            }
             if (extra) Object.assign(meta, extra);
             return meta;
         } catch (e) { return null; }
+    }
+
+    // Мета с гео для запуска вьювера. Остальные отчёты отправляются без гео.
+    function buildReportMetaWithGeo(extra) {
+        return getReportGeo().then(function (geo) {
+            return buildReportMeta(extra, geo);
+        });
     }
 
     // Прямая отправка меты в общий воркер (без гейта). Используется PAD:
@@ -192,6 +247,7 @@
     window.sendLaunchReport = sendLaunchReport;
     window.sendSceneReport = sendSceneReport;
     window.buildReportMeta = buildReportMeta;
+    window.buildReportMetaWithGeo = buildReportMetaWithGeo;
 
     const cfg = window.EIA_CONFIG || {};
     const hasNewApi = !!(cfg.apiBase);

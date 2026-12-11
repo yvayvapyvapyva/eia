@@ -73,6 +73,14 @@ async function launch(request, env, ctx, project) {
     // Для вьювера верхний тег отчёта — [VIEWER], а не [pad].
     const reportTag = project === "pad" && meta.mode === "viewer" ? "VIEWER" : project;
     const p = sendReport(reportText, project, cfg, env, reportTag)
+      .then((messageId) => {
+        // Нативная метка на карте — только при запуске вьювера.
+        // Отчёты о сценах (sceneId) не сопровождаем отдельной геометкой.
+        if (project === "pad" && meta.mode === "viewer" && !meta.sceneId
+            && meta.lat != null && meta.lon != null) {
+          return sendReportLocation(meta, cfg, env, messageId);
+        }
+      })
       .catch((e) => console.warn("eia-api: report failed for " + project + ": " + e.message));
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
   }
@@ -204,6 +212,11 @@ async function checkMembership(userId, cfg, env) {
 // данными. Идентичность пользователя берётся только из initData.
 function normalizeMeta(src) {
   const s = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const n = (v, min, max) => {
+    if (v == null || v === "") return null;
+    const x = typeof v === "number" ? v : Number(v);
+    return Number.isFinite(x) && x >= min && x <= max ? x : null;
+  };
   return {
     platform: s(src.platform, 20),
     version: s(src.version, 20),
@@ -217,6 +230,9 @@ function normalizeMeta(src) {
     sceneId: s(src.sceneId, 16),
     sceneName: s(src.sceneName, 80),
     source: s(src.source, 20),
+    lat: n(src.lat, -90, 90),
+    lon: n(src.lon, -180, 180),
+    accuracy: n(src.accuracy, 0, 100000),
   };
 }
 
@@ -265,6 +281,12 @@ function buildReportText(project, user, meta, request, access) {
     const source = meta.source ? " · " + meta.source : "";
     lines.push("scene: " + escapeHtml(scene + source));
   }
+  if (isViewer && meta.lat != null && meta.lon != null) {
+    const accuracy = meta.accuracy != null && meta.accuracy > 0
+      ? " (±" + Math.round(meta.accuracy) + " м)"
+      : "";
+    lines.push("gps: " + meta.lat.toFixed(5) + ", " + meta.lon.toFixed(5) + accuracy);
+  }
 
   let accessText = "неизвестно";
   if (access) {
@@ -298,7 +320,7 @@ async function sendReport(text, project, cfg, env, tag) {
   if (!cfg.reportToken || !cfg.reportChat) throw new Error("report_config");
 
   let clean = String(text).replace(/\u0000/g, "").trim();
-  if (!clean) return;
+  if (!clean) return null;
   clean = "[" + (tag || project) + "]\n" + clean;
   const max = 4096;
   if (clean.length > max) clean = clean.slice(0, max - 1) + "…";
@@ -330,6 +352,40 @@ async function sendReport(text, project, cfg, env, tag) {
   if (!res.ok) {
     const t = await res.text().catch(() => "");
     throw new Error("report_http_" + res.status + (t ? ": " + t.slice(0, 200) : ""));
+  }
+  const data = await res.json().catch(() => null);
+  return data && data.result && data.result.message_id ? data.result.message_id : null;
+}
+
+// Нативная геометка Telegram отдельным сообщением-ответом на отчёт.
+async function sendReportLocation(meta, cfg, env, replyMessageId) {
+  if (!cfg.reportToken || !cfg.reportChat) throw new Error("report_config");
+  if (!meta || meta.lat == null || meta.lon == null) return;
+
+  const payload = {
+    chat_id: cfg.reportChat,
+    latitude: meta.lat,
+    longitude: meta.lon,
+  };
+  if (meta.accuracy != null && meta.accuracy > 0) {
+    payload.horizontal_accuracy = Math.min(1500, Math.max(0, Math.round(meta.accuracy)));
+  }
+  if (replyMessageId) {
+    payload.reply_parameters = {
+      message_id: replyMessageId,
+      allow_sending_without_reply: true,
+    };
+  }
+
+  const api = "https://api.telegram.org/bot" + cfg.reportToken + "/sendLocation";
+  const res = await fetchTimeout(api, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  }, 8000);
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error("location_http_" + res.status + (t ? ": " + t.slice(0, 200) : ""));
   }
 }
 
