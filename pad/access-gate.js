@@ -134,19 +134,6 @@
     noteEl.textContent = '';
   }
 
-  function showNoTelegram() {
-    ensureDom();
-    root.hidden = false;
-    titleEl.hidden = false;
-    titleEl.textContent = 'Откройте через Telegram';
-    textEl.textContent = 'Проверка подписки работает только внутри Telegram. ' +
-      'Откройте Mini App из бота.';
-    spinnerEl.hidden = true;
-    actionsEl.hidden = true;
-    actionsErrEl.hidden = false;
-    noteEl.textContent = '';
-  }
-
   function hideGate() {
     if (root) root.hidden = true;
   }
@@ -169,6 +156,8 @@
       const tick = function () {
         const wa = window.Telegram && window.Telegram.WebApp;
         if (wa && wa.initData) { resolve(wa); return; }
+        // SDK загрузился, но initData пустой — это браузер, не Telegram.
+        if (wa) { resolve(wa); return; }
         if (Date.now() - started >= timeoutMs) { resolve(wa || null); return; }
         setTimeout(tick, 200);
       };
@@ -200,7 +189,6 @@
 
     try {
       await waitVersionCheck();
-      showChecking();
 
       let wa = null;
       try {
@@ -208,9 +196,13 @@
       } catch (e) {}
 
       if (!wa || !wa.initData) {
-        showNoTelegram();
+        // Браузер без Telegram: вьювер остаётся доступен, гейт не показываем.
+        hideGate();
         return;
       }
+
+      // В Telegram показываем проверку только после того, как появился initData.
+      showChecking();
 
       let meta = null;
       if (!reportSent) {
@@ -256,7 +248,7 @@
         return;
       }
       if (data && data.error === 'no_init_data') {
-        showNoTelegram();
+        hideGate();
         return;
       }
       if (data && data.error === 'invalid_init_data') {
