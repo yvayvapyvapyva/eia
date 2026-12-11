@@ -67,7 +67,10 @@
     const modal = document.getElementById('viewerHelpModal');
     const close = document.getElementById('viewerHelpClose');
     if (!btn || !modal) return;
-    window.openViewerHelp = function () { modal.classList.add('visible'); };
+    window.openViewerHelp = function () {
+        if (typeof window.closeSceneManager === 'function') window.closeSceneManager();
+        modal.classList.add('visible');
+    };
     window.closeViewerHelp = function () { modal.classList.remove('visible'); };
     btn.addEventListener('click', window.openViewerHelp);
     if (close) close.addEventListener('click', window.closeViewerHelp);

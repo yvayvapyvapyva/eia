@@ -163,6 +163,7 @@
     let loadingScene = false;
 
     function closeManager() {
+        if (viewOnly) document.body.classList.remove('viewer-picker-open');
         if (managerEl) {
             const el = managerEl;
             managerEl = null;
@@ -595,27 +596,35 @@
     }
 
     function openManager() {
-        if (managerEl) { managerEl.classList.add('visible'); return; }
+        if (managerEl) {
+            managerEl.classList.add('visible');
+            if (viewOnly) document.body.classList.add('viewer-picker-open');
+            return;
+        }
 
         const modal = document.createElement('div');
         modal.className = viewOnly
-            ? 'scene-io-modal scene-io-center scene-io-districts-picker'
+            ? 'scene-io-modal scene-io-picker'
             : 'scene-io-modal scene-io-sheet';
         const box = document.createElement('div');
         box.className = 'scene-io-box';
 
-        const header = document.createElement('div');
-        header.className = 'scene-io-header';
-        const closeBtn = document.createElement('button');
-        closeBtn.className = 'scene-io-close';
-        closeBtn.innerHTML = '&#10005;';
-        closeBtn.addEventListener('click', closeManager);
-        const headerTitle = document.createElement('div');
-        headerTitle.className = 'scene-io-header-title';
-        // Во вьювере те же сохранённые сцены называем районами.
-        headerTitle.textContent = viewOnly ? 'Районы' : 'Сцены';
-        header.appendChild(closeBtn);
-        header.appendChild(headerTitle);
+        // Во вьювере окно выбора района — без заголовка и крестика:
+        // только варианты, закрытие по выбору или повторному нажатию «Районы».
+        let header = null;
+        if (!viewOnly) {
+            header = document.createElement('div');
+            header.className = 'scene-io-header';
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'scene-io-close';
+            closeBtn.innerHTML = '&#10005;';
+            closeBtn.addEventListener('click', closeManager);
+            const headerTitle = document.createElement('div');
+            headerTitle.className = 'scene-io-header-title';
+            headerTitle.textContent = 'Сцены';
+            header.appendChild(closeBtn);
+            header.appendChild(headerTitle);
+        }
 
         // Кнопка сохранения
         let saveBtn = null;
@@ -633,7 +642,7 @@
         status.className = 'scene-io-status busy';
         status.textContent = 'Загрузка списка…';
 
-        box.appendChild(header);
+        if (header) box.appendChild(header);
         box.appendChild(listBody);
         box.appendChild(status);
         if (saveBtn) box.appendChild(saveBtn);
@@ -642,6 +651,7 @@
         modal.addEventListener('click', e => { if (e.target === modal) closeManager(); });
         requestAnimationFrame(() => modal.classList.add('visible'));
         managerEl = modal;
+        if (viewOnly) document.body.classList.add('viewer-picker-open');
         if (!viewOnly) attachSheetDrag(modal);
         const btn = document.getElementById('saveBtn');
         if (btn) btn.classList.add('active');
@@ -877,10 +887,12 @@
             + '.scene-io-modal.scene-io-center{background:rgba(0,0,0,0.6);pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:24px;}'
             + '.scene-io-modal.scene-io-center .scene-io-box{width:100%;max-width:320px;border-radius:16px;border:0.5px solid rgba(255,255,255,0.12);padding:12px 16px 16px;gap:12px;transform:translateY(0) scale(0.95);transition:transform .2s ease;max-height:85vh;box-shadow:0 20px 60px rgba(0,0,0,0.5);}'
             + '.scene-io-modal.scene-io-center.visible .scene-io-box{transform:translateY(0) scale(1);}'
-            + '.scene-io-modal.scene-io-districts-picker .scene-io-box{width:min(100%,360px);max-width:360px;max-height:min(80vh,520px);padding:0;gap:0;border-radius:20px;overflow:hidden;}'
-            + '.scene-io-modal.scene-io-districts-picker .scene-io-header{padding:14px 16px 10px;}'
-            + '.scene-io-modal.scene-io-districts-picker .scene-io-list{padding:8px 12px 12px;gap:6px;}'
-            + '.scene-io-modal.scene-io-districts-picker .scene-io-status{padding:4px 16px 10px;}'
+            + '.scene-io-modal.scene-io-picker{align-items:flex-end;background:transparent;pointer-events:none;padding:0 12px calc(80px + env(safe-area-inset-bottom));}'
+            + '.scene-io-modal.scene-io-picker .scene-io-box{width:min(100%,360px);max-width:360px;max-height:min(60vh,420px);padding:6px;gap:0;border-radius:20px;border:0.5px solid rgba(255,255,255,0.14);background:linear-gradient(180deg,rgba(30,30,30,0.98) 0%,rgba(18,18,18,0.98) 100%);box-shadow:0 12px 40px rgba(0,0,0,0.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}'
+            + '.scene-io-modal.scene-io-picker .scene-io-list{padding:2px;gap:6px;}'
+            + '.scene-io-modal.scene-io-picker .scene-io-status{padding:8px 12px 10px;}'
+            + '.scene-io-modal.scene-io-picker.scene-io-closing{z-index:9400;pointer-events:none;}'
+            + '.scene-io-modal.scene-io-picker.scene-io-closing .scene-io-box{pointer-events:none;}'
             + '.scene-io-modal.scene-io-center .scene-io-input{margin:0;}'
             + '.scene-io-modal.scene-io-center .scene-io-header{padding:0 0 6px;}'
             + '.scene-io-modal.scene-io-center .scene-io-opt{width:100%;margin:0;}'
