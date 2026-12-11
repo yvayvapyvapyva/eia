@@ -27,6 +27,9 @@ export default {
     const m = url.pathname.match(/^\/v1\/([a-z0-9_-]+)\/launch$/);
     if (m && request.method === "POST") return launch(request, env, ctx, m[1]);
 
+    const web = url.pathname.match(/^\/v1\/([a-z0-9_-]+)\/web-report$/);
+    if (web && request.method === "POST") return webReport(request, env, ctx, web[1]);
+
     return json({ ok: false, error: "not_found" }, 404);
   },
 };
@@ -93,6 +96,30 @@ async function launch(request, env, ctx, project) {
   if (!access.allowed) result.subscribeUrl = env.SUBSCRIBE_URL || "";
 
   return corsJson(request, env, project, result, access.error ? 502 : 200);
+}
+
+// ── анонимный отчёт вьювера из браузера ─────────────────────────────
+// Без initData: вне Telegram его нет. Отчёт нужен только как факт запуска.
+async function webReport(request, env, ctx, project) {
+  if (project !== "pad") {
+    return corsJson(request, env, project, { ok: false, error: "not_found" }, 404);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return corsJson(request, env, project, { ok: false, error: "bad_json" }, 400);
+  }
+
+  const meta = normalizeMeta(body.meta && typeof body.meta === "object" ? body.meta : {});
+  const cfg = projectConfig(env, project);
+  const reportText = buildWebReportText(project, meta, request);
+  const p = sendReport(reportText, project, cfg, env, "VIEWER WEB")
+    .catch((e) => console.warn("eia-api: web report failed for " + project + ": " + e.message));
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
+
+  return corsJson(request, env, project, { ok: true }, 200);
 }
 
 // ── конфигурация проекта ────────────────────────────────────────────
@@ -230,6 +257,8 @@ function normalizeMeta(src) {
     sceneId: s(src.sceneId, 16),
     sceneName: s(src.sceneName, 80),
     source: s(src.source, 20),
+    page: s(src.page, 200),
+    referrer: s(src.referrer, 300),
     lat: n(src.lat, -90, 90),
     lon: n(src.lon, -180, 180),
     accuracy: n(src.accuracy, 0, 100000),
@@ -246,8 +275,7 @@ function escapeHtml(value) {
 }
 
 function buildReportText(project, user, meta, request, access) {
-  const nameRaw = [user.first_name, user.last_name].filter(Boolean).join(" ") || "аноним";
-  let name = escapeHtml(nameRaw);
+  const nameRaw = [user.first_name, user.last_name].filter(Boolean).join(" ") || "аноним";  let name = escapeHtml(nameRaw);
   if (typeof user.photo_url === "string" && /^https?:\/\//i.test(user.photo_url)) {
     name = '<a href="' + escapeHtml(user.photo_url) + '">' + name + "</a>";
   }
@@ -311,6 +339,33 @@ function buildReportText(project, user, meta, request, access) {
     (cf && cf.timezone) || meta.tz,
   ].filter(Boolean).join(" · ");
   if (geo) lines.push("geo: " + escapeHtml(geo));
+
+  lines.push(new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC");
+  return lines.join("\n");
+}
+
+// Отчёт о запуске вьювера в браузере: без пользователя и проверки подписки.
+function buildWebReportText(project, meta, request) {
+  const titles = {
+    pad: ["👁", "VIEWER (WEB)"],
+  };
+  const [icon, title] = titles[project] || ["📱", project.toUpperCase() + " (WEB)"];
+  const lines = [icon + " " + title + ": браузер, без Telegram"];
+  lines.push("доступ: без проверки");
+
+  const device = [meta.screen, meta.language, meta.device].filter(Boolean).join(",");
+  if (device) lines.push("d:" + escapeHtml(device));
+
+  const cf = request && request.cf;
+  const geo = [
+    cf && cf.country,
+    cf && cf.city,
+    (cf && cf.timezone) || meta.tz,
+  ].filter(Boolean).join(" · ");
+  if (geo) lines.push("geo: " + escapeHtml(geo));
+
+  if (meta.page) lines.push("page: " + escapeHtml(meta.page));
+  if (meta.referrer) lines.push("ref: " + escapeHtml(meta.referrer));
 
   lines.push(new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC");
   return lines.join("\n");
@@ -435,7 +490,7 @@ function corsJson(request, env, project, data, status = 200) {
 }
 
 function preflight(request, env, url) {
-  const m = url.pathname.match(/^\/v1\/([a-z0-9_-]+)\/launch$/);
+  const m = url.pathname.match(/^\/v1\/([a-z0-9_-]+)\/(?:launch|web-report)$/);
   const project = m ? m[1] : "";
   const headers = corsHeaders(request, env, project);
   if (!headers) return new Response(null, { status: 403 });

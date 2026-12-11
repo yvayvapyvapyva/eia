@@ -162,6 +162,63 @@
         } catch (e) {}
     }
 
+    // Анонимный отчёт о запуске вьювера в браузере (вне Telegram).
+    function postWebReport(meta) {
+        try {
+            const cfg = window.EIA_CONFIG;
+            if (!cfg || !cfg.apiBase) return;
+            const base = String(cfg.apiBase).replace(/\/+$/, '');
+            const project = encodeURIComponent(cfg.project || 'pad');
+            fetch(base + '/v1/' + project + '/web-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ meta: meta || null }),
+            }).catch(() => {});
+        } catch (e) {}
+    }
+
+    var webReportSent = false;
+    function sendViewerWebReport() {
+        if (webReportSent) return;
+        webReportSent = true;
+        waitForVersion().then(function () {
+            // Пока ждали проверку версии, Telegram мог загрузиться —
+            // тогда отчёт отправит access-gate, а не web-ветка.
+            const wa = window.Telegram && window.Telegram.WebApp;
+            if (wa && wa.initData) return;
+            postWebReport(buildReportMeta({
+                source: 'web',
+                page: location.pathname,
+                referrer: document.referrer || '',
+            }));
+        });
+    }
+
+    function initViewerWebReport() {
+        if (!isViewer || window.disableLaunchReport === true) return;
+        const cfg = window.EIA_CONFIG || {};
+        if (!cfg.apiBase) return;
+
+        function check() {
+            if (webReportSent) return;
+            const wa = window.Telegram && window.Telegram.WebApp;
+            if (!wa) return;
+            if (wa.initData) return;
+            sendViewerWebReport();
+        }
+
+        if (window._tgInitDone) check();
+        if (typeof window.onTgReady === 'function') {
+            window.onTgReady(function () { setTimeout(check, 0); });
+        }
+        setTimeout(check, 700);
+        // Если Telegram SDK вообще не загрузился, считаем запуск браузерным.
+        setTimeout(function () {
+            const wa = window.Telegram && window.Telegram.WebApp;
+            if (!wa || !wa.initData) sendViewerWebReport();
+        }, 5000);
+    }
+
     // При смене версии страница перезагружается на ?v=...; не отправляем
     // отчёт со старой страницы, иначе запуск посчитается дважды.
     function waitForVersion() {
@@ -253,7 +310,9 @@
     const hasNewApi = !!(cfg.apiBase);
     if (window.disableLaunchReport !== true) {
         if (hasNewApi && isViewer) {
-            // Viewer: отчёт о запуске отправляет access-gate вместе с проверкой.
+            // Viewer: отчёт о запуске в Telegram отправляет access-gate
+            // вместе с проверкой; вне Telegram — анонимный web-отчёт.
+            initViewerWebReport();
         } else if (hasNewApi) {
             // PAD-редактор: без гейта, но отчёт идёт в общий воркер.
             sendLaunchMeta();
