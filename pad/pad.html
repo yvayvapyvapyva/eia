@@ -83,6 +83,12 @@
 <button id="eraserBtn" class="fab">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><g transform="rotate(45 12 12)"><rect x="7.75" y="2" width="8.5" height="12" rx="2"/><rect x="7.75" y="15" width="8.5" height="6.5" rx="2"/></g></svg>
 </button>
+<button id="polygonBtn" class="fab" title="Полигон">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 4.5 12 2l7 5-2 9-8 4-4-7z"/></svg>
+</button>
+<button id="polygonDeleteBtn" class="fab" title="Удалить полигон" style="display:none">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M9 7V4h6v3M8 7l1 13h6l1-13M10 11v5M14 11v5"/></svg>
+</button>
 <button id="textBtn" class="fab" title="Текст">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M5 4v3h5.5v12.5h3V7H19V4z"/></svg>
 </button>
@@ -298,6 +304,87 @@
             map.update({ location: { center: [pos[0], pos[1]], duration: 600 } });
         }).catch(() => {});
 
+    // ---- Полигон: тап по карте, вершины, замыкание ----
+    const mapContainer = document.getElementById('map');
+    let polygonTapStart = null;
+    let polygonActivePointers = new Set();
+    let polygonMultiTouch = false;
+
+    function isMapSurfaceTarget(target) {
+        if (!target || !mapContainer || !mapContainer.contains(target)) return false;
+        if (target.closest && target.closest('.maplibregl-marker, .maplibregl-control-container, .maplibregl-popup')) return false;
+        return true;
+    }
+
+    function polygonTapBegin(event) {
+        if (!polygonMode || !event) return;
+        if (!isMapSurfaceTarget(event.originalEvent && event.originalEvent.target)) return;
+        polygonActivePointers.add(event.pointerId);
+        if (polygonActivePointers.size > 1) polygonMultiTouch = true;
+        if (polygonActivePointers.size === 1 && event.screenCoordinates) {
+            polygonTapStart = {
+                pointerId: event.pointerId,
+                x: event.screenCoordinates[0],
+                y: event.screenCoordinates[1],
+                t: Date.now(),
+                moved: false
+            };
+        }
+    }
+
+    function polygonTapMove(event) {
+        if (!polygonTapStart || !event || event.pointerId !== polygonTapStart.pointerId || !event.screenCoordinates) return;
+        const dx = event.screenCoordinates[0] - polygonTapStart.x;
+        const dy = event.screenCoordinates[1] - polygonTapStart.y;
+        if (dx * dx + dy * dy > 64) polygonTapStart.moved = true;
+    }
+
+    function polygonTapEnd(event) {
+        if (!polygonMode) return;
+        if (event) polygonActivePointers.delete(event.pointerId);
+        if (polygonActivePointers.size > 0) return;
+        const start = polygonTapStart;
+        const multi = polygonMultiTouch;
+        polygonTapStart = null;
+        polygonMultiTouch = false;
+        if (!start || multi || !event || event.pointerId !== start.pointerId) return;
+        if (start.moved || Date.now() - start.t > 700) return;
+        if (!isMapSurfaceTarget(event.originalEvent && event.originalEvent.target)) return;
+        if (anyPanelOpen() || !event.coordinates) return;
+        const coord = event.coordinates;
+        if (polygonDrawing) {
+            addPolygonVertex(coord);
+            return;
+        }
+        const hit = polygonAtPoint(coord);
+        if (!hit) {
+            startNewPolygonAt(coord);
+            return;
+        }
+        if (hit !== selectedPolygon) {
+            selectPolygon(hit);
+            return;
+        }
+        const seg = nearestPolygonSegment(coord, hit.coords);
+        if (seg && seg.dist <= 14 * metersPerPixel(coord[1])) {
+            insertPolygonVertex(hit, seg.index, seg.point);
+        }
+    }
+
+    function polygonTapCancel(event) {
+        if (event) polygonActivePointers.delete(event.pointerId);
+        if (polygonActivePointers.size === 0) {
+            polygonTapStart = null;
+            polygonMultiTouch = false;
+        }
+    }
+    mapContainer.addEventListener('pointerleave', () => {
+        if (!polygonMode) return;
+        polygonActivePointers.clear();
+        polygonTapStart = null;
+        polygonMultiTouch = false;
+    });
+
     map.addChild(new YMapListener({
         onPointerDown: (_, event) => {
             if (window.closeTextPanel && !window._textTapPointer) {
@@ -309,6 +396,10 @@
             }
             if (anyPanelOpen()) {
                 placedMarkers.forEach(m => { if (m._panelOpen) setPanel(m, false); });
+                return;
+            }
+            if (polygonMode) {
+                polygonTapBegin(event);
                 return;
             }
             if (eraserMode) {
@@ -333,6 +424,10 @@
             addDrawPoint(event.coordinates, event.screenCoordinates);
         },
         onPointerMove: (_, event) => {
+            if (polygonMode) {
+                polygonTapMove(event);
+                return;
+            }
             if (eraserMode) {
                 if (eraserDrag && event?.coordinates && event.pointerId === eraserPointerId) {
                     eraseAt(event.coordinates);
@@ -343,7 +438,8 @@
             if (!drawMode || !drawing || !event?.coordinates || event.pointerId !== drawPointerId) return;
             addDrawPoint(event.coordinates, event.screenCoordinates);
         },
-        onPointerUp: () => {
+        onPointerUp: (_, event) => {
+            if (polygonMode) polygonTapEnd(event);
             if (drawing && drawFeature) {
                 const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
                 drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: drawWidth, widthM: drawWidth * metersPerPixel(wLat) });
@@ -357,7 +453,8 @@
             drawPointerId = null;
             eraserPointerId = null;
         },
-        onPointerCancel: () => {
+        onPointerCancel: (_, event) => {
+            if (polygonMode) polygonTapCancel(event);
             if (drawing && drawFeature) {
                 const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
                 drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: drawWidth, widthM: drawWidth * metersPerPixel(wLat) });
@@ -391,6 +488,28 @@
         }
     });
 
+    document.getElementById('polygonBtn').addEventListener('click', () => {
+        if (polygonMode) {
+            stopPolygon();
+            return;
+        }
+        if (drawMode) stopDraw();
+        if (eraserMode) stopEraser();
+        if (textMode) stopTextMode();
+        document.getElementById('picPanel').classList.remove('visible');
+        document.getElementById('addPicBtn').classList.remove('open');
+        document.getElementById('znakModal').classList.remove('visible');
+        document.getElementById('addZnakBtn').classList.remove('open');
+        const pgTlP = document.getElementById('tlPanel');
+        const pgTlB = document.getElementById('addTlBtn');
+        if (pgTlP) pgTlP.classList.remove('visible');
+        if (pgTlB) pgTlB.classList.remove('open');
+        startPolygon();
+    });
+    document.getElementById('polygonDeleteBtn').addEventListener('click', () => {
+        deleteSelectedPolygon();
+    });
+
     document.getElementById('eraserBtn').addEventListener('pointerdown', () => {
         eraserLongPressFired = false;
         eraserLongPress = setTimeout(() => {
@@ -411,6 +530,7 @@
         if (eraserMode) {
             stopEraser();
         } else {
+            if (polygonMode) stopPolygon();
             if (drawMode) stopDraw();
             document.getElementById('picPanel').classList.remove('visible');
             document.getElementById('addPicBtn').classList.remove('open');
@@ -432,6 +552,7 @@
             // Повторное нажатие завершает текущую надпись, не создавая новую.
             commitTextEditing();
         } else {
+            if (polygonMode) stopPolygon();
             if (drawMode) stopDraw();
             if (eraserMode) stopEraser();
             document.getElementById('picPanel').classList.remove('visible');
@@ -456,11 +577,16 @@
         btn.addEventListener('click', () => {
             drawColor = btn.dataset.color;
             document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b === btn));
+            if (typeof applyPolygonStyle === 'function') applyPolygonStyle(true);
         });
     });
 
     document.getElementById('widthSlider').addEventListener('input', e => {
         drawWidth = parseInt(e.target.value, 10);
+        if (typeof applyPolygonStyle === 'function') applyPolygonStyle(false);
+    });
+    document.getElementById('widthSlider').addEventListener('change', () => {
+        if (typeof applyPolygonStyle === 'function') applyPolygonStyle(true);
     });
 
     // Регулярное онлайн-обновление синего маркера (без перемещения камеры).
@@ -868,6 +994,7 @@
     // кнопки #hideUiBtn и долгого нажатия на кнопку ПДД).
     const setControlsHidden = (hidden) => {
         document.body.classList.toggle('controls-hidden', hidden);
+        if (hidden && typeof polygonMode !== 'undefined' && polygonMode) stopPolygon();
         const hideUiBtn = document.getElementById('hideUiBtn');
         if (hideUiBtn) hideUiBtn.classList.toggle('active', hidden);
         // Блокировать перетаскивание в режиме скрытия не нужно: знаки, светофоры
@@ -965,11 +1092,12 @@
     const znakPanelEl = document.getElementById('znakPanel');
     function placeGalleryAbove() {
         // Кнопки нижнего ряда поднимаются вместе со шторкой ПДД, панели галерей — ещё выше (над кнопками)
-        const btns = ['addPicBtn', 'addZnakBtn', 'addTlBtn', 'textBtn', 'eraserBtn', 'drawBtn']
+        const btns = ['addPicBtn', 'addZnakBtn', 'addTlBtn', 'textBtn', 'eraserBtn', 'drawBtn', 'polygonBtn']
             .map(id => document.getElementById(id)).filter(Boolean);
         const panels = ['picPanel', 'tlPanel']
             .map(id => document.getElementById(id)).filter(Boolean);
         const signModal = document.getElementById('znakModal');
+        const polyDel = document.getElementById('polygonDeleteBtn');
         // У панели знаков положение задаёт не bottom самой панели, а отступ
         // оверлея-шторки — иначе отступ складывается и панель уезжает вверх.
         if (znakPanelEl) znakPanelEl.style.bottom = '';
@@ -982,6 +1110,7 @@
             const widthSlider = document.getElementById('widthSlider');
             if (colorPanel) colorPanel.style.bottom = (h + 64) + 'px';
             if (widthSlider) widthSlider.style.bottom = (h + 128) + 'px';
+            if (polyDel) polyDel.style.bottom = (h + 64) + 'px';
         } else {
             for (const el of btns) el.style.bottom = '';
             for (const el of panels) el.style.bottom = '';
@@ -990,6 +1119,7 @@
             const widthSlider = document.getElementById('widthSlider');
             if (colorPanel) colorPanel.style.bottom = '';
             if (widthSlider) widthSlider.style.bottom = '';
+            if (polyDel) polyDel.style.bottom = '';
         }
     }
     pddHeader.addEventListener('pointermove', (e) => {
@@ -1004,6 +1134,7 @@
     pddHeader.addEventListener('pointercancel', endPddDrag);
 
     document.getElementById('addPicBtn').addEventListener('click', () => {
+        if (polygonMode) stopPolygon();
         if (drawMode) stopDraw();
         if (eraserMode) stopEraser();
         if (textMode) stopTextMode();
@@ -1023,6 +1154,7 @@
     });
 
     document.getElementById('addZnakBtn').addEventListener('click', async () => {
+        if (polygonMode) stopPolygon();
         if (drawMode) stopDraw();
         if (eraserMode) stopEraser();
         if (textMode) stopTextMode();
