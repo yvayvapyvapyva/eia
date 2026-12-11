@@ -70,7 +70,9 @@ async function launch(request, env, ctx, project) {
   const meta = body.meta && typeof body.meta === "object" ? normalizeMeta(body.meta) : null;
   if (meta) {
     const reportText = buildReportText(project, user, meta, request, access);
-    const p = sendReport(reportText, project, cfg, env)
+    // Для вьювера верхний тег отчёта — [VIEWER], а не [pad].
+    const reportTag = project === "pad" && meta.mode === "viewer" ? "VIEWER" : project;
+    const p = sendReport(reportText, project, cfg, env, reportTag)
       .catch((e) => console.warn("eia-api: report failed for " + project + ": " + e.message));
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
   }
@@ -253,7 +255,7 @@ function buildReportText(project, user, meta, request, access) {
   // Вьювер — отдельный сценарий, а не PAD с пометкой режима:
   // в отчёте он должен выглядеть как самостоятельный запуск.
   const isViewer = project === "pad" && meta.mode === "viewer";
-  if (isViewer) titles.pad = ["👁", "PAD VIEWER"];
+  if (isViewer) titles.pad = ["👁", "VIEWER"];
   const [icon, title] = titles[project] || ["📱", project.toUpperCase()];
   const lines = [icon + " " + title + ": " + userPart];
 
@@ -292,12 +294,12 @@ function buildReportText(project, user, meta, request, access) {
   return lines.join("\n");
 }
 
-async function sendReport(text, project, cfg, env) {
+async function sendReport(text, project, cfg, env, tag) {
   if (!cfg.reportToken || !cfg.reportChat) throw new Error("report_config");
 
   let clean = String(text).replace(/\u0000/g, "").trim();
   if (!clean) return;
-  clean = "[" + project + "]\n" + clean;
+  clean = "[" + (tag || project) + "]\n" + clean;
   const max = 4096;
   if (clean.length > max) clean = clean.slice(0, max - 1) + "…";
 

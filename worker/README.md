@@ -89,7 +89,8 @@ geo: RU · Москва · Europe/Moscow
 показывается отдельным приложением:
 
 ```text
-👁 PAD VIEWER: Иван, @ivan, ID 123 | Premium
+[VIEWER]
+👁 VIEWER: Иван, @ivan, ID 123 | Premium
 scene: Автозавод (abc) · menu
 доступ: подписан (member)
 ...
