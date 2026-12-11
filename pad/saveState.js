@@ -18,9 +18,9 @@
     const API_URL = 'https://functions.yandexcloud.net/d4esfoiand5dinv3mfth';
     const viewOnly = document.documentElement.classList.contains('scene-viewer');
     const ADMIN_PASSWORD_KEY = 'padSceneAdminPassword';
-    // Длительность анимации перелёта к камере сохранённой сцены.
-    // Мгновенный прыжок camera при холодном кеше спутниковых тайлов даёт
-    // рассинхрон растра и слоя элементов на iOS — перелёт это устраняет.
+    // Длительность анимации перелёта к камере сцены в редакторе.
+    // Во вьювере камера ставится мгновенно (см. applyScene), чтобы не
+    // запускать загрузку тайлов на промежуточных масштабах.
     const SCENE_FLY_MS = 500;
 
     // Имя активной (загруженной на карту) сцены. null — активной сцены нет.
@@ -302,6 +302,9 @@
     function applyScene(data, name) {
         const lines = Array.isArray(data.lines) ? data.lines : [];
         const markers = Array.isArray(data.markers) ? data.markers : [];
+        // В режиме просмотра камера перемещается мгновенно: без перелёта,
+        // чтобы не запускать лишнюю загрузку тайлов на промежуточных зумах.
+        const flyMs = viewOnly ? 0 : SCENE_FLY_MS;
 
         const snap = {
             lines: lines.map(l => ({
@@ -353,7 +356,7 @@
                             left: 24 + safe.left,
                             right: 24 + safe.right
                         },
-                        duration: SCENE_FLY_MS,
+                        duration: flyMs,
                         maxZoom: 20,
                         bearing: 0,
                         pitch: 0,
@@ -371,13 +374,15 @@
                 const hasAz = viewOnly ? true : data.camera.azimuth != null;
                 const az = viewOnly ? 0 : (hasAz ? data.camera.azimuth : 0);
                 if (hasCenter || hasAz) {
-                    // Перелёт к камере сцены. Центр, зум и азимут применяются одним
+                    // Перемещение к камере сцены. Центр, зум и азимут применяются одним
                     // движением: mapEngine объединяет location и camera в один easeTo.
-                    if (hasCenter) map.update({ location: { center: [data.camera.center[0], data.camera.center[1]], zoom: data.camera.zoom, duration: SCENE_FLY_MS } });
-                    if (hasAz) map.update({ camera: { azimuth: az, duration: SCENE_FLY_MS } });
+                    if (hasCenter) map.update({ location: { center: [data.camera.center[0], data.camera.center[1]], zoom: data.camera.zoom, duration: flyMs } });
+                    if (hasAz) map.update({ camera: { azimuth: az, duration: flyMs } });
                     clearTimeout(scenePokeTimer);
                     // Точная доводка камеры после анимации.
-                    scenePokeTimer = setTimeout(() => pokeCamera(hasAz ? az : null), SCENE_FLY_MS + 150);
+                    if (flyMs > 0) {
+                        scenePokeTimer = setTimeout(() => pokeCamera(hasAz ? az : null), flyMs + 150);
+                    }
                 }
             } catch (e) {}
         }
@@ -803,7 +808,7 @@
                     window.setTimeout(() => {
                         const playBtn = document.getElementById('playAllBtn');
                         if (playBtn) playBtn.click();
-                    }, SCENE_FLY_MS + 100);
+                    }, 100);
                 }
             } catch (e) {
                 sceneDataCache.delete(sceneCacheKey(scene));
@@ -848,7 +853,7 @@
                 window.setTimeout(() => {
                     const playBtn = document.getElementById('playAllBtn');
                     if (playBtn) playBtn.click();
-                }, SCENE_FLY_MS + 100);
+                }, 100);
             }
         } catch (e) {
             emitSceneState(activeSceneName ? 'loaded' : 'error', activeSceneName || scene.name);

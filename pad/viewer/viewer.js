@@ -68,7 +68,7 @@
                         left: 24 + safe.left,
                         right: 24 + safe.right
                     },
-                    duration: 600,
+                    duration: 0,
                     maxZoom: 16,
                     bearing: 0,
                     pitch: 0,
@@ -82,7 +82,7 @@
 
         function centerOnUser(pos) {
             if (!pos || mapMovedByUser || startupSignsCancelled || signsFitDone) return;
-            map.update({ location: { center: [pos[0], pos[1]], duration: 600 } });
+            map.update({ location: { center: [pos[0], pos[1]], duration: 0 } });
         }
 
         getPos().then(pos => {
