@@ -555,7 +555,7 @@
         btn.addEventListener('click', () => {
             drawColor = btn.dataset.color;
             document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b === btn));
-            if (typeof applyVertexStyle === 'function') applyVertexStyle(true);
+            if (typeof applyVertexStyle === 'function') applyVertexStyle(true, false);
         });
     });
 

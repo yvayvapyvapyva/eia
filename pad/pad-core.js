@@ -7,6 +7,9 @@ let signsLayerLoadPromise = null;
 let eraserMode = false, drawnLines = [], eraserDrag = false;
 let drawColor = '#000000';
 let drawWidth = 5;
+// Потолок видимой толщины линии: метры (widthM) сохраняются, но при
+// сильном приближении линия не растёт толще этого значения.
+const MAX_LINE_PX = 30;
 let vertexMode = false, vertexDrawing = false;
 let selectedLine = null, vertexHandles = [];
 let vertexHintShown = false, vertexCloseHintShown = false, vertexEditHintShown = false;
@@ -609,6 +612,8 @@ function lineAtPoint(p) {
 
 function updateLineFeature(line) {
     if (!line || !line.feature) return;
+    const lat = line.coords && line.coords[0] ? line.coords[0][1] : (map ? map.center[1] : 0);
+    line.width = lineWidthPx(line.widthM, lat, line.width || 5);
     line.feature.update({
         geometry: { type: 'LineString', coordinates: line.coords.map(c => [c[0], c[1]]) },
         style: { stroke: [{ width: line.width, color: hexToRgba(line.color || '#000000', 0.7) }] }
@@ -811,9 +816,7 @@ function selectLine(line) {
     if (!line || selectedLine === line) return;
     selectedLine = line;
     const lat = line.coords && line.coords[0] ? line.coords[0][1] : map.center[1];
-    const mpp = metersPerPixel(lat);
-    let width = line.width || 5;
-    if (line.widthM && mpp > 0) width = line.widthM / mpp;
+    const width = lineWidthPx(line.widthM, lat, line.width || 5);
     drawWidth = Math.max(1, Math.min(30, Math.round(width)));
     drawColor = line.color || '#000000';
     syncDrawStyleUI();
@@ -839,12 +842,14 @@ function insertLineVertex(line, segmentIndex, point) {
     commit();
 }
 
-function applyVertexStyle(commitAfter) {
+function applyVertexStyle(commitAfter, updateWidth) {
     if (!selectedLine) return;
     selectedLine.color = drawColor;
-    selectedLine.width = drawWidth;
-    const lat = selectedLine.coords && selectedLine.coords[0] ? selectedLine.coords[0][1] : map.center[1];
-    selectedLine.widthM = drawWidth * metersPerPixel(lat);
+    if (updateWidth !== false) {
+        selectedLine.width = drawWidth;
+        const lat = selectedLine.coords && selectedLine.coords[0] ? selectedLine.coords[0][1] : map.center[1];
+        selectedLine.widthM = drawWidth * metersPerPixel(lat);
+    }
     updateLineFeature(selectedLine);
     if (commitAfter) commit();
 }
@@ -1076,8 +1081,7 @@ function restoreScene(snap) {
         if (l.widthM) {
             widthM = l.widthM;
             const wLat = coords && coords[0] ? coords[0][1] : map.center[1];
-            const mpp = metersPerPixel(wLat);
-            if (mpp > 0) width = Math.max(1, widthM / mpp);
+            width = lineWidthPx(widthM, wLat, width);
         }
         const feature = new ymaps3.YMapFeature({
             geometry: { type: 'LineString', coordinates: coords },
@@ -1973,6 +1977,15 @@ function metersPerPixel(lat) {
     return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom + 1);
 }
 
+// Толщина линии в пикселях: метры (widthM) с потолком MAX_LINE_PX.
+// Линии без widthM остаются фиксированной пиксельной толщины.
+function lineWidthPx(widthM, lat, fallbackPx) {
+    if (!widthM) return fallbackPx;
+    const mpp = metersPerPixel(lat);
+    if (!(mpp > 0)) return fallbackPx;
+    return Math.min(MAX_LINE_PX, Math.max(1, widthM / mpp));
+}
+
 
 // Перемещение машинок касанием по телу убрано: перетаскивание теперь
 // начинается только с фиксации на границе изображения (см. setupTopDrag).
@@ -2104,13 +2117,11 @@ function updateAllPicMarkers(event) {
         // и толщину линий, нарисованных в «метровом» режиме (widthM).
         // Старые линии без widthM остаются фиксированной пиксельной толщины.
         if (drawnLines.some(l => l.widthM)) {
-            const mpp = metersPerPixel(cLat);
-            if (isFinite(mpp) && mpp > 0) {
-                drawnLines.forEach(l => {
-                    if (!l.widthM) return;
-                    l.feature.update({ style: { stroke: [{ width: Math.max(1, l.widthM / mpp), color: hexToRgba(l.color, 0.7) }] } });
-                });
-            }
+            drawnLines.forEach(l => {
+                if (!l.widthM) return;
+                l.width = lineWidthPx(l.widthM, cLat, l.width);
+                l.feature.update({ style: { stroke: [{ width: l.width, color: hexToRgba(l.color, 0.7) }] } });
+            });
         }
     } else {
         // zoom не менялся (перемещение/поворот) — только поворот, без пересчёта размера
