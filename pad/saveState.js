@@ -163,7 +163,7 @@
     let loadingScene = false;
 
     function closeManager() {
-        if (viewOnly) document.body.classList.remove('viewer-picker-open');
+        if (viewOnly) document.body.classList.remove('viewer-overlay-open');
         if (managerEl) {
             const el = managerEl;
             managerEl = null;
@@ -598,7 +598,7 @@
     function openManager() {
         if (managerEl) {
             managerEl.classList.add('visible');
-            if (viewOnly) document.body.classList.add('viewer-picker-open');
+            if (viewOnly) document.body.classList.add('viewer-overlay-open');
             return;
         }
 
@@ -651,7 +651,7 @@
         modal.addEventListener('click', e => { if (e.target === modal) closeManager(); });
         requestAnimationFrame(() => modal.classList.add('visible'));
         managerEl = modal;
-        if (viewOnly) document.body.classList.add('viewer-picker-open');
+        if (viewOnly) document.body.classList.add('viewer-overlay-open');
         if (!viewOnly) attachSheetDrag(modal);
         const btn = document.getElementById('saveBtn');
         if (btn) btn.classList.add('active');

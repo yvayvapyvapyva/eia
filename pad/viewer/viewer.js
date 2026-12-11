@@ -68,10 +68,21 @@
     const close = document.getElementById('viewerHelpClose');
     if (!btn || !modal) return;
     window.openViewerHelp = function () {
+        if (modal.classList.contains('visible')) {
+            window.closeViewerHelp();
+            return;
+        }
+        if (typeof window.padCloseBaseLayerPanel === 'function') window.padCloseBaseLayerPanel();
         if (typeof window.closeSceneManager === 'function') window.closeSceneManager();
         modal.classList.add('visible');
+        btn.classList.add('active');
+        document.body.classList.add('viewer-overlay-open');
     };
-    window.closeViewerHelp = function () { modal.classList.remove('visible'); };
+    window.closeViewerHelp = function () {
+        modal.classList.remove('visible');
+        btn.classList.remove('active');
+        document.body.classList.remove('viewer-overlay-open');
+    };
     btn.addEventListener('click', window.openViewerHelp);
     if (close) close.addEventListener('click', window.closeViewerHelp);
     document.addEventListener('keydown', e => {
@@ -117,11 +128,19 @@
         if (!padBasePanel || !padBaseBtn) return;
         padBasePanel.classList.toggle('visible', !!open);
         padBaseBtn.classList.toggle('open', !!open);
+        if (open) document.body.classList.add('viewer-overlay-open');
+        else document.body.classList.remove('viewer-overlay-open');
     }
+    window.padCloseBaseLayerPanel = function () { setPadBasePanel(false); };
     if (padBaseBtn && padBasePanel) {
         padBaseBtn.addEventListener('click', function (event) {
             event.stopPropagation();
-            setPadBasePanel(!padBasePanel.classList.contains('visible'));
+            const open = !padBasePanel.classList.contains('visible');
+            if (open) {
+                if (typeof window.closeViewerHelp === 'function') window.closeViewerHelp();
+                if (typeof window.closeSceneManager === 'function') window.closeSceneManager();
+            }
+            setPadBasePanel(open);
         });
         padBaseButtons.forEach(function (b) {
             b.addEventListener('click', function (event) {
@@ -144,6 +163,16 @@
         syncPadBaseButtons(typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat');
     }
 })();
+
+// При открытии списка районов закрываем справку и панель слоёв.
+document.addEventListener('click', function (event) {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest('#saveBtn')) {
+        if (typeof window.padCloseBaseLayerPanel === 'function') window.padCloseBaseLayerPanel();
+        if (typeof window.closeViewerHelp === 'function') window.closeViewerHelp();
+    }
+}, true);
 
 // Плашка активного района: загрузка, открытый район и быстрый переход к списку.
 (function () {
