@@ -96,6 +96,38 @@
     let scenesLoading = false;
     let scenesLoaded = false;
 
+    // Кэш данных районов на текущую сессию вьювера. Повторное открытие
+    // района не ходит в сеть; данные живут до перезагрузки страницы.
+    const SCENE_CACHE_LIMIT = 8;
+    const sceneDataCache = new Map();
+
+    function sceneCacheKey(scene) {
+        return String(scene && (scene.id || scene.name) || '');
+    }
+
+    function getCachedSceneData(scene) {
+        if (!viewOnly) return null;
+        const key = sceneCacheKey(scene);
+        if (!key || !sceneDataCache.has(key)) return null;
+        const data = sceneDataCache.get(key);
+        // Освежаем порядок LRU.
+        sceneDataCache.delete(key);
+        sceneDataCache.set(key, data);
+        return data;
+    }
+
+    function setCachedSceneData(scene, data) {
+        if (!viewOnly || !data) return;
+        const key = sceneCacheKey(scene);
+        if (!key) return;
+        sceneDataCache.delete(key);
+        sceneDataCache.set(key, data);
+        while (sceneDataCache.size > SCENE_CACHE_LIMIT) {
+            const oldest = sceneDataCache.keys().next().value;
+            sceneDataCache.delete(oldest);
+        }
+    }
+
     function getStoredAdminPassword() {
         try {
             return sessionStorage.getItem(ADMIN_PASSWORD_KEY) || '';
@@ -745,6 +777,46 @@
 
     async function loadScene(scene, statusEl) {
         if (loadingScene) return;
+
+        // Кэшированный район применяем сразу: без запроса, спиннера и
+        // задержки загрузки. Перелёт камеры остаётся для наглядности.
+        const cachedData = getCachedSceneData(scene);
+        if (cachedData) {
+            loadingScene = true;
+            const cachedRows = managerEl ? managerEl.querySelectorAll('.scene-io-item') : [];
+            try {
+                applyScene(cachedData, scene.name);
+                activeSceneName = scene.name;
+                emitSceneState('loaded', scene.name);
+                cachedRows.forEach(r => {
+                    const nm = r.querySelector('.scene-io-item-name').textContent;
+                    r.classList.toggle('active', nm === scene.name);
+                    r.classList.remove('loading');
+                });
+                statusEl.classList.remove('busy');
+                statusEl.textContent = 'Загружено: ' + scene.name;
+                if (typeof window.sendSceneReport === 'function') {
+                    window.sendSceneReport(scene.name, scene.id);
+                }
+                closeManager();
+                if (viewOnly) {
+                    window.setTimeout(() => {
+                        const playBtn = document.getElementById('playAllBtn');
+                        if (playBtn) playBtn.click();
+                    }, SCENE_FLY_MS + 100);
+                }
+            } catch (e) {
+                sceneDataCache.delete(sceneCacheKey(scene));
+                emitSceneState(activeSceneName ? 'loaded' : 'error', activeSceneName || scene.name);
+                statusEl.classList.remove('busy');
+                statusEl.textContent = 'Ошибка: ' + e.message;
+            } finally {
+                loadingScene = false;
+                cachedRows.forEach(r => r.classList.remove('disabled'));
+            }
+            return;
+        }
+
         loadingScene = true;
         const rows = managerEl ? managerEl.querySelectorAll('.scene-io-item') : [];
         rows.forEach(r => { r.classList.add('disabled'); if (r.querySelector('.scene-io-item-name').textContent === scene.name) r.classList.add('loading'); });
@@ -756,7 +828,9 @@
             const got = await api('GET', { query });
             let data = got.data;
             if (typeof data === 'string') data = JSON.parse(data);
-            applyScene(data || got, scene.name);
+            const sceneData = data || got;
+            applyScene(sceneData, scene.name);
+            setCachedSceneData(scene, sceneData);
             activeSceneName = scene.name;
             emitSceneState('loaded', scene.name);
             rows.forEach(r => {
