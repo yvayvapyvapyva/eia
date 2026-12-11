@@ -1,6 +1,8 @@
 * { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
         html, body { height:100%; width:100%; overflow:hidden; background:#000; }
-        html.scene-viewer body > :not(#map):not(#loading):not(#savePddGroup):not(#viewerHelpBtn):not(#viewerHelpModal):not(.scene-io-modal):not(script):not(style) { display:none !important; }
+        body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+        button, input, textarea, select { font:inherit; }
+        html.scene-viewer body > :not(#map):not(#loading):not(#savePddGroup):not(#viewerSceneChip):not(#viewerHelpBtn):not(#viewerHelpModal):not(.scene-io-modal):not(script):not(style) { display:none !important; }
         html.scene-viewer #savePddGroup #pddBtn { display:none !important; }
         /* Справка во вьювере: кнопка «?» справа сверху и окно с машинками. */
         #viewerHelpBtn {
@@ -14,6 +16,38 @@
         }
         #viewerHelpBtn:active { background:rgba(255,255,255,0.18); }
         html.scene-viewer #viewerHelpBtn { display:flex; }
+        #viewerSceneChip {
+            position:fixed;
+            top:calc(12px + env(safe-area-inset-top) + var(--tg-top, 0px) + 56px);
+            left:50%; transform:translateX(-50%);
+            z-index:9005; display:none; align-items:center; gap:8px;
+            max-width:calc(100vw - 32px); height:38px; padding:0 14px;
+            box-sizing:border-box; border-radius:19px;
+            border:0.5px solid rgba(255,255,255,0.14);
+            background:rgba(15,15,15,0.82); color:#fff;
+            font-size:13px; font-weight:600; letter-spacing:-0.1px;
+            box-shadow:0 8px 28px rgba(0,0,0,0.35);
+            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+            cursor:pointer; touch-action:manipulation;
+            user-select:none; -webkit-user-select:none; white-space:nowrap;
+        }
+        #viewerSceneChip.visible { display:flex; }
+        #viewerSceneChip:focus-visible { outline:2px solid #30D158; outline-offset:2px; }
+        #viewerSceneChipText { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+        #viewerSceneChipDot {
+            width:7px; height:7px; border-radius:50%; background:#30D158;
+            flex:0 0 auto; box-shadow:0 0 0 3px rgba(48,209,88,0.16);
+        }
+        #viewerSceneChipSpinner {
+            width:12px; height:12px; border-radius:50%;
+            border:2px solid rgba(255,255,255,0.2); border-top-color:#FFD60A;
+            flex:0 0 auto; animation:viewerSceneSpin .7s linear infinite;
+        }
+        #viewerSceneChipSpinner[hidden], #viewerSceneChipDot[hidden] { display:none; }
+        #viewerSceneChip .viewer-scene-chevron { opacity:0.55; font-size:16px; line-height:1; margin-left:1px; }
+        #viewerSceneChip.error { border-color:rgba(255,69,58,0.45); }
+        #viewerSceneChip.error #viewerSceneChipDot { background:#FF453A; box-shadow:0 0 0 3px rgba(255,69,58,0.16); }
+        @keyframes viewerSceneSpin { to { transform:rotate(360deg); } }
         #viewerHelpModal {
             position:fixed; inset:0; z-index:9500; display:none;
             align-items:center; justify-content:center; padding:20px;
@@ -710,4 +744,14 @@
     #colorRow { gap:6px; }
     .color-btn { width:30px; height:30px; }
     #vertexModeToggle { height:30px; padding:0 9px; font-size:11px; gap:5px; }
+}
+
+@media (max-width: 420px) {
+    html.scene-viewer #savePddGroup #baseLayerBtn { width:44px; height:44px; }
+}
+@media (max-width: 340px) {
+    html.scene-viewer #savePddGroup #baseLayerBtn { width:40px; height:40px; }
+}
+@media (max-width: 320px) {
+    html.scene-viewer #savePddGroup #baseLayerBtn { width:38px; height:38px; }
 }

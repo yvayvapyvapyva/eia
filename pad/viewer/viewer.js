@@ -142,6 +142,60 @@
     }
 })();
 
+// Плашка активного района: загрузка, открытый район и быстрый переход к списку.
+(function () {
+    const chip = document.getElementById('viewerSceneChip');
+    if (!chip) return;
+    const text = document.getElementById('viewerSceneChipText');
+    const spinner = document.getElementById('viewerSceneChipSpinner');
+    const dot = document.getElementById('viewerSceneChipDot');
+    let hideTimer = null;
+
+    function showChip(state, name) {
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        if (state === 'none' || (!name && state !== 'loading')) {
+            chip.classList.remove('visible', 'error');
+            return;
+        }
+        const loading = state === 'loading';
+        const error = state === 'error';
+        chip.classList.add('visible');
+        chip.classList.toggle('error', error);
+        if (spinner) spinner.hidden = !loading;
+        if (dot) dot.hidden = loading || error;
+        if (text) {
+            text.textContent = loading
+                ? (name ? 'Загрузка: ' + name : 'Загрузка района…')
+                : (error ? 'Не удалось загрузить' : name);
+        }
+        chip.setAttribute('aria-label', state === 'loaded'
+            ? 'Открыть список районов. Открыт: ' + name
+            : 'Открыть список районов');
+        if (error) {
+            hideTimer = setTimeout(function () {
+                chip.classList.remove('visible', 'error');
+                hideTimer = null;
+            }, 4000);
+        }
+    }
+
+    window.addEventListener('padscenestate', function (event) {
+        const detail = event.detail || {};
+        showChip(detail.state, detail.name);
+    });
+
+    chip.addEventListener('click', function () {
+        const btn = document.getElementById('saveBtn');
+        if (btn) btn.click();
+    });
+    chip.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+            event.preventDefault();
+            chip.click();
+        }
+    });
+})();
+
 // Нажатие любой кнопки интерфейса закрывает открытую шторку менеджера сцен.
 document.addEventListener('pointerdown', (e) => {
     if (typeof window.closeSceneManager !== 'function') return;

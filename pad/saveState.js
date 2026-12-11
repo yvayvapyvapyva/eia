@@ -26,6 +26,16 @@
     // Имя активной (загруженной на карту) сцены. null — активной сцены нет.
     let activeSceneName = null;
 
+    // Сообщает viewer-плашке о состоянии загрузки района.
+    function emitSceneState(state, name) {
+        if (!viewOnly) return;
+        try {
+            window.dispatchEvent(new CustomEvent('padscenestate', {
+                detail: { state: state, name: name || '' }
+            }));
+        } catch (e) {}
+    }
+
     // Таймер защитного «poke» камеры после перелёта к камере сцены
     // (см. pokeCamera ниже). Сбрасывается при повторных загрузках.
     let scenePokeTimer = null;
@@ -643,12 +653,15 @@
         rows.forEach(r => { r.classList.add('disabled'); if (r.querySelector('.scene-io-item-name').textContent === scene.name) r.classList.add('loading'); });
         statusEl.classList.add('busy');
         statusEl.textContent = 'Загрузка: ' + scene.name + '…';
+        emitSceneState('loading', scene.name);
         try {
             const query = scene.id ? { id: scene.id } : { name: scene.name };
             const got = await api('GET', { query });
             let data = got.data;
             if (typeof data === 'string') data = JSON.parse(data);
             applyScene(data || got, scene.name);
+            activeSceneName = scene.name;
+            emitSceneState('loaded', scene.name);
             rows.forEach(r => {
                 const nm = r.querySelector('.scene-io-item-name').textContent;
                 r.classList.toggle('active', nm === scene.name);
@@ -667,6 +680,7 @@
                 }, SCENE_FLY_MS + 100);
             }
         } catch (e) {
+            emitSceneState(activeSceneName ? 'loaded' : 'error', activeSceneName || scene.name);
             rows.forEach(r => r.classList.remove('loading'));
             statusEl.classList.remove('busy');
             statusEl.textContent = 'Ошибка: ' + e.message;
@@ -828,7 +842,7 @@
         }
 
         const css = document.createElement('style');
-        css.textContent = '#savePddGroup{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:9006;pointer-events:none;touch-action:manipulation;}'
+        css.textContent = '#savePddGroup{position:fixed;top:calc(12px + env(safe-area-inset-top) + var(--tg-top, 0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:9006;pointer-events:none;touch-action:manipulation;}'
             + '#savePddGroup > *{pointer-events:auto;}'
             + '#savePddGroup #pddBtn{position:static;left:auto;transform:none;height:52px;}'
             + '#savePddGroup #pddBtn:active{transform:scale(0.92);}'
