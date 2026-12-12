@@ -77,12 +77,17 @@ const userLocSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="4
 // повторно, а только использовать уже выданный доступ.
 const PAD_GEO_ALLOWED_KEY = 'pad_geo_allowed_v1';
 
-// Разовое получение текущего местоположения.
+// Разовое получение текущего местоположения. После него включаем
+// постоянное отслеживание, чтобы метка двигалась в реальном времени.
 function getPos() {
     return new Promise(resolve => navigator.geolocation.getCurrentPosition(p => {
         try { localStorage.setItem(PAD_GEO_ALLOWED_KEY, '1'); } catch (e) {}
         resolve([p.coords.longitude, p.coords.latitude]);
-    }, () => resolve(null), { enableHighAccuracy: true, timeout: 15000 }));
+        setTimeout(startUserTracking, 0);
+    }, () => {
+        resolve(null);
+        setTimeout(startUserTracking, 0);
+    }, { enableHighAccuracy: true, timeout: 15000 }));
 }
 
 /* Последняя известная позиция для быстрого старта карты. Храним [lon, lat]:
@@ -110,6 +115,83 @@ function updateMarker() {
         if (userMarker._el) userMarker._el.style.display = '';
     }
 }
+
+// ---- Постоянное отслеживание геопозиции (PAD и вьювер) ----
+let userWatchId = null;
+let userTrackingWanted = false;
+let userWatchRetryTimer = null;
+let userLastPosSavedAt = 0;
+
+function applyUserPosition(lat, lon) {
+    lastPos = [lat, lon];
+    updateMarker();
+    try { localStorage.setItem(PAD_GEO_ALLOWED_KEY, '1'); } catch (e) {}
+    const now = Date.now();
+    if (now - userLastPosSavedAt > 5000) {
+        userLastPosSavedAt = now;
+        savePadLastPos([lon, lat]);
+    }
+    if (typeof window.padOnUserMove === 'function') {
+        try { window.padOnUserMove(lat, lon); } catch (e) {}
+    }
+}
+
+function startUserTracking() {
+    userTrackingWanted = true;
+    if (userWatchRetryTimer) {
+        clearTimeout(userWatchRetryTimer);
+        userWatchRetryTimer = null;
+    }
+    if (userWatchId != null || !navigator.geolocation) return;
+    try {
+        userWatchId = navigator.geolocation.watchPosition(p => {
+            if (!p || !p.coords) return;
+            applyUserPosition(p.coords.latitude, p.coords.longitude);
+        }, err => {
+            userWatchId = null;
+            // Пользователь запретил гео — не пытаемся повторно.
+            if (err && err.code === 1) {
+                userTrackingWanted = false;
+                return;
+            }
+            // Временная ошибка: повторим, если страница видима.
+            if (userTrackingWanted && !document.hidden) {
+                userWatchRetryTimer = setTimeout(() => {
+                    userWatchRetryTimer = null;
+                    startUserTracking();
+                }, 5000);
+            }
+        }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
+    } catch (e) {
+        userWatchId = null;
+    }
+}
+
+function stopUserTracking() {
+    if (userWatchId != null) {
+        try { navigator.geolocation.clearWatch(userWatchId); } catch (e) {}
+        userWatchId = null;
+    }
+    if (userWatchRetryTimer) {
+        clearTimeout(userWatchRetryTimer);
+        userWatchRetryTimer = null;
+    }
+}
+
+function ensureUserLocation() {
+    if (!navigator.geolocation) return;
+    startUserTracking();
+    if (lastPos) updateMarker();
+}
+
+window.startUserTracking = startUserTracking;
+window.stopUserTracking = stopUserTracking;
+window.ensureUserLocation = ensureUserLocation;
+
+document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopUserTracking();
+    else if (userTrackingWanted) startUserTracking();
+});
 
 function buildPicGrid() {
     const grid = document.getElementById('picGrid');

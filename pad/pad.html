@@ -567,39 +567,16 @@
         if (typeof applyVertexStyle === 'function') applyVertexStyle(true);
     });
 
-    // Регулярное онлайн-обновление синего маркера (без перемещения камеры).
-    let userWatchId = null;
+    // Обновление синего маркера теперь общее (pad-core). Здесь — только
+    // реакция на отложенное центрирование после нажатия кнопки гео.
     let flyPending = false;
     function flyToUser() {
         if (!lastPos) return;
         flyPending = false;
         map.update({ location: { center: [lastPos[1], lastPos[0]], duration: 400 } });
     }
-    function startUserTracking() {
-        if (userWatchId != null) return;
-        userWatchId = navigator.geolocation.watchPosition(p => {
-            lastPos = [p.coords.latitude, p.coords.longitude];
-            updateMarker();
-            if (flyPending) flyToUser();
-        }, () => { userWatchId = null; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
-    }
-
-    // Геопозиция для режима знаков: показываем точку, даже если PAD открыт
-    // по ссылке на сцену и стартовое автоцентрирование было пропущено.
-    window.ensureUserLocation = function () {
-        if (!navigator.geolocation) return;
-        try { startUserTracking(); } catch (e) {}
-        if (lastPos) {
-            updateMarker();
-            return;
-        }
-        try {
-            getPos().then(pos => {
-                if (!pos) return;
-                lastPos = [pos[1], pos[0]];
-                updateMarker();
-            }).catch(() => {});
-        } catch (e) {}
+    window.padOnUserMove = function () {
+        if (flyPending) flyToUser();
     };
 
     document.getElementById('locateBtn').addEventListener('click', () => {
