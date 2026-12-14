@@ -57,10 +57,9 @@
         .scrub-row .scrub-timewrap { flex:0 0 100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0 6px; }
         .scrub-loop { display:flex; align-items:center; gap:4px; font-size:12px; color:rgba(255,255,255,0.7); flex-shrink:0; }
         .scrub-loop input {
-            width:66px; height:30px; padding:0 6px; border-radius:8px; border:0.5px solid rgba(255,255,255,0.18);
-            background:rgba(255,255,255,0.08); color:#fff; font-size:16px; text-align:center;
+            width:64px; height:27px; padding:0 6px; border-radius:8px; border:0.5px solid rgba(255,255,255,0.18);
+            background:rgba(255,255,255,0.08); color:#fff; font-size:14px; text-align:center;
             font-variant-numeric:tabular-nums; outline:none; touch-action:manipulation;
-            -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
             -webkit-appearance:none; appearance:none; -moz-appearance:textfield;
         }
         .scrub-loop input::-webkit-inner-spin-button,
@@ -1251,8 +1250,6 @@
             loopLabel.textContent = 'Цикл';
             const loopInput = document.createElement('input');
             loopInput.type = 'number';
-            loopInput.inputMode = 'decimal';
-            loopInput.autocomplete = 'off';
             loopInput.min = '0.1';
             loopInput.step = '0.1';
             loopInput.value = (((marker._loopMs != null && marker._loopMs > 0) ? marker._loopMs : loopDefaultMs()) / 1000).toFixed(1);
@@ -1272,24 +1269,6 @@
             loopInput.addEventListener('change', () => {
                 const v = parseFloat(loopInput.value);
                 loopInput.value = (isFinite(v) && v > 0 ? v : loopMsOf(marker) / 1000).toFixed(1);
-            });
-            // iOS иногда не открывает клавиатуру при первом тапе по полю
-            // внутри шторки. Мягко фокусируем поле по тапу, не мешая скроллу.
-            let loopTapStart = null;
-            loopInput.addEventListener('pointerdown', e => {
-                loopTapStart = { x: e.clientX, y: e.clientY };
-            });
-            loopInput.addEventListener('pointerup', e => {
-                const start = loopTapStart;
-                loopTapStart = null;
-                if (!start || Math.abs(e.clientX - start.x) > 8 || Math.abs(e.clientY - start.y) > 8) return;
-                if (document.activeElement === loopInput) return;
-                try { loopInput.focus({ preventScroll: true }); } catch (err) { loopInput.focus(); }
-            });
-            loopInput.addEventListener('click', () => {
-                if (document.activeElement !== loopInput) {
-                    try { loopInput.focus({ preventScroll: true }); } catch (err) { loopInput.focus(); }
-                }
             });
             // Полоса времени в стиле полос поворотников: часовая песочница + трек
             const timeLine = document.createElement('div');
