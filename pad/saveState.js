@@ -18,10 +18,6 @@
     const API_URL = 'https://functions.yandexcloud.net/d4esfoiand5dinv3mfth';
     const viewOnly = document.documentElement.classList.contains('scene-viewer');
     const ADMIN_PASSWORD_KEY = 'padSceneAdminPassword';
-    // iOS 27: программный focus без пользовательского жеста оставляет поле
-    // сфокусированным, но без клавиатуры, и следующий тап её уже не поднимает.
-    const isIosTouch = /iPad|iPhone|iPod/.test(navigator.userAgent)
-        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     // Длительность анимации перелёта к камере сцены в редакторе.
     // Во вьювере камера ставится мгновенно (см. applyScene), чтобы не
     // запускать загрузку тайлов на промежуточных масштабах.
@@ -488,10 +484,8 @@
         document.body.appendChild(wrap);
         requestAnimationFrame(() => {
             wrap.classList.add('visible');
-            if (!isIosTouch) {
-                input.focus();
-                input.select();
-            }
+            input.focus();
+            input.select();
         });
 
         const submit = () => {
@@ -585,7 +579,7 @@
                     passwordInput.autocomplete = 'current-password';
                     passwordInput.setAttribute('aria-label', 'Пароль администратора');
                     box.insertBefore(passwordInput, ok);
-                    if (!isIosTouch) passwordInput.focus();
+                    passwordInput.focus();
                 }
             } finally {
                 if (passwordInput) passwordInput.value = '';
