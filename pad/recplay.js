@@ -256,15 +256,6 @@
     let _confirmMarker = null;
     let _scrubMarker = null; // машинка, для которой открыта панель записи
 
-    // iOS 27: после нативного фокуса клавиатура иногда не появляется.
-    // Повторный focus() внутри click возвращает её, не сбрасывая каретку.
-    function ios27RefocusField(el) {
-        if (!el) return;
-        try { el.focus({ preventScroll: true }); } catch (e) {
-            try { el.focus(); } catch (err) {}
-        }
-    }
-
     // ---- Временные текстовые надписи ----
     let _ttSeq = 1;                      // генератор id
     let _placeTextMode = false;          // идёт выбор места на карте
@@ -1279,8 +1270,6 @@
                 const v = parseFloat(loopInput.value);
                 loopInput.value = (isFinite(v) && v > 0 ? v : loopMsOf(marker) / 1000).toFixed(1);
             });
-            // iOS 27 иногда не показывает клавиатуру для уже сфокусированного поля.
-            loopInput.addEventListener('click', () => ios27RefocusField(loopInput));
             // Полоса времени в стиле полос поворотников: часовая песочница + трек
             const timeLine = document.createElement('div');
             timeLine.className = 'scrub-sigline scrub-timeline';
@@ -1525,7 +1514,6 @@
                     inp.style.height = inp.scrollHeight + 'px';
                 };
                 inp.addEventListener('input', autoGrow);
-                inp.addEventListener('click', () => ios27RefocusField(inp));
                 autoGrow();
                 const addBtn = document.createElement('button');
                 addBtn.className = 'scrub-tt-addbtn';

@@ -193,6 +193,23 @@ document.addEventListener('visibilitychange', function () {
     else if (userTrackingWanted) startUserTracking();
 });
 
+// iOS 27: после нативного фокуса клавиатура иногда не появляется.
+// Повторный focus() внутри click возвращает её, не сбрасывая каретку.
+// Это общий обход для всех текстовых полей, включая пароль администратора.
+document.addEventListener('click', function (event) {
+    const target = event && event.target;
+    if (!target || !target.closest) return;
+    const field = target.closest('input, textarea, [contenteditable="true"]');
+    if (!field || field.disabled || field.readOnly) return;
+    if (field.tagName === 'INPUT') {
+        const type = String(field.type || '').toLowerCase();
+        if (['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'file', 'color', 'hidden', 'image'].indexOf(type) !== -1) return;
+    }
+    try { field.focus({ preventScroll: true }); } catch (e) {
+        try { field.focus(); } catch (err) {}
+    }
+}, true);
+
 function buildPicGrid() {
     const grid = document.getElementById('picGrid');
     grid.innerHTML = '';
