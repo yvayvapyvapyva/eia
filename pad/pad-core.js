@@ -77,17 +77,30 @@ const userLocSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="4
 // повторно, а только использовать уже выданный доступ.
 const PAD_GEO_ALLOWED_KEY = 'pad_geo_allowed_v1';
 
-// Разовое получение текущего местоположения. После него включаем
-// постоянное отслеживание, чтобы метка двигалась в реальном времени.
+// Начальная позиция и постоянное отслеживание используют один watchPosition:
+// иначе браузер на iOS может показать два запроса разрешения подряд.
+let firstPosWaiters = [];
+let userHasFix = false;
+
+function settleFirstPos(pos) {
+    if (!firstPosWaiters.length) return;
+    const waiters = firstPosWaiters;
+    firstPosWaiters = [];
+    waiters.forEach(resolve => { try { resolve(pos); } catch (e) {} });
+}
+
 function getPos() {
-    return new Promise(resolve => navigator.geolocation.getCurrentPosition(p => {
-        try { localStorage.setItem(PAD_GEO_ALLOWED_KEY, '1'); } catch (e) {}
-        resolve([p.coords.longitude, p.coords.latitude]);
-        setTimeout(startUserTracking, 0);
-    }, () => {
-        resolve(null);
-        setTimeout(startUserTracking, 0);
-    }, { enableHighAccuracy: true, timeout: 15000 }));
+    if (userHasFix && lastPos) {
+        return Promise.resolve([lastPos[1], lastPos[0]]);
+    }
+    return new Promise(resolve => {
+        if (!navigator.geolocation) {
+            resolve(null);
+            return;
+        }
+        firstPosWaiters.push(resolve);
+        startUserTracking();
+    });
 }
 
 /* Последняя известная позиция для быстрого старта карты. Храним [lon, lat]:
@@ -123,6 +136,7 @@ let userWatchRetryTimer = null;
 let userLastPosSavedAt = 0;
 
 function applyUserPosition(lat, lon) {
+    userHasFix = true;
     lastPos = [lat, lon];
     updateMarker();
     try { localStorage.setItem(PAD_GEO_ALLOWED_KEY, '1'); } catch (e) {}
@@ -131,6 +145,7 @@ function applyUserPosition(lat, lon) {
         userLastPosSavedAt = now;
         savePadLastPos([lon, lat]);
     }
+    settleFirstPos([lon, lat]);
     if (typeof window.padOnUserMove === 'function') {
         try { window.padOnUserMove(lat, lon); } catch (e) {}
     }
@@ -152,9 +167,12 @@ function startUserTracking() {
             // Пользователь запретил гео — не пытаемся повторно.
             if (err && err.code === 1) {
                 userTrackingWanted = false;
+                settleFirstPos(null);
                 return;
             }
-            // Временная ошибка: повторим, если страница видима.
+            // Временная ошибка: начальный запрос завершаем без позиции,
+            // а отслеживание повторим, если страница видима.
+            settleFirstPos(null);
             if (userTrackingWanted && !document.hidden) {
                 userWatchRetryTimer = setTimeout(() => {
                     userWatchRetryTimer = null;
@@ -164,6 +182,7 @@ function startUserTracking() {
         }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
     } catch (e) {
         userWatchId = null;
+        settleFirstPos(null);
     }
 }
 
