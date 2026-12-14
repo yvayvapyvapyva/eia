@@ -208,7 +208,7 @@ document.addEventListener('click', function (event) {
     try { field.focus({ preventScroll: true }); } catch (e) {
         try { field.focus(); } catch (err) {}
     }
-}, true);
+});
 
 function buildPicGrid() {
     const grid = document.getElementById('picGrid');
