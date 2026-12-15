@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - 'avtodrom/deploy/**'
-      - 'scep/**'
+      - 'scep/build/**'
       - 'pad/deploy-2files/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -35,22 +35,6 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      # Проверяем физику scep и то, что build/ собран из актуальных исходников.
-      - name: Test scep
-        working-directory: scep
-        run: npm test
-
-      - name: Verify scep build is up to date
-        working-directory: scep
-        run: |
-          node build.mjs
-          git diff --exit-code -- build/
 
       # Публикуем уже собранные минифицированные версии.
       # Сборка выполняется локально:

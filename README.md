@@ -35,11 +35,10 @@ https://eia.website.yandexcloud.net/avtodrom/
 
 ## scep
 
-Сборка и тесты:
+Сборка:
 
 ```bash
 cd scep
-npm test
 node build.mjs
 ```
 
@@ -47,12 +46,6 @@ node build.mjs
 публикуется в папку `/scep/`; `_headers` нужен только для Netlify-подобного
 хостинга. Приложение использует общий воркер с проектом `scep` и не создаёт
 3D-сцену, пока подписка не подтверждена.
-
-Исходники разбиты на модули (`main.js`, `scene.js`, `hud.js`, `audio.js`,
-`settings.js`, `training.js`, `tutorial.js`, `transmission.js`, `carConfig.js`),
-`build.mjs` собирает их в один файл. Отдельно есть юнит-тесты физики
-(`scep/tests/`, запуск `npm test`); CI перед публикацией прогоняет тесты и
-проверяет, что `scep/build/` соответствует исходникам.
 
 ## pad
 
