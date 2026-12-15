@@ -139,8 +139,13 @@ SIGNS_OWNER_LOGIN=eliseev88888 ./pad/deploy.sh
 заливается вручную:
 
 ```bash
-yc storage s3 cp --recursive pad/deploy-2files/ s3://eia/pad/
+pad/deploy-static.sh                 # только index.html, pad.html, viewer.html, version.txt
+pad/deploy-static.sh --with-assets   # дополнительно pic/ и znaki/, если они менялись
 ```
+
+Не используйте `yc storage s3 cp --recursive pad/deploy-2files/ s3://eia/pad/`
+при каждом деплое: это перезаписывает все 452 файла бандла, включая 440
+картинок знаков, и создаёт лишние PUT-запросы.
 
 `version.txt` и встроенная проверка версии сбрасывают кэш Telegram WebView;
 при деплое меняйте `pad/version.txt`.

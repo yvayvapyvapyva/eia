@@ -101,7 +101,16 @@ https://yvayvapyvapyva.github.io/eia/pad/viewer.html  — viewer
 ```bash
 yc storage s3 cp --recursive avtodrom/deploy/   s3://eia/avtodrom/
 yc storage s3 cp --recursive scep/build/        s3://eia/scep/
-yc storage s3 cp --recursive pad/deploy-2files/ s3://eia/pad/
+```
+
+Для PAD не заливайте весь `pad/deploy-2files/` каждый раз: в нём 452 файла,
+из которых при обычном обновлении меняются только `index.html`, `pad.html`,
+`viewer.html` и `version.txt`. Используйте скрипт, который делает 4 PUT вместо
+452:
+
+```bash
+pad/deploy-static.sh                 # только 4 корневых файла
+pad/deploy-static.sh --with-assets   # плюс pic/ и znaki/, если они менялись
 ```
 
 URL проектов:
