@@ -3,13 +3,14 @@
    СБОРКА БИЛДА для хостинга (build/index.html + build/version.txt)
 
    Собирает исходники из корня репозитория в один минифицированный
-   файл, как описано в build/AGENTS.md:
-     carConfig.js + transmission.js + тело <script type="module">
-     из scep3d.html + report.js → один ES-модуль;
-   CSS и служебные скрипты минифицируются отдельно.
+   файл:
+     main.js (и его импорты: scene.js, hud.js, audio.js, settings.js,
+     tutorial.js, training.js, transmission.js, carConfig.js) → один ES-модуль;
+     CSS и служебные скрипты (версия, config, report, access-gate) минифицируются
+     отдельно, Telegram SDK и three.js вшиваются в билд.
 
    Запуск:  node build.mjs
-   Требуется esbuild (берётся через npx, ставить в проект не нужно).
+   Требуется esbuild (берётся через npx, версия закреплена ниже).
 
    ВАЖНО: перед деплоем обновите version.txt в корне — скрипт
    скопирует его в build/version.txt. Без смены версии Telegram
@@ -23,8 +24,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(ROOT, 'build');
-const ENTRY = path.join(ROOT, '.build-entry.js');
+const ENTRY = path.join(ROOT, 'main.js');
 const TMP = path.join(ROOT, '.build-tmp');
+const ESBUILD_PKG = 'esbuild@0.28.2';
 
 function fail(msg) {
   console.error('\n✖ ' + msg + '\n');
@@ -34,12 +36,11 @@ function fail(msg) {
 
 function cleanup() {
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {}
-  try { fs.rmSync(ENTRY, { force: true }); } catch {}
 }
 
 /* запуск esbuild через npx */
 function esbuild(args, stdin) {
-  const r = spawnSync('npx', ['--yes', 'esbuild', ...args], {
+  const r = spawnSync('npx', ['--yes', ESBUILD_PKG, ...args], {
     cwd: ROOT,
     input: stdin,
     encoding: 'utf8',
@@ -70,9 +71,6 @@ const title = ((headSrc.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '3D с�
 const importmap = (src.match(/<script type="importmap">([\s\S]*?)<\/script>/) || [])[1];
 if (!importmap) fail('в scep3d.html не найден importmap');
 
-const moduleBody = (src.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1];
-if (!moduleBody) fail('в scep3d.html не найден <script type="module">');
-
 let bodyHtml = (src.match(/<body>([\s\S]*?)<script type="importmap">/) || [])[1];
 if (!bodyHtml) fail('не удалось извлечь разметку <body>');
 bodyHtml = bodyHtml
@@ -82,7 +80,6 @@ bodyHtml = bodyHtml
 
 /* ---------- 2. Сборка модуля приложения ---------- */
 fs.mkdirSync(TMP, { recursive: true });
-fs.writeFileSync(ENTRY, moduleBody, 'utf8');
 
 esbuild([
   ENTRY,

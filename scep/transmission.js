@@ -58,15 +58,19 @@ function snapGear(nx,ny){
 }
 
 function friction(pp){
-  if(pp<=0.4) return 1;
-  if(pp>=0.6) return 0;
-  const u=(0.6-pp)/0.2;
+  const lo=PHYS.CLUTCH_ZONE_LO, hi=PHYS.CLUTCH_ZONE_HI;
+  if(pp<=lo) return 1;
+  if(pp>=hi) return 0;
+  const u=(hi-pp)/(hi-lo);
   const t0=PHYS.CLUTCH_T0;
   if(u<t0) return PHYS.CLUTCH_E0*(u/t0);
   const e0=PHYS.CLUTCH_E0;
   return e0+(1-e0)*Math.pow((u-t0)/(1-t0),PHYS.CLUTCH_E);
 }
-function gapF(pp){ return Math.max(0,(pp-0.4)/0.6); }
+function gapF(pp){
+  const lo=PHYS.CLUTCH_ZONE_LO;
+  return Math.max(0,(pp-lo)/(1-lo));
+}
 
 /* Кривая момента задаётся в carConfig.js (TQ_CURVE) — это значения для
    базовой мощности PWR_REF_PS. Фактический момент масштабируется по текущей
@@ -83,7 +87,7 @@ function engineTorqueNm(rpm){
         break;
       }
     }
-    if(t===undefined){ const last=a[a.length-1]; t=Math.max(0,last[1]-(rpm-last[0])*0.08); }
+    if(t===undefined){ const last=a[a.length-1]; t=Math.max(0,last[1]-(rpm-last[0])*PHYS.TQ_FALL_SLOPE); }
   }
   return t*(PHYS.PWR_PS/PWR_REF_PS);
 }
@@ -296,12 +300,11 @@ export class Transmission{
     const e=friction(this.p);
     const gf=gapF(this.p);
 
-    /* внутренние «визуальные» скорости → реальные рад/с */
-    const k=PHYS.SLOW;
-    let we=this.engOmega/k;   // коленвал
-    let wd=this.dOmega/k;     // вход КПП (диск сцепления)
-    let wa=this.aOmega/k;     // сторона колёс
-    let wc=this.wc/k;         // скорость кузова (в об/с колёс): при пробуксовке расходится с wa
+    /* внутренние скорости хранятся в реальных рад/с */
+    let we=this.engOmega;   // коленвал
+    let wd=this.dOmega;     // вход КПП (диск сцепления)
+    let wa=this.aOmega;     // сторона колёс
+    let wc=this.wc;         // скорость кузова (в рад/с колёс): при пробуксовке расходится с wa
 
     const inGear=String(this.gearSel)!=='N';
     const ratio=inGear?GEAR_RATIO[this.gearSel]*PHYS.FINAL_DRIVE:0;
@@ -461,7 +464,7 @@ export class Transmission{
          (момент 0), и даже на полном газе коленвал не раскручивается выше.
          Гистерезис ~150 об/мин, чтобы не дрожать на границе. Жёсткий лимит
          (OVERREV_W, по нему строится тахометр) — отдельная страховка выше. */
-      const CUT_HYS_W=150*Math.PI/30;
+      const CUT_HYS_W=PHYS.CUT_HYS_RPM*Math.PI/30;
       if(this.cutOn){
         if(we<OVERREV_CUT-CUT_HYS_W) this.cutOn=false;
       } else {
@@ -535,8 +538,8 @@ export class Transmission{
          ~400 рад/с закрывается за 0.3 с ≫ кадр, весь кадр колёса получают
          capE×передачу, на 82 л.с. это ~3170 Н·м против предела шин ~2960 Н·м.
          Замок же как установившийся момент почти нулевой — оценивать по нему
-         нельзя, буксование бы пропало. SYNC_GAP не нужен: сходимость ловим
-         аналитически, как в солвере couple ниже. */
+         нельзя, буксование бы пропало. Порог синхронизации не нужен:
+         сходимость ловим аналитически, как в солвере couple ниже. */
       const aFit=(TeN-refS)/(PHYS.IE+I2full);
       const fitT=TeN-PHYS.IE*aFit;             // момент сцепления для жёсткого разгона с кузовом
       let sFit=we-wd;
@@ -555,14 +558,14 @@ export class Transmission{
         TcT=we>wd?capE:(we<wd?-capE:0);
         tracNeed=TcT*ratio;
       }
-      spin=ratio!==0 && Math.abs(tracNeed)>(TracL*(this.wheelSpin?0.96:1.05));
+      spin=ratio!==0 && Math.abs(tracNeed)>(TracL*(this.wheelSpin?PHYS.SPIN_GRIP_OFF:PHYS.SPIN_GRIP_ON));
       /* Пробуксовка живёт и дольше, пока колёса заметно обгоняют кузов: при
          затяжной буксе на лимитере жёсткая оценка по моменту почти нулевая
          (двигатель у лимитера уже не может разогнать колонну с кузовом), и
          по ней букса «закончилась» при wc≪wa — кузов дёргался бы до уровня
          wa рывком. Держим буксу, пока wc не приблизится к wa. */
       const overrun=Math.abs(wa-wc);
-      if(ratio && overrun>(this.wheelSpin?0.5:0.9)) spin=true;
+      if(ratio && overrun>(this.wheelSpin?PHYS.SPIN_OVERRUN_OFF:PHYS.SPIN_OVERRUN_ON)) spin=true;
       this.wheelSpin=spin;
 
       /* Событийное сцепление: коленвал (we, инерция IE, момент TeN) и колонна
@@ -663,14 +666,11 @@ export class Transmission{
     }
     we=Math.max(0,we);
     if(we>OVERREV_W) we=OVERREV_W;
-    if(we>OVERREV_CUT) we=OVERREV_CUT; /* отсечка — обороты не выше неё никогда */
-    /* отсечка должна резать ВЕСЬ жёсткий зацеп, а не только коленвал: если кадр
-       щёлкнул зацепом (locked) и пара превысила отсечку сразу после реза коленвала
-       то же самое прижимаем к диску — иначе диск остаётся чуть выше маховика,
-       следующий кадр зацеп «расходится» на микропроскальзывание и разница держится.
-       Свободный диск (сцепление выжато / скользит) не трогаем — он легально может
-       крутиться выше отсечки от колёс на включённой передаче. */
-    if(locked && wd>OVERREV_CUT) wd=OVERREV_CUT;
+    /* Отсечка (REV_CUT) — это ограничитель подачи топлива, а не жёсткий предел
+       оборотов: она уже режет момент Te (см. cutOn выше). Здесь остаётся только
+       страховочный жёсткий лимит REV_LIM. Поэтому при торможении двигателем,
+       дауншифте или запуске «с толкача» колёса могут раскрутить коленвал выше
+       отсечки, но не выше REV_LIM. */
     /* красная зона: пока сцепление введено (e>0), диск и колёса не могут
        крутиться быстрее лимита коленвала даже при пробуксовке. Без этого
        лимита диск «улетает» за коленвал при затяжной буксографии на газе
@@ -711,7 +711,7 @@ export class Transmission{
       this.msg={html:'✅ Двигатель завёлся с толкача<small>Колёса раскрутили его через сцепление</small>',cls:'info',kind:'bump'};
     }
 
-    this.engOmega=we*k; this.dOmega=wd*k; this.aOmega=wa*k; this.wc=wc*k;
+    this.engOmega=we; this.dOmega=wd; this.aOmega=wa; this.wc=wc;
 
     this.thE+=this.engOmega*dt;
     this.discAng+=this.dOmega*dt;
@@ -728,7 +728,7 @@ export class Transmission{
     }
 
     const absOmega=Math.abs(this.aOmega);
-    const speedN=Math.min(1,absOmega/6);
+    const speedN=Math.min(1,absOmega/PHYS.SPEED_NORM);
     const brakeLevel=this.brakeP*speedN;
     this.speedN=speedN;
     this.brakeLevel=brakeLevel;
@@ -736,7 +736,7 @@ export class Transmission{
     this.brakeHeat=Math.max(0,Math.min(1,this.brakeHeat));
 
     const slip=Math.abs(this.engOmega-this.dOmega);
-    const slipN=Math.min(1,slip/14);
+    const slipN=Math.min(1,slip/PHYS.SLIP_NORM);
     const gearEngaged=gE>0.5;
     const clutchSlipping=(e>0.02&&e<0.98)&&gearEngaged;
     const sparkLevel=clutchSlipping?Math.min(1,4*e*(1-e))*slipN:0;

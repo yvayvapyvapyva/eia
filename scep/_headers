@@ -1,4 +1,5 @@
 # Отключаем кэширование приложения, чтобы Telegram WebView (iOS/Android)
-# не показывал старую версию. Файлы с unpkg CDN кэширует сама CDN — их не трогаем.
+# не показывал старую версию. three.js и SDK Telegram лежат локально (vendor/)
+# и вшиваются в билд, внешних CDN-запросов у приложения нет.
 /*
   Cache-Control: no-cache, no-store, must-revalidate
