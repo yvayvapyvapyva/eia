@@ -523,27 +523,19 @@
         body.signs-layer-mode #textPanel,
         body.signs-layer-mode #colorPanel,
         body.signs-layer-mode #widthControl { display:none !important; }
-        body.signs-layer-mode #drawBtn,
-        body.signs-layer-mode #eraserBtn {
+        body.signs-layer-mode.signs-line-mode #eraserBtn {
             display:flex !important; z-index:9433;
             bottom:calc(80px + env(safe-area-inset-bottom));
+            right:12px; left:auto;
         }
-        body.signs-layer-mode #drawBtn { left:12px; }
-        body.signs-layer-mode #eraserBtn { left:76px; }
-        body.signs-layer-mode.signs-line-mode #signsGroupsBar { display:none; }
-        body.signs-layer-mode.signs-line-mode #drawBtn {
-            bottom:calc(12px + env(safe-area-inset-bottom)); left:140px;
-        }
-        body.signs-layer-mode.signs-line-mode #eraserBtn {
-            bottom:calc(12px + env(safe-area-inset-bottom)); left:204px;
-        }
-        body.signs-layer-mode.signs-line-mode #colorPanel {
+        body.signs-layer-mode.signs-line-mode #colorPanel.visible {
             display:flex !important; z-index:9440;
         }
-        body.signs-layer-mode.signs-line-mode #widthControl {
+        body.signs-layer-mode.signs-line-mode #widthControl.visible {
             display:flex !important; z-index:9440;
         }
         body.signs-line-mode #vertexModeToggle { display:none !important; }
+        .znak-tab-lines svg { flex-shrink:0; }
         #znakPanel {
             position:relative; width:min(760px, 100%); height:min(70vh, 620px);
             max-width:100%; box-sizing:border-box;

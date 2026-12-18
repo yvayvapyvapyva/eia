@@ -343,7 +343,11 @@ function syncZnakTabActive() {
     const tabs = document.getElementById('znakTabs');
     if (!tabs) return;
     tabs.querySelectorAll('.znak-tab').forEach(button => {
-        button.classList.toggle('active', button.dataset.group === znakGroup);
+        if (button.classList.contains('znak-tab-lines')) {
+            button.classList.toggle('active', !!(signsLayerMode && (drawMode || eraserMode)));
+        } else {
+            button.classList.toggle('active', button.dataset.group === znakGroup);
+        }
     });
 }
 
@@ -365,6 +369,8 @@ function buildZnakTabs() {
         label.textContent = group.short || group.title;
         button.append(thumb, label);
         button.addEventListener('click', () => {
+            if (signsLayerMode && drawMode) stopDraw();
+            if (signsLayerMode && eraserMode) stopEraser();
             // Повторное нажатие на активную вкладку показывает все знаки.
             znakGroup = znakGroup === group.id ? 'all' : group.id;
             if (znakSearchQuery) {
@@ -379,6 +385,26 @@ function buildZnakTabs() {
         });
         tabs.appendChild(button);
     });
+    const linesButton = document.createElement('button');
+    linesButton.type = 'button';
+    linesButton.className = 'znak-tab znak-tab-lines' + (signsLayerMode && (drawMode || eraserMode) ? ' active' : '');
+    linesButton.title = 'Рисовать линии';
+    linesButton.setAttribute('aria-label', 'Линии');
+    linesButton.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 8l10-3"/><circle cx="4" cy="19" r="1.8" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.8" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="1.8" fill="currentColor" stroke="none"/></svg>';
+    const linesLabel = document.createElement('span');
+    linesLabel.className = 'znak-tab-label';
+    linesLabel.textContent = 'Линии';
+    linesButton.appendChild(linesLabel);
+    linesButton.addEventListener('click', () => {
+        if (!signsLayerMode) return;
+        if (drawMode) {
+            stopDraw();
+            return;
+        }
+        if (eraserMode) stopEraser();
+        startDraw();
+    });
+    tabs.appendChild(linesButton);
 }
 
 function filteredZnakItems() {
@@ -1020,6 +1046,7 @@ function startDraw() {
     syncVertexToggleUI();
     map.update({ behaviors: vertexMode ? appBehaviors : [] });
     if (signsLayerMode) {
+        syncZnakTabActive();
         vertexToast('Тап — вершина. Замкнуть — тап по первой точке. Карта двигается протяжкой');
     } else if (vertexMode && !vertexHintShown) {
         vertexHintShown = true;
@@ -1036,6 +1063,7 @@ function stopDraw() {
         vertexMode = false;
         document.body.classList.remove('signs-line-mode');
         syncVertexToggleUI();
+        syncZnakTabActive();
     }
     setMarkersDraggable(true);
     setHandlesVisible(true);
@@ -1046,6 +1074,7 @@ function stopDraw() {
 }
 
 function startEraser() {
+    const keepSignsLineUi = signsLayerMode;
     if (drawMode) stopDraw();
     drawing = false;
     drawMode = false;
@@ -1060,6 +1089,10 @@ function startEraser() {
     selectedPic = null;
     document.getElementById('colorPanel').classList.remove('visible');
     setWidthControlVisible(false);
+    if (keepSignsLineUi) {
+        document.body.classList.add('signs-line-mode');
+        syncZnakTabActive();
+    }
     map.update({ behaviors: [] });
 }
 
@@ -1069,6 +1102,10 @@ function stopEraser() {
     setMarkersDraggable(true);
     setHandlesVisible(true);
     document.getElementById('eraserBtn').classList.remove('active');
+    if (signsLayerMode && document.body.classList.contains('signs-line-mode')) {
+        document.body.classList.remove('signs-line-mode');
+        syncZnakTabActive();
+    }
     map.update({ behaviors: appBehaviors });
 }
 
