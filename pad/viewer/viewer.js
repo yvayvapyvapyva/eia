@@ -55,6 +55,17 @@
                 if (lat < south) south = lat;
                 if (lat > north) north = lat;
             });
+            const lines = (typeof mapSignLines !== 'undefined' && Array.isArray(mapSignLines)) ? mapSignLines : [];
+            lines.forEach(line => {
+                (line.coords || []).forEach(c => {
+                    const lon = +c[0], lat = +c[1];
+                    if (!isFinite(lon) || !isFinite(lat)) return;
+                    if (lon < west) west = lon;
+                    if (lon > east) east = lon;
+                    if (lat < south) south = lat;
+                    if (lat > north) north = lat;
+                });
+            });
             if (!isFinite(west) || !isFinite(south) || !isFinite(east) || !isFinite(north)) return false;
             if (!map || typeof map.fitBounds !== 'function') return false;
             const safe = (typeof window.padViewerSafeInsets === 'function')

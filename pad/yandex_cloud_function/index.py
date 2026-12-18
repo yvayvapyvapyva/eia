@@ -35,6 +35,8 @@ SIGNS_OWNER_LOGIN = os.environ.get("SIGNS_OWNER_LOGIN", "").strip()
 SIGNS_OWNER_USER_ID = os.environ.get("SIGNS_OWNER_USER_ID", "").strip()
 MAX_SIGNS = 5000
 MAX_SIGNS_BYTES = 2_000_000
+MAX_SIGN_LINES = 2000
+MAX_SIGN_LINE_POINTS = 500
 
 
 def _scene_path() -> str:
@@ -157,6 +159,7 @@ def _owner_signs_doc(session: ydb.Session):
             data = {}
     data.setdefault("version", 1)
     data.setdefault("markers", [])
+    data.setdefault("lines", [])
     return user_id, login, data
 
 
@@ -232,12 +235,60 @@ def _normalize_sign(marker):
     return sign
 
 
-def _save_owner_signs(session: ydb.Session, markers) -> int:
+def _normalize_sign_line(line):
+    if not isinstance(line, dict):
+        return None
+    raw_coords = line.get("coords")
+    if not isinstance(raw_coords, list):
+        return None
+    coords = []
+    for point in raw_coords:
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            continue
+        try:
+            lon = float(point[0])
+            lat = float(point[1])
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(lon) and math.isfinite(lat)):
+            continue
+        if not (-180.0 <= lon <= 180.0 and -90.0 <= lat <= 90.0):
+            continue
+        coords.append([lon, lat])
+        if len(coords) >= MAX_SIGN_LINE_POINTS:
+            break
+    if len(coords) < 2:
+        return None
+    color = line.get("color")
+    color = color if isinstance(color, str) and _HEX_COLOR_RE.match(color) else "#000000"
+    try:
+        width_m = float(line.get("widthM", 1))
+    except (TypeError, ValueError):
+        width_m = 1.0
+    if not math.isfinite(width_m):
+        width_m = 1.0
+    width_m = max(0.25, min(5.0, width_m))
+    return {
+        "coords": coords,
+        "color": color,
+        "widthM": width_m,
+        "closed": bool(line.get("closed")),
+    }
+
+
+def _save_owner_signs(session: ydb.Session, markers, lines=None) -> int:
     if not isinstance(markers, list):
         raise ValueError("Поле 'markers' должно быть массивом")
     normalized = [sign for sign in (_normalize_sign(m) for m in markers) if sign]
     if len(normalized) > MAX_SIGNS:
         raise ValueError(f"Слишком много знаков: максимум {MAX_SIGNS}")
+    normalized_lines = None
+    if lines is not None:
+        if not isinstance(lines, list):
+            raise ValueError("Поле 'lines' должно быть массивом")
+        normalized_lines = [line for line in (_normalize_sign_line(l) for l in lines) if line]
+        if len(normalized_lines) > MAX_SIGN_LINES:
+            raise ValueError(f"Слишком много линий слоя: максимум {MAX_SIGN_LINES}")
     user_id, _login = _signs_owner(session)
     query = session.prepare(
         "DECLARE $owner_user_id AS Utf8; "
@@ -256,6 +307,10 @@ def _save_owner_signs(session: ydb.Session, markers) -> int:
             data = {}
     data.setdefault("version", 1)
     data["markers"] = normalized
+    if normalized_lines is not None:
+        data["lines"] = normalized_lines
+    else:
+        data.setdefault("lines", [])
     data["savedAt"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
     payload = json.dumps(data, ensure_ascii=False)
     if len(payload.encode("utf-8")) > MAX_SIGNS_BYTES:
@@ -488,7 +543,8 @@ def handler(event, context):
                         }
                     if method in ("POST", "PUT"):
                         markers = body.get("markers") if isinstance(body, dict) else None
-                        count = _save_owner_signs(session, markers)
+                        lines = body.get("lines") if isinstance(body, dict) and "lines" in body else None
+                        count = _save_owner_signs(session, markers, lines)
                         return {"ok": True, "saved": True, "count": count}
                     if method == "DELETE":
                         _delete_owner_signs(session)

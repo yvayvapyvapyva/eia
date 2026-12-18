@@ -111,6 +111,7 @@
         <div id="signsExitInfo">
             <div>Профиль: <b id="signsExitOwner">eliseev88888</b></div>
             <div>Знаков: <b id="signsExitBefore">0</b> → <b id="signsExitAfter">0</b></div>
+            <div>Линий: <b id="signsExitLinesBefore">0</b> → <b id="signsExitLinesAfter">0</b></div>
         </div>
         <div id="signsExitError" role="alert"></div>
         <div id="signsExitButtons">
@@ -195,7 +196,6 @@
     <div class="sig-fab" id="sigRightBtn"><svg viewBox="0 0 22 10" width="30" height="13.6" fill="currentColor"><rect x="3" y="2.5" width="8" height="5" rx="1.2"/><polygon points="11,0.5 19,5 11,9.5"/></svg></div>
     <div class="sig-fab" id="signLegBtn" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="9" y="2" width="6" height="20" rx="3" fill="#8E8E93" stroke="#fff" stroke-width="1"/></svg></div>
     <div class="sig-fab" id="signPlatesBtn" style="display:none" title="Знаки на столбе"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M19 15v6M16 18h6"/></svg></div>
-    <div class="sig-fab" id="signZoneBtn" style="display:none" title="Зона действия"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 10 8l10-3"/><circle cx="4" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="2" fill="currentColor" stroke="none"/></svg></div>
     <div class="sig-fab" id="signRotCCWBtn" style="display:none" title="Повернуть против часовой стрелки"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg></div>
     <div class="sig-fab" id="signRotCWBtn" style="display:none" title="Повернуть по часовой стрелке"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="transform:scaleX(-1)"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg></div>
     <div class="sig-fab" id="signDragBtn" style="display:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13 24C9.74 24 6.81 22 5.6 19L2.57 11.37C2.26 10.58 3 9.79 3.81 10.05L4.6 10.31C5.16 10.5 5.62 10.92 5.84 11.47L7.25 15H8V3.25C8 2.56 8.56 2 9.25 2S10.5 2.56 10.5 3.25V12H11.5V1.25C11.5 .56 12.06 0 12.75 0S14 .56 14 1.25V12H15V2.75C15 2.06 15.56 1.5 16.25 1.5C16.94 1.5 17.5 2.06 17.5 2.75V12H18.5V5.75C18.5 5.06 19.06 4.5 19.75 4.5S21 5.06 21 5.75V16C21 20.42 17.42 24 13 24Z"/></svg></div>
@@ -381,10 +381,6 @@
         }
     }
     mapContainer.addEventListener('pointerleave', () => {
-        if (typeof isZoneEditActive === 'function' && isZoneEditActive()) {
-            zoneTapReset();
-            return;
-        }
         if (!(drawMode && vertexMode)) return;
         vertexActivePointers.clear();
         vertexTapStart = null;
@@ -399,10 +395,6 @@
             if (window.onMapTap && typeof window.onMapTap === 'function') {
                 const handled = window.onMapTap(event);
                 if (handled) return;
-            }
-            if (typeof isZoneEditActive === 'function' && isZoneEditActive()) {
-                if (isMapSurfaceTarget(event.originalEvent && event.originalEvent.target)) zoneTapBegin(event);
-                return;
             }
             if (anyPanelOpen()) {
                 placedMarkers.forEach(m => { if (m._panelOpen) setPanel(m, false); });
@@ -434,10 +426,6 @@
             addDrawPoint(event.coordinates, event.screenCoordinates);
         },
         onPointerMove: (_, event) => {
-            if (typeof isZoneEditActive === 'function' && isZoneEditActive()) {
-                zoneTapMove(event);
-                return;
-            }
             if (drawMode && vertexMode) {
                 vertexTapMove(event);
                 return;
@@ -453,10 +441,6 @@
             addDrawPoint(event.coordinates, event.screenCoordinates);
         },
         onPointerUp: (_, event) => {
-            if (typeof isZoneEditActive === 'function' && isZoneEditActive()) {
-                zoneTapEnd(event);
-                return;
-            }
             if (drawMode && vertexMode) vertexTapEnd(event);
             if (drawing && drawFeature) {
                 const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
@@ -473,10 +457,6 @@
             eraserPointerId = null;
         },
         onPointerCancel: (_, event) => {
-            if (typeof isZoneEditActive === 'function' && isZoneEditActive()) {
-                zoneTapCancel(event);
-                return;
-            }
             if (drawMode && vertexMode) vertexTapCancel(event);
             if (drawing && drawFeature) {
                 const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
@@ -518,6 +498,7 @@
 
     document.getElementById('eraserBtn').addEventListener('pointerdown', () => {
         eraserLongPressFired = false;
+        if (signsLayerMode) return;
         eraserLongPress = setTimeout(() => {
             eraserLongPressFired = true;
             clearEverything();
@@ -582,7 +563,6 @@
             drawColor = btn.dataset.color;
             document.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b === btn));
             if (typeof applyVertexStyle === 'function') applyVertexStyle(true, false);
-            if (typeof setZoneEditColor === 'function') setZoneEditColor(drawColor);
         });
     });
 
@@ -727,7 +707,6 @@
         e.preventDefault();
         e.stopPropagation();
         if (activeCar && activeCar._isZnak) {
-            if (typeof isZoneEditActive === 'function' && isZoneEditActive()) stopZoneEdit();
             setMarkerDragEnabled(activeCar, !activeCar._dragEnabled);
             updateSignalBtns();
         }
@@ -736,11 +715,6 @@
         e.preventDefault();
         e.stopPropagation();
         if (activeCar && activeCar._isZnak) openZnakPanel('attach');
-    });
-    document.getElementById('signZoneBtn').addEventListener('click', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (activeCar && activeCar._isZnak) toggleSignZone(activeCar);
     });
     // Мини-светофор: нажатие лампочки/стрелки переключает сигнал активного светофора
     document.querySelectorAll('#tlMini .tlm-lamp, #tlMini .tlm-side').forEach(el => {
@@ -778,7 +752,6 @@
     // Нажатие по пустому месту карты сбрасывает активную машинку
     window.addEventListener('pointerdown', e => {
         if (!activeCar) return;
-        if (typeof isZoneEditActive === 'function' && isZoneEditActive()) return;
         const t = e.target;
         if (!t || !t.closest) return;
         if (!t.closest('#map')) return;

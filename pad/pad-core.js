@@ -1,8 +1,9 @@
 let map = null, userMarker = null, lastPos = null;
 let placedMarkers = [], selectedPic = null, drawMode = false, drawFeature = null, drawing = false;
-let mapSigns = [], signsLayerMode = false, signsLayerDirty = false, signsLayerBusy = false;
+let mapSigns = [], mapSignLines = [], signsLayerMode = false, signsLayerDirty = false, signsLayerBusy = false;
 let signsLayerOwnerLogin = 'eliseev88888';
 let signsLayerBaseCount = 0;
+let signsLayerBaseLineCount = 0;
 let signsLayerLoadPromise = null;
 let eraserMode = false, drawnLines = [], eraserDrag = false;
 let drawColor = '#000000';
@@ -12,12 +13,6 @@ const LINE_WIDTH_MAX_M = 5;
 const LINE_WIDTH_STEP_M = 0.25;
 const LINE_WIDTH_DEFAULT_M = 1;
 let drawWidthM = LINE_WIDTH_DEFAULT_M;
-const SIGN_ZONE_WIDTH_M = 1;
-let zoneEditMarker = null;
-let zoneHandles = [];
-let zoneTapStart = null;
-let zoneTapPointers = new Set();
-let zoneTapMultiTouch = false;
 let vertexMode = false, vertexDrawing = false;
 let selectedLine = null, vertexHandles = [];
 let vertexHintShown = false, vertexCloseHintShown = false, vertexEditHintShown = false;
@@ -705,11 +700,16 @@ function nearestLineSegment(p, coords) {
     return best;
 }
 
+function activeLineList() {
+    return signsLayerMode ? mapSignLines : drawnLines;
+}
+
 function lineAtPoint(p) {
     const th = 14 * metersPerPixel(p[1]);
+    const lines = activeLineList();
     let near = null, nearDist = Infinity;
-    for (let i = drawnLines.length - 1; i >= 0; i--) {
-        const line = drawnLines[i];
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
         if (!line.coords || line.coords.length < 2) continue;
         const d = distToLineMeters(p, line.coords);
         if (d <= th && d < nearDist) {
@@ -718,8 +718,8 @@ function lineAtPoint(p) {
         }
     }
     if (near) return near;
-    for (let i = drawnLines.length - 1; i >= 0; i--) {
-        const line = drawnLines[i];
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
         if (!lineIsClosed(line)) continue;
         if (pointInRing(p, lineUniqueCoords(line))) return line;
     }
@@ -753,296 +753,6 @@ function syncDrawStyleUI() {
     const slider = document.getElementById('widthSlider');
     if (slider) slider.value = String(normalizeLineWidthM(drawWidthM));
     syncWidthLabel();
-}
-
-function normalizeZoneColor(color) {
-    const value = String(color || '');
-    return /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000';
-}
-
-function normalizeSignZone(zone) {
-    if (!zone || typeof zone !== 'object') return null;
-    const raw = Array.isArray(zone.points) ? zone.points : [];
-    const points = [];
-    for (const p of raw) {
-        if (!Array.isArray(p) || p.length < 2) continue;
-        const lon = Number(p[0]);
-        const lat = Number(p[1]);
-        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-        points.push([lon, lat]);
-        if (points.length >= 500) break;
-    }
-    if (!points.length) return null;
-    return { points: points, color: normalizeZoneColor(zone.color) };
-}
-
-function signZoneCoords(marker) {
-    const zone = marker && marker._zone;
-    if (!zone || !Array.isArray(zone.points) || !zone.points.length) return [];
-    const coords = [[marker._lon, marker._lat]];
-    zone.points.forEach(p => coords.push([p[0], p[1]]));
-    return coords;
-}
-
-function updateSignZoneFeature(marker) {
-    if (!marker || !marker._isZnak) return;
-    const coords = signZoneCoords(marker);
-    if (coords.length < 2) {
-        if (marker._zoneFeature) {
-            try { map.removeChild(marker._zoneFeature); } catch (e) {}
-            marker._zoneFeature = null;
-        }
-        return;
-    }
-    const color = normalizeZoneColor(marker._zone && marker._zone.color);
-    const width = lineWidthPx(SIGN_ZONE_WIDTH_M, coords[0][1]);
-    const style = { stroke: [{ width: width, color: hexToRgba(color, 0.7) }] };
-    if (!marker._zoneFeature) {
-        marker._zoneFeature = new ymaps3.YMapFeature({
-            geometry: { type: 'LineString', coordinates: coords },
-            style: style
-        });
-        map.addChild(marker._zoneFeature);
-    } else {
-        marker._zoneFeature.update({
-            geometry: { type: 'LineString', coordinates: coords },
-            style: style
-        });
-    }
-}
-
-function markZoneDirty(marker) {
-    if (!signsLayerMode || !marker || mapSigns.indexOf(marker) === -1) return;
-    markSignsLayerDirty();
-}
-
-function removeZoneVertexHandles() {
-    zoneHandles.forEach(h => {
-        if (h.marker) {
-            try { map.removeChild(h.marker); } catch (e) {}
-        }
-    });
-    zoneHandles = [];
-}
-
-function deleteZoneVertex(marker, index) {
-    if (!marker || !marker._zone || !Array.isArray(marker._zone.points)) return;
-    if (marker._zone.points.length <= 1) {
-        vertexToast('Минимум 1 вершина');
-        return;
-    }
-    marker._zone.points.splice(index, 1);
-    updateSignZoneFeature(marker);
-    rebuildZoneVertexHandles();
-    markZoneDirty(marker);
-}
-
-function rebuildZoneVertexHandles() {
-    removeZoneVertexHandles();
-    const owner = zoneEditMarker;
-    const zone = owner && owner._zone;
-    if (!zone || !Array.isArray(zone.points) || !zone.points.length) return;
-    zone.points.forEach((coord, index) => {
-        const el = document.createElement('div');
-        el.className = 'line-vertex zone-vertex';
-        const dot = document.createElement('span');
-        dot.className = 'line-vertex-dot';
-        el.appendChild(dot);
-
-        let pressTimer = null;
-        let pressMoved = false;
-        let pressFired = false;
-        let startX = 0, startY = 0;
-        const cancelPress = () => {
-            if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-        };
-
-        el.addEventListener('pointerdown', e => {
-            pressMoved = false;
-            pressFired = false;
-            startX = e.clientX;
-            startY = e.clientY;
-            cancelPress();
-            pressTimer = setTimeout(() => {
-                pressTimer = null;
-                if (pressMoved) return;
-                deleteZoneVertex(owner, index);
-                pressFired = true;
-            }, 650);
-        });
-        el.addEventListener('pointermove', e => {
-            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
-                pressMoved = true;
-                cancelPress();
-            }
-        });
-        el.addEventListener('pointerup', () => {
-            cancelPress();
-            pressFired = false;
-        });
-        el.addEventListener('pointercancel', cancelPress);
-
-        const handle = new ymaps3.YMapMarker({
-            coordinates: coord,
-            draggable: true,
-            onDragStart: () => { pressMoved = true; cancelPress(); },
-            onDragMove: (ll) => {
-                if (!owner._zone || !owner._zone.points || !owner._zone.points[index]) return;
-                owner._zone.points[index] = [ll[0], ll[1]];
-                updateSignZoneFeature(owner);
-            },
-            onDragEnd: () => {
-                updateSignZoneFeature(owner);
-                markZoneDirty(owner);
-            }
-        }, el);
-        map.addChild(handle);
-        zoneHandles.push({ marker: handle, el, index });
-    });
-}
-
-function zoneCoordsForOwner(marker) {
-    return signZoneCoords(marker);
-}
-
-function removeSignZoneMarker(marker) {
-    if (zoneEditMarker === marker) stopZoneEdit();
-    if (marker && marker._zoneFeature) {
-        try { map.removeChild(marker._zoneFeature); } catch (e) {}
-        marker._zoneFeature = null;
-    }
-    if (marker) marker._zone = null;
-}
-
-function setZoneEditColor(color) {
-    if (!zoneEditMarker || !zoneEditMarker._zone) return;
-    zoneEditMarker._zone.color = normalizeZoneColor(color);
-    updateSignZoneFeature(zoneEditMarker);
-    if (zoneEditMarker._zone.points && zoneEditMarker._zone.points.length) {
-        markZoneDirty(zoneEditMarker);
-    }
-}
-
-function stopZoneEdit() {
-    const marker = zoneEditMarker;
-    removeZoneVertexHandles();
-    zoneEditMarker = null;
-    zoneTapReset();
-    document.body.classList.remove('zone-edit-mode');
-    const colorPanel = document.getElementById('colorPanel');
-    if (colorPanel) colorPanel.classList.remove('visible');
-    if (marker && marker._zone && (!marker._zone.points || !marker._zone.points.length)) {
-        marker._zone = null;
-        updateSignZoneFeature(marker);
-    }
-    updateSignalBtns();
-}
-
-function startZoneEdit(marker) {
-    if (!signsLayerMode || !marker || !marker._isZnak || mapSigns.indexOf(marker) === -1) return;
-    if (zoneEditMarker === marker) {
-        stopZoneEdit();
-        return;
-    }
-    if (zoneEditMarker) stopZoneEdit();
-    if (drawMode) stopDraw();
-    if (eraserMode) stopEraser();
-    if (typeof textMode !== 'undefined' && textMode) stopTextMode();
-    if (activeCar !== marker) setActiveCar(marker);
-    closeSignsLayerPanels();
-    if (!marker._zone) marker._zone = { points: [], color: drawColor || '#000000' };
-    if (!Array.isArray(marker._zone.points)) marker._zone.points = [];
-    marker._zone.color = normalizeZoneColor(marker._zone.color || drawColor);
-    drawColor = marker._zone.color;
-    zoneEditMarker = marker;
-    zoneTapReset();
-    if (marker._dragEnabled) setMarkerDragEnabled(marker, false);
-    setWidthControlVisible(false);
-    syncDrawStyleUI();
-    const colorPanel = document.getElementById('colorPanel');
-    if (colorPanel) colorPanel.classList.add('visible');
-    document.body.classList.add('zone-edit-mode');
-    rebuildZoneVertexHandles();
-    updateSignZoneFeature(marker);
-    updateSignalBtns();
-    vertexToast('Тап по карте — вершина зоны. Тяните вершины, удержание — удалить');
-}
-
-function toggleSignZone(marker) {
-    if (!marker || !marker._isZnak || mapSigns.indexOf(marker) === -1) return;
-    if (zoneEditMarker === marker) stopZoneEdit();
-    else startZoneEdit(marker);
-}
-
-function isZoneEditActive() {
-    return !!zoneEditMarker;
-}
-
-function zoneTapReset() {
-    zoneTapPointers.clear();
-    zoneTapStart = null;
-    zoneTapMultiTouch = false;
-}
-
-function zoneTapBegin(event) {
-    if (!zoneEditMarker || !event) return;
-    zoneTapPointers.add(event.pointerId);
-    if (zoneTapPointers.size > 1) zoneTapMultiTouch = true;
-    if (zoneTapPointers.size === 1 && event.screenCoordinates) {
-        zoneTapStart = {
-            pointerId: event.pointerId,
-            x: event.screenCoordinates[0],
-            y: event.screenCoordinates[1],
-            t: Date.now(),
-            moved: false
-        };
-    }
-}
-
-function zoneTapMove(event) {
-    if (!zoneTapStart || !event || event.pointerId !== zoneTapStart.pointerId || !event.screenCoordinates) return;
-    const dx = event.screenCoordinates[0] - zoneTapStart.x;
-    const dy = event.screenCoordinates[1] - zoneTapStart.y;
-    if (dx * dx + dy * dy > 64) zoneTapStart.moved = true;
-}
-
-function zoneTapCancel(event) {
-    if (event) zoneTapPointers.delete(event.pointerId);
-    if (zoneTapPointers.size === 0) {
-        zoneTapStart = null;
-        zoneTapMultiTouch = false;
-    }
-}
-
-function zoneTapEnd(event) {
-    if (!zoneEditMarker) return;
-    if (event) zoneTapPointers.delete(event.pointerId);
-    if (zoneTapPointers.size > 0) return;
-    const start = zoneTapStart;
-    const multi = zoneTapMultiTouch;
-    zoneTapStart = null;
-    zoneTapMultiTouch = false;
-    if (!start || multi || !event || event.pointerId !== start.pointerId) return;
-    if (start.moved || Date.now() - start.t > 700) return;
-    if (!event.coordinates) return;
-    const marker = zoneEditMarker;
-    if (!marker || !marker._zone) return;
-    const coord = [event.coordinates[0], event.coordinates[1]];
-    const points = marker._zone.points;
-    const fullCoords = zoneCoordsForOwner(marker);
-    const mpp = metersPerPixel(coord[1]);
-    let inserted = false;
-    if (fullCoords.length >= 2) {
-        const seg = nearestLineSegment(coord, fullCoords);
-        if (seg && seg.dist <= 14 * mpp) {
-            points.splice(seg.index, 0, [seg.point[0], seg.point[1]]);
-            inserted = true;
-        }
-    }
-    if (!inserted) points.push(coord);
-    updateSignZoneFeature(marker);
-    rebuildZoneVertexHandles();
-    markZoneDirty(marker);
 }
 
 function syncVertexToggleUI() {
@@ -1157,8 +867,9 @@ function finishVertexLine() {
         if (line.feature) {
             try { map.removeChild(line.feature); } catch (e) {}
         }
-        const idx = drawnLines.indexOf(line);
-        if (idx !== -1) drawnLines.splice(idx, 1);
+        const lines = activeLineList();
+        const idx = lines.indexOf(line);
+        if (idx !== -1) lines.splice(idx, 1);
         selectedLine = null;
         removeVertexHandles();
     } else if (line) {
@@ -1190,7 +901,7 @@ function startNewVertexLine(coord) {
         style: { stroke: [{ width: line.width, color: hexToRgba(line.color, 0.7) }] }
     });
     map.addChild(line.feature);
-    drawnLines.push(line);
+    activeLineList().push(line);
     selectedLine = line;
     rebuildVertexHandles();
 }
@@ -1289,9 +1000,13 @@ function setVertexMode(on) {
 }
 
 function startDraw() {
-    if (zoneEditMarker) stopZoneEdit();
     if (eraserMode) stopEraser();
     if (textMode) stopTextMode();
+    if (signsLayerMode) {
+        closeSignsLayerPanels();
+        vertexMode = true;
+        document.body.classList.add('signs-line-mode');
+    }
     drawMode = true;
     setActiveCar(null);
     setMarkersDraggable(false);
@@ -1304,17 +1019,24 @@ function startDraw() {
     syncDrawStyleUI();
     syncVertexToggleUI();
     map.update({ behaviors: vertexMode ? appBehaviors : [] });
-    if (vertexMode && !vertexHintShown) {
+    if (signsLayerMode) {
+        vertexToast('Тап — вершина. Замкнуть — тап по первой точке. Карта двигается протяжкой');
+    } else if (vertexMode && !vertexHintShown) {
         vertexHintShown = true;
         vertexToast('Тап — вершина. Замкнуть — тап по первой точке. Карта двигается протяжкой');
     }
 }
 
 function stopDraw() {
-    if (zoneEditMarker) stopZoneEdit();
+    const wasSignsLineMode = signsLayerMode && drawMode;
     stopVertexEditing();
     drawing = false;
     drawMode = false;
+    if (wasSignsLineMode) {
+        vertexMode = false;
+        document.body.classList.remove('signs-line-mode');
+        syncVertexToggleUI();
+    }
     setMarkersDraggable(true);
     setHandlesVisible(true);
     document.getElementById('drawBtn').classList.remove('active');
@@ -1324,7 +1046,6 @@ function stopDraw() {
 }
 
 function startEraser() {
-    if (zoneEditMarker) stopZoneEdit();
     if (drawMode) stopDraw();
     drawing = false;
     drawMode = false;
@@ -1353,8 +1074,9 @@ function stopEraser() {
 
 function eraseLine(line) {
     if (line.feature) map.removeChild(line.feature);
-    const idx = drawnLines.indexOf(line);
-    if (idx !== -1) drawnLines.splice(idx, 1);
+    const lines = activeLineList();
+    const idx = lines.indexOf(line);
+    if (idx !== -1) lines.splice(idx, 1);
     if (selectedLine === line) deselectLine();
 }
 
@@ -1376,8 +1098,9 @@ function eraseMarkerAtScreen(x, y) {
 
 function eraseAt(coords) {
     const mpp = metersPerPixel(coords[1]);
-    for (let i = drawnLines.length - 1; i >= 0; i--) {
-        const line = drawnLines[i];
+    const lines = activeLineList();
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
         if (!line.coords || line.coords.length < 2) continue;
         if (lineIsClosed(line)) {
             const unique = lineUniqueCoords(line);
@@ -1471,7 +1194,6 @@ function serializeScene() {
 }
 
 function restoreScene(snap) {
-    if (zoneEditMarker) stopZoneEdit();
     drawing = false;
     drawFeature = null;
     lineCoords = [];
@@ -1564,7 +1286,7 @@ function restoreScene(snap) {
 function commit() {
     if (_restoring) return;
     if (signsLayerMode) {
-        if (activeCar && mapSigns.indexOf(activeCar) !== -1) markSignsLayerDirty();
+        markSignsLayerDirty();
         return;
     }
     const snap = serializeScene();
@@ -1611,7 +1333,6 @@ function setActiveCar(m) {
     if (m && mapSigns.indexOf(m) !== -1 && !signsLayerMode) m = null;
     if (window.closeTextPanel) window.closeTextPanel();
     if (activeCar !== m) {
-        if (zoneEditMarker && zoneEditMarker !== m) stopZoneEdit();
         if (activeCar && activeCar._rotWrap) {
             activeCar._rotWrap.classList.remove('car-active');
             activeCar._rotWrap.classList.remove('marker-drag');
@@ -1682,12 +1403,6 @@ function updateSignalBtns() {
     if (platesBtn) {
         platesBtn.style.display = isZnak ? '' : 'none';
         platesBtn.classList.toggle('active', isZnak && znakPanelMode === 'attach');
-    }
-    const zoneBtn = document.getElementById('signZoneBtn');
-    if (zoneBtn) {
-        const canZone = isZnak && signsLayerMode && mapSigns.indexOf(activeCar) !== -1 && !drawMode && !eraserMode;
-        zoneBtn.style.display = canZone ? '' : 'none';
-        zoneBtn.classList.toggle('active', canZone && zoneEditMarker === activeCar);
     }
     ['signRotCCWBtn', 'signRotCWBtn'].forEach(id => {
         const b = document.getElementById(id);
@@ -1761,9 +1476,66 @@ function signsLayerApi(method, body, password) {
     });
 }
 
+function normalizeLineColor(color) {
+    const value = String(color || '');
+    return /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000';
+}
+
+function addSignLineFromData(data) {
+    if (!data || !Array.isArray(data.coords)) return null;
+    const coords = [];
+    for (const c of data.coords) {
+        if (!Array.isArray(c) || c.length < 2) continue;
+        const lon = Number(c[0]);
+        const lat = Number(c[1]);
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        coords.push([lon, lat]);
+        if (coords.length >= 500) break;
+    }
+    if (coords.length < 2) return null;
+    const closed = !!data.closed || (coords.length >= 4
+        && coords[0][0] === coords[coords.length - 1][0]
+        && coords[0][1] === coords[coords.length - 1][1]);
+    if (closed && coords.length >= 3) {
+        const a = coords[0], b = coords[coords.length - 1];
+        if (!a || !b || a[0] !== b[0] || a[1] !== b[1]) coords.push([a[0], a[1]]);
+    }
+    const color = normalizeLineColor(data.color);
+    const widthM = normalizeLineWidthM(data.widthM);
+    const width = lineWidthPx(widthM, coords[0][1]);
+    const feature = new ymaps3.YMapFeature({
+        geometry: { type: 'LineString', coordinates: coords },
+        style: { stroke: [{ width: width, color: hexToRgba(color, 0.7) }] }
+    });
+    map.addChild(feature);
+    const line = { feature, coords, color, width, widthM, closed };
+    mapSignLines.push(line);
+    return line;
+}
+
+function clearSignsLayerLines() {
+    if (selectedLine && mapSignLines.indexOf(selectedLine) !== -1) deselectLine();
+    mapSignLines.forEach(l => {
+        if (l.feature) {
+            try { map.removeChild(l.feature); } catch (e) {}
+        }
+    });
+    mapSignLines = [];
+}
+
+function collectSignsLayerLines() {
+    return mapSignLines
+        .filter(l => l.coords && l.coords.length >= 2)
+        .map(l => ({
+            coords: l.coords.map(c => [c[0], c[1]]),
+            color: normalizeLineColor(l.color),
+            widthM: normalizeLineWidthM(l.widthM),
+            closed: lineIsClosed(l)
+        }));
+}
+
 function removeMapSign(marker) {
     if (!marker) return;
-    removeSignZoneMarker(marker);
     if (activeCar === marker) setActiveCar(null);
     try { map.removeChild(marker); } catch (e) {}
     const index = mapSigns.indexOf(marker);
@@ -1812,11 +1584,6 @@ function addSignFromData(data) {
     marker._dragEnabled = false;
     map.addChild(marker);
     mapSigns.push(marker);
-    const zone = normalizeSignZone(data.zone);
-    if (zone) {
-        marker._zone = zone;
-        updateSignZoneFeature(marker);
-    }
     try { marker.update({ draggable: false }); } catch (e) {}
     return marker;
 }
@@ -1824,17 +1591,35 @@ function addSignFromData(data) {
 async function loadSignsLayer() {
     if (signsLayerLoadPromise) return signsLayerLoadPromise;
     signsLayerLoadPromise = (async () => {
+        if (drawMode) stopDraw();
+        if (eraserMode) stopEraser();
         clearSignsLayerMarkers();
+        clearSignsLayerLines();
         await loadZnakCatalog().catch(() => null);
         const result = await signsLayerApi('GET');
         const owner = (result && result.owner) || {};
         if (owner.login) signsLayerOwnerLogin = String(owner.login);
         const data = (result && result.data) || {};
         const markers = Array.isArray(data.markers) ? data.markers : [];
-        markers.forEach(addSignFromData);
+        let migratedLegacy = false;
+        markers.forEach(d => {
+            const marker = addSignFromData(d);
+            if (marker && d && d.zone && Array.isArray(d.zone.points) && d.zone.points.length) {
+                addSignLineFromData({
+                    coords: [[marker._lon, marker._lat]].concat(d.zone.points),
+                    color: d.zone.color,
+                    widthM: 1,
+                    closed: false
+                });
+                migratedLegacy = true;
+            }
+        });
+        const lines = Array.isArray(data.lines) ? data.lines : [];
+        lines.forEach(addSignLineFromData);
         disableMapSignsEditing();
         signsLayerBaseCount = markers.length;
-        signsLayerDirty = false;
+        signsLayerBaseLineCount = mapSignLines.length;
+        signsLayerDirty = migratedLegacy;
         updateSignsSaveTop();
         return markers.length;
     })();
@@ -1893,10 +1678,11 @@ async function enterSignsLayer() {
 }
 
 function finishExitSignsLayer() {
-    if (zoneEditMarker) stopZoneEdit();
+    if (drawMode) stopDraw();
+    if (eraserMode) stopEraser();
     signsLayerMode = false;
     signsLayerDirty = false;
-    document.body.classList.remove('signs-layer-mode');
+    document.body.classList.remove('signs-layer-mode', 'signs-line-mode');
     closeSignsLayerPanels();
     setActiveCar(null);
     disableMapSignsEditing();
@@ -1917,6 +1703,10 @@ function showSignsExitDialog() {
         document.getElementById('signsExitOwner').textContent = signsLayerOwnerLogin;
         document.getElementById('signsExitBefore').textContent = String(signsLayerBaseCount);
         document.getElementById('signsExitAfter').textContent = String(mapSigns.length);
+        const linesBefore = document.getElementById('signsExitLinesBefore');
+        const linesAfter = document.getElementById('signsExitLinesAfter');
+        if (linesBefore) linesBefore.textContent = String(signsLayerBaseLineCount);
+        if (linesAfter) linesAfter.textContent = String(mapSignLines.length);
         if (error) error.textContent = '';
         modal.classList.add('visible');
         const close = value => {
@@ -1967,12 +1757,6 @@ function collectSignsLayerMarkers() {
             plates: (marker._plates || []).map(plate => plate.code).filter(Boolean)
         };
         if (marker._value !== undefined) data.value = marker._value;
-        if (marker._zone && Array.isArray(marker._zone.points) && marker._zone.points.length) {
-            data.zone = {
-                points: marker._zone.points.map(p => [p[0], p[1]]),
-                color: normalizeZoneColor(marker._zone.color)
-            };
-        }
         return data;
     }).filter(sign => !!sign.code);
 }
@@ -1984,8 +1768,10 @@ async function saveSignsLayer() {
     signsLayerBusy = true;
     try {
         const markers = collectSignsLayerMarkers();
-        const result = await signsLayerApi('POST', { markers }, password);
+        const lines = collectSignsLayerLines();
+        const result = await signsLayerApi('POST', { markers, lines }, password);
         signsLayerBaseCount = markers.length;
+        signsLayerBaseLineCount = lines.length;
         signsLayerDirty = false;
         updateSignsSaveTop();
         padToast('Слой знаков сохранён: ' + ((result && result.count) || markers.length), 'success', 2500);
@@ -2051,7 +1837,6 @@ function buildPicMarker(isZnak, file, lat, lon, headingDeg, code) {
             marker._lat = coords[1];
             marker._lon = coords[0];
             updatePicMarker(marker);
-            if (marker._isZnak) updateSignZoneFeature(marker);
         },
         onDragStart: () => { if (!isZnak) setActiveCar(marker); },
         onDragEnd: () => commit()
@@ -2235,7 +2020,6 @@ function setupTopDrag(marker) {
                     marker._lon += dEast / (111320 * Math.cos(marker._lat * Math.PI / 180));
                     marker.update({ coordinates: [marker._lon, marker._lat] });
                     updatePicMarker(marker);
-                    updateSignZoneFeature(marker);
                 }
             }
             return;
@@ -2324,7 +2108,6 @@ function toggleSignLeg(marker) {
 }
 
 function removeMarker(marker) {
-    removeSignZoneMarker(marker);
     if (marker._panelOpen) setPanel(marker, false);    if (activeCar === marker) setActiveCar(null);
     map.removeChild(marker);
     const idx = placedMarkers.indexOf(marker);
@@ -2337,7 +2120,6 @@ function removeMarker(marker) {
 }
 
 function clearEverything() {
-    if (zoneEditMarker) stopZoneEdit();
     if (drawMode) stopDraw();
     if (eraserMode) stopEraser();
     if (textMode) stopTextMode();
@@ -2566,10 +2348,12 @@ function updateAllPicMarkers(event) {
         drawnLines.forEach(l => {
             const lat = l.coords && l.coords[0] ? l.coords[0][1] : cLat;
             l.width = lineWidthPx(l.widthM, lat);
-            l.feature.update({ style: { stroke: [{ width: l.width, color: hexToRgba(l.color, 0.7) }] } });
+            l.feature.update({ style: { stroke: [{ width: l.width, color: hexToRgba(l.color || '#000000', 0.7) }] } });
         });
-        mapSigns.forEach(m => {
-            if (m._zone && m._zoneFeature) updateSignZoneFeature(m);
+        mapSignLines.forEach(l => {
+            const lat = l.coords && l.coords[0] ? l.coords[0][1] : cLat;
+            l.width = lineWidthPx(l.widthM, lat);
+            l.feature.update({ style: { stroke: [{ width: l.width, color: hexToRgba(l.color || '#000000', 0.7) }] } });
         });
     } else {
         // zoom не менялся (перемещение/поворот) — только поворот, без пересчёта размера
