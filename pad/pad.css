@@ -523,6 +523,10 @@
         body.signs-layer-mode #textPanel,
         body.signs-layer-mode #colorPanel,
         body.signs-layer-mode #widthControl { display:none !important; }
+        body.signs-layer-mode.zone-edit-mode #colorPanel {
+            display:flex !important; z-index:9440;
+        }
+        body.zone-edit-mode #vertexModeToggle { display:none !important; }
         #znakPanel {
             position:relative; width:min(760px, 100%); height:min(70vh, 620px);
             max-width:100%; box-sizing:border-box;
@@ -665,7 +669,8 @@
         /* В режиме знаков панель действий со знаком остаётся слева сверху. */
         body.signs-layer-mode #signalBtns {
             top:calc(76px + env(safe-area-inset-top) + var(--tg-top));
-            left:12px; z-index:9431;
+            left:12px; right:12px; z-index:9431;
+            flex-wrap:wrap; max-width:calc(100vw - 24px);
         }
         /* Мини-светофор: панель активного светофора вместо кнопок поворотников */
         #tlMini {

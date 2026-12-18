@@ -20,7 +20,9 @@
 import datetime as _dt
 import hmac
 import json
+import math
 import os
+import re
 import secrets
 import string
 import urllib.request
@@ -158,6 +160,39 @@ def _owner_signs_doc(session: ydb.Session):
     return user_id, login, data
 
 
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+MAX_ZONE_POINTS = 500
+
+
+def _normalize_zone(zone):
+    if not isinstance(zone, dict):
+        return None
+    raw_points = zone.get("points")
+    if not isinstance(raw_points, list):
+        return None
+    points = []
+    for point in raw_points:
+        if not isinstance(point, (list, tuple)) or len(point) < 2:
+            continue
+        try:
+            lon = float(point[0])
+            lat = float(point[1])
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(lon) and math.isfinite(lat)):
+            continue
+        if not (-180.0 <= lon <= 180.0 and -90.0 <= lat <= 90.0):
+            continue
+        points.append([lon, lat])
+        if len(points) >= MAX_ZONE_POINTS:
+            break
+    if not points:
+        return None
+    color = zone.get("color")
+    color = color if isinstance(color, str) and _HEX_COLOR_RE.match(color) else "#000000"
+    return {"points": points, "color": color}
+
+
 def _normalize_sign(marker):
     if not isinstance(marker, dict) or marker.get("kind") != "znak":
         return None
@@ -191,6 +226,9 @@ def _normalize_sign(marker):
     }
     if "value" in marker:
         sign["value"] = marker.get("value")
+    zone = _normalize_zone(marker.get("zone"))
+    if zone is not None:
+        sign["zone"] = zone
     return sign
 
 
