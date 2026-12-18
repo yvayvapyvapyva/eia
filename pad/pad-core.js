@@ -6,10 +6,12 @@ let signsLayerBaseCount = 0;
 let signsLayerLoadPromise = null;
 let eraserMode = false, drawnLines = [], eraserDrag = false;
 let drawColor = '#000000';
-let drawWidth = 5;
-// Потолок видимой толщины линии: метры (widthM) сохраняются, но при
-// сильном приближении линия не растёт толще этого значения.
-const MAX_LINE_PX = 30;
+// Толщина линии задаётся и хранится только в метрах.
+const LINE_WIDTH_MIN_M = 0.25;
+const LINE_WIDTH_MAX_M = 5;
+const LINE_WIDTH_STEP_M = 0.25;
+const LINE_WIDTH_DEFAULT_M = 1;
+let drawWidthM = LINE_WIDTH_DEFAULT_M;
 let vertexMode = false, vertexDrawing = false;
 let selectedLine = null, vertexHandles = [];
 let vertexHintShown = false, vertexCloseHintShown = false, vertexEditHintShown = false;
@@ -721,11 +723,21 @@ function lineAtPoint(p) {
 function updateLineFeature(line) {
     if (!line || !line.feature) return;
     const lat = line.coords && line.coords[0] ? line.coords[0][1] : (map ? map.center[1] : 0);
-    line.width = lineWidthPx(line.widthM, lat, line.width || 5);
+    line.width = lineWidthPx(line.widthM, lat);
     line.feature.update({
         geometry: { type: 'LineString', coordinates: line.coords.map(c => [c[0], c[1]]) },
         style: { stroke: [{ width: line.width, color: hexToRgba(line.color || '#000000', 0.7) }] }
     });
+}
+
+function syncWidthLabel() {
+    const label = document.getElementById('widthValue');
+    if (label) label.textContent = formatLineWidthM(drawWidthM);
+}
+
+function setWidthControlVisible(visible) {
+    const control = document.getElementById('widthControl');
+    if (control) control.classList.toggle('visible', !!visible);
 }
 
 function syncDrawStyleUI() {
@@ -733,7 +745,8 @@ function syncDrawStyleUI() {
         b.classList.toggle('active', b.dataset.color === drawColor);
     });
     const slider = document.getElementById('widthSlider');
-    if (slider) slider.value = String(Math.max(1, Math.min(30, Math.round(drawWidth))));
+    if (slider) slider.value = String(normalizeLineWidthM(drawWidthM));
+    syncWidthLabel();
 }
 
 function syncVertexToggleUI() {
@@ -867,12 +880,13 @@ function startNewVertexLine(coord) {
     deselectLine();
     vertexDrawing = true;
     vertexCloseHintShown = false;
+    const widthM = normalizeLineWidthM(drawWidthM);
     const line = {
         feature: null,
         coords: [[coord[0], coord[1]]],
         color: drawColor,
-        width: drawWidth,
-        widthM: drawWidth * metersPerPixel(coord[1]),
+        width: lineWidthPx(widthM, coord[1]),
+        widthM: widthM,
         closed: false
     };
     line.feature = new ymaps3.YMapFeature({
@@ -923,9 +937,7 @@ function closeLine(line) {
 function selectLine(line) {
     if (!line || selectedLine === line) return;
     selectedLine = line;
-    const lat = line.coords && line.coords[0] ? line.coords[0][1] : map.center[1];
-    const width = lineWidthPx(line.widthM, lat, line.width || 5);
-    drawWidth = Math.max(1, Math.min(30, Math.round(width)));
+    drawWidthM = normalizeLineWidthM(line.widthM);
     drawColor = line.color || '#000000';
     syncDrawStyleUI();
     syncVertexToggleUI();
@@ -954,9 +966,7 @@ function applyVertexStyle(commitAfter, updateWidth) {
     if (!selectedLine) return;
     selectedLine.color = drawColor;
     if (updateWidth !== false) {
-        selectedLine.width = drawWidth;
-        const lat = selectedLine.coords && selectedLine.coords[0] ? selectedLine.coords[0][1] : map.center[1];
-        selectedLine.widthM = drawWidth * metersPerPixel(lat);
+        selectedLine.widthM = normalizeLineWidthM(drawWidthM);
     }
     updateLineFeature(selectedLine);
     if (commitAfter) commit();
@@ -993,7 +1003,7 @@ function startDraw() {
     document.querySelectorAll('.pic-item').forEach(c => c.classList.remove('active'));
     selectedPic = null;
     document.getElementById('colorPanel').classList.add('visible');
-    document.getElementById('widthSlider').classList.add('visible');
+    setWidthControlVisible(true);
     syncDrawStyleUI();
     syncVertexToggleUI();
     map.update({ behaviors: vertexMode ? appBehaviors : [] });
@@ -1011,7 +1021,7 @@ function stopDraw() {
     setHandlesVisible(true);
     document.getElementById('drawBtn').classList.remove('active');
     document.getElementById('colorPanel').classList.remove('visible');
-    document.getElementById('widthSlider').classList.remove('visible');
+    setWidthControlVisible(false);
     map.update({ behaviors: appBehaviors });
 }
 
@@ -1029,7 +1039,7 @@ function startEraser() {
     document.querySelectorAll('.pic-item').forEach(c => c.classList.remove('active'));
     selectedPic = null;
     document.getElementById('colorPanel').classList.remove('visible');
-    document.getElementById('widthSlider').classList.remove('visible');
+    setWidthControlVisible(false);
     map.update({ behaviors: [] });
 }
 
@@ -1145,7 +1155,7 @@ function serializeScene() {
     return {
         lines: drawnLines
             .filter(l => l.coords && l.coords.length >= 2)
-            .map(l => ({ coords: l.coords.map(c => c.slice()), color: l.color || '#000000', width: l.width || 5, widthM: l.widthM || null, closed: lineIsClosed(l) })),
+            .map(l => ({ coords: l.coords.map(c => c.slice()), color: l.color || '#000000', widthM: normalizeLineWidthM(l.widthM), closed: lineIsClosed(l) })),
         texts: textItems.map(m => ({ lat: m._lat, lon: m._lon, text: m._ta ? m._ta.textContent || '' : '', collapsed: !!(m._select && m._select.classList.contains('collapsed')) })),
         markers: placedMarkers.map(m => ({
             kind: m._isTl ? 'tl' : (m._isZnak ? 'znak' : 'pic'),
@@ -1176,9 +1186,8 @@ function restoreScene(snap) {
     drawnLines = [];
     (snap.lines || []).forEach(l => {
         const color = l.color || '#000000';
-        let width = l.width || 5;
-        let widthM = null;
-        let coords = Array.isArray(l.coords) ? l.coords.map(c => [c[0], c[1]]) : [];
+        const widthM = normalizeLineWidthM(l.widthM);
+        const coords = Array.isArray(l.coords) ? l.coords.map(c => [c[0], c[1]]) : [];
         const closed = !!l.closed || (coords.length >= 4
             && coords[0][0] === coords[coords.length - 1][0]
             && coords[0][1] === coords[coords.length - 1][1]);
@@ -1186,11 +1195,8 @@ function restoreScene(snap) {
             const a = coords[0], b = coords[coords.length - 1];
             if (!a || !b || a[0] !== b[0] || a[1] !== b[1]) coords.push([a[0], a[1]]);
         }
-        if (l.widthM) {
-            widthM = l.widthM;
-            const wLat = coords && coords[0] ? coords[0][1] : map.center[1];
-            width = lineWidthPx(widthM, wLat, width);
-        }
+        const wLat = coords && coords[0] ? coords[0][1] : map.center[1];
+        const width = lineWidthPx(widthM, wLat);
         const feature = new ymaps3.YMapFeature({
             geometry: { type: 'LineString', coordinates: coords },
             style: { stroke: [{ width: width, color: hexToRgba(color, 0.7) }] }
@@ -1417,7 +1423,7 @@ function addDrawPoint(coords, screen) {
     if (!drawFeature) {
         drawFeature = new ymaps3.YMapFeature({
             geometry: { type: 'LineString', coordinates: smooth },
-            style: { stroke: [{ width: drawWidth, color: hexToRgba(drawColor, 0.7) }] }
+            style: { stroke: [{ width: lineWidthPx(drawWidthM, coords[1]), color: hexToRgba(drawColor, 0.7) }] }
         });
         map.addChild(drawFeature);
     } else {
@@ -2085,13 +2091,23 @@ function metersPerPixel(lat) {
     return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom + 1);
 }
 
-// Толщина линии в пикселях: метры (widthM) с потолком MAX_LINE_PX.
-// Линии без widthM остаются фиксированной пиксельной толщины.
-function lineWidthPx(widthM, lat, fallbackPx) {
-    if (!widthM) return fallbackPx;
+function normalizeLineWidthM(value) {
+    const n = parseFloat(value);
+    if (!isFinite(n) || n <= 0) return LINE_WIDTH_DEFAULT_M;
+    return Math.max(LINE_WIDTH_MIN_M, Math.min(LINE_WIDTH_MAX_M, n));
+}
+
+function formatLineWidthM(value) {
+    const v = normalizeLineWidthM(value);
+    return String(Number(v.toFixed(2))).replace('.', ',') + ' м';
+}
+
+// Толщина линии в пикселях только для рендера. Единственная хранимая
+// единица — метры (widthM); при смене зума пересчитывается без потолка.
+function lineWidthPx(widthM, lat) {
     const mpp = metersPerPixel(lat);
-    if (!(mpp > 0)) return fallbackPx;
-    return Math.min(MAX_LINE_PX, Math.max(1, widthM / mpp));
+    if (!(mpp > 0)) return LINE_WIDTH_DEFAULT_M;
+    return normalizeLineWidthM(widthM) / mpp;
 }
 
 
@@ -2222,15 +2238,12 @@ function updateAllPicMarkers(event) {
         _lastZoomForSize = zoom;
         placedMarkers.forEach(updatePicSize);
         mapSigns.forEach(updatePicSize);
-        // и толщину линий, нарисованных в «метровом» режиме (widthM).
-        // Старые линии без widthM остаются фиксированной пиксельной толщины.
-        if (drawnLines.some(l => l.widthM)) {
-            drawnLines.forEach(l => {
-                if (!l.widthM) return;
-                l.width = lineWidthPx(l.widthM, cLat, l.width);
-                l.feature.update({ style: { stroke: [{ width: l.width, color: hexToRgba(l.color, 0.7) }] } });
-            });
-        }
+        // Толщина всех линий пересчитывается из метров без потолка.
+        drawnLines.forEach(l => {
+            const lat = l.coords && l.coords[0] ? l.coords[0][1] : cLat;
+            l.width = lineWidthPx(l.widthM, lat);
+            l.feature.update({ style: { stroke: [{ width: l.width, color: hexToRgba(l.color, 0.7) }] } });
+        });
     } else {
         // zoom не менялся (перемещение/поворот) — только поворот, без пересчёта размера
         placedMarkers.forEach(updatePicTransform);

@@ -49,7 +49,7 @@ function startTextMode() {
     document.querySelectorAll('.pic-item').forEach(c => c.classList.remove('active'));
     selectedPic = null;
     document.getElementById('colorPanel').classList.remove('visible');
-    document.getElementById('widthSlider').classList.remove('visible');
+    setWidthControlVisible(false);
     map.update({ behaviors: [] });
 }
 

@@ -185,7 +185,10 @@
         <span class="vm-dot"></span><span>Вершины</span>
     </div>
 </div>
-<input id="widthSlider" type="range" min="1" max="30" value="5">
+<div id="widthControl">
+    <input id="widthSlider" type="range" min="0.25" max="5" step="0.25" value="1" aria-label="Толщина линии, метры">
+    <span id="widthValue">1 м</span>
+</div>
 <div id="signalBtns">
     <div class="sig-fab" id="sigLeftBtn"><svg viewBox="0 0 22 10" width="30" height="13.6" fill="currentColor"><rect x="11" y="2.5" width="8" height="5" rx="1.2"/><polygon points="11,0.5 3,5 11,9.5"/></svg></div>
     <div class="sig-fab" id="sigHazBtn"><svg viewBox="0 0 22 10" width="30" height="13.6" fill="currentColor"><g><polygon points="6,0.5 0,5 6,9.5"/><rect x="6" y="3" width="5" height="4" rx="1.2"/></g><g><polygon points="16,0.5 22,5 16,9.5"/><rect x="11" y="3" width="5" height="4" rx="1.2"/></g></svg></div>
@@ -440,7 +443,8 @@
             if (drawMode && vertexMode) vertexTapEnd(event);
             if (drawing && drawFeature) {
                 const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
-                drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: drawWidth, widthM: drawWidth * metersPerPixel(wLat) });
+                const widthM = normalizeLineWidthM(drawWidthM);
+                drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: lineWidthPx(widthM, wLat), widthM });
                 commit();
             }
             if (eraserMode && eraserDrag) commit();
@@ -455,7 +459,8 @@
             if (drawMode && vertexMode) vertexTapCancel(event);
             if (drawing && drawFeature) {
                 const wLat = lineCoords[0] ? lineCoords[0][1] : map.center[1];
-                drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: drawWidth, widthM: drawWidth * metersPerPixel(wLat) });
+                const widthM = normalizeLineWidthM(drawWidthM);
+                drawnLines.push({ feature: drawFeature, coords: lineCoords.slice(), color: drawColor, width: lineWidthPx(widthM, wLat), widthM });
                 commit();
             }
             if (eraserMode && eraserDrag) commit();
@@ -560,7 +565,8 @@
     });
 
     document.getElementById('widthSlider').addEventListener('input', e => {
-        drawWidth = parseInt(e.target.value, 10);
+        drawWidthM = normalizeLineWidthM(parseFloat(e.target.value));
+        syncWidthLabel();
         if (typeof applyVertexStyle === 'function') applyVertexStyle(false);
     });
     document.getElementById('widthSlider').addEventListener('change', () => {
@@ -1061,17 +1067,17 @@
             for (const el of panels) el.style.bottom = (h + 64) + 'px';
             if (signModal) signModal.style.setProperty('--pad-sheet-bottom', (h + 64) + 'px');
             const colorPanel = document.getElementById('colorPanel');
-            const widthSlider = document.getElementById('widthSlider');
+            const widthControl = document.getElementById('widthControl');
             if (colorPanel) colorPanel.style.bottom = (h + 64) + 'px';
-            if (widthSlider) widthSlider.style.bottom = (h + 128) + 'px';
+            if (widthControl) widthControl.style.bottom = (h + 128) + 'px';
         } else {
             for (const el of btns) el.style.bottom = '';
             for (const el of panels) el.style.bottom = '';
             if (signModal) signModal.style.removeProperty('--pad-sheet-bottom');
             const colorPanel = document.getElementById('colorPanel');
-            const widthSlider = document.getElementById('widthSlider');
+            const widthControl = document.getElementById('widthControl');
             if (colorPanel) colorPanel.style.bottom = '';
-            if (widthSlider) widthSlider.style.bottom = '';
+            if (widthControl) widthControl.style.bottom = '';
         }
     }
     pddHeader.addEventListener('pointermove', (e) => {
@@ -1138,7 +1144,7 @@
 </script>
 <script src="padtext.js"></script>
 <script src="recplay.js"></script>
-<script src="saveState.js?v=21"></script>
+<script src="saveState.js?v=22"></script>
 <script>
 </script>
 <script>
