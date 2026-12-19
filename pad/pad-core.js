@@ -982,6 +982,13 @@ function addVertexToLine(coord) {
         closeLine(line);
         return;
     }
+    if (line.coords.length >= 2) {
+        const seg = nearestLineSegment(coord, line.coords);
+        if (seg && seg.dist <= 14 * mpp) {
+            insertLineVertex(line, seg.index, seg.point);
+            return;
+        }
+    }
     line.coords.push([coord[0], coord[1]]);
     updateLineFeature(line);
     rebuildVertexHandles();
@@ -1009,6 +1016,13 @@ function closeLine(line) {
 function selectLine(line) {
     if (!line || selectedLine === line) return;
     selectedLine = line;
+    if (signsLayerMode && !lineIsClosed(line)) {
+        // После выбора открытой линии в слое знаков можно сразу продолжать
+        // добавлять вершины: тап по линии вставит промежуточную, тап по карте
+        // добавит новую вершину в конец.
+        vertexDrawing = true;
+        vertexCloseHintShown = false;
+    }
     drawWidthM = normalizeLineWidthM(line.widthM);
     drawColor = line.color || '#000000';
     syncDrawStyleUI();
