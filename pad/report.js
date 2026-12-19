@@ -23,7 +23,8 @@
     }
 
     // Гео для отчёта: только вьювер и только если разрешение уже выдано.
-    // Новых запросов разрешения ради отчёта не делаем.
+    // Используем тот же watchPosition из pad-core, чтобы не запрашивать
+    // геолокацию вторым способом (иначе WebView показывает два запроса).
     function getReportGeo() {
         if (!isViewer) return Promise.resolve(null);
         if (reportGeoPromise) return reportGeoPromise;
@@ -38,25 +39,17 @@
                 clearTimeout(timer);
                 resolve(value);
             };
-            const timer = setTimeout(function () { done(null); }, 2000);
-            try {
-                navigator.geolocation.getCurrentPosition(function (p) {
-                    const c = p && p.coords;
-                    if (!c || !isFinite(c.latitude) || !isFinite(c.longitude)) {
-                        done(null);
-                        return;
-                    }
-                    done({
-                        lat: Math.round(c.latitude * 1e5) / 1e5,
-                        lon: Math.round(c.longitude * 1e5) / 1e5,
-                        accuracy: isFinite(c.accuracy) ? Math.round(c.accuracy) : null,
-                    });
-                }, function () { done(null); }, {
-                    enableHighAccuracy: false,
-                    maximumAge: 300000,
-                    timeout: 2000,
-                });
-            } catch (e) { done(null); }
+            const timer = setTimeout(function () { done(null); }, 2500);
+            let attempts = 0;
+            (function tryPadGeo() {
+                if (typeof window.padGetReportGeo === 'function') {
+                    window.padGetReportGeo().then(done).catch(function () { done(null); });
+                } else if (attempts++ < 20) {
+                    setTimeout(tryPadGeo, 100);
+                } else {
+                    done(null);
+                }
+            })();
         });
         return reportGeoPromise;
     }

@@ -92,17 +92,30 @@ function settleFirstPos(pos) {
     waiters.forEach(resolve => { try { resolve(pos); } catch (e) {} });
 }
 
-function getPos() {
-    if (userHasFix && lastPos) {
-        return Promise.resolve([lastPos[1], lastPos[0]]);
+// Ждём проверку версии: если страница сейчас перезагрузится на ?v=...,
+// не запускаем геолокацию на старой странице (иначе браузер спросит дважды).
+function waitForAppVersion() {
+    const p = window.__padVersionCheck;
+    if (!p || typeof p.then !== 'function') {
+        return Promise.resolve(!window.__padVersionWillReload);
     }
-    return new Promise(resolve => {
-        if (!navigator.geolocation) {
-            resolve(null);
-            return;
+    return p.then(() => !window.__padVersionWillReload).catch(() => true);
+}
+
+function getPos() {
+    return waitForAppVersion().then(ready => {
+        if (!ready) return null;
+        if (userHasFix && lastPos) {
+            return [lastPos[1], lastPos[0]];
         }
-        firstPosWaiters.push(resolve);
-        startUserTracking();
+        return new Promise(resolve => {
+            if (!navigator.geolocation) {
+                resolve(null);
+                return;
+            }
+            firstPosWaiters.push(resolve);
+            startUserTracking();
+        });
     });
 }
 
@@ -137,10 +150,12 @@ let userWatchId = null;
 let userTrackingWanted = false;
 let userWatchRetryTimer = null;
 let userLastPosSavedAt = 0;
+let userLastAccuracy = null;
 
-function applyUserPosition(lat, lon) {
+function applyUserPosition(lat, lon, accuracy) {
     userHasFix = true;
     lastPos = [lat, lon];
+    userLastAccuracy = (accuracy != null && isFinite(accuracy)) ? Math.round(accuracy) : null;
     updateMarker();
     try { localStorage.setItem(PAD_GEO_ALLOWED_KEY, '1'); } catch (e) {}
     const now = Date.now();
@@ -161,12 +176,16 @@ function startUserTracking() {
         userWatchRetryTimer = null;
     }
     if (userWatchId != null || !navigator.geolocation) return;
+    let watchId = null;
     try {
-        userWatchId = navigator.geolocation.watchPosition(p => {
+        watchId = navigator.geolocation.watchPosition(p => {
             if (!p || !p.coords) return;
-            applyUserPosition(p.coords.latitude, p.coords.longitude);
+            applyUserPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
         }, err => {
-            userWatchId = null;
+            if (watchId != null) {
+                try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+            }
+            if (userWatchId === watchId) userWatchId = null;
             // Пользователь запретил гео — не пытаемся повторно.
             if (err && err.code === 1) {
                 userTrackingWanted = false;
@@ -183,6 +202,7 @@ function startUserTracking() {
                 }, 5000);
             }
         }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
+        userWatchId = watchId;
     } catch (e) {
         userWatchId = null;
         settleFirstPos(null);
@@ -202,13 +222,32 @@ function stopUserTracking() {
 
 function ensureUserLocation() {
     if (!navigator.geolocation) return;
-    startUserTracking();
-    if (lastPos) updateMarker();
+    waitForAppVersion().then(ready => {
+        if (!ready) return;
+        startUserTracking();
+        if (lastPos) updateMarker();
+    });
+}
+
+function padGetReportGeo() {
+    if (!navigator.geolocation) return Promise.resolve(null);
+    return getPos().then(pos => {
+        if (!pos) return null;
+        const lat = Number(pos[1]);
+        const lon = Number(pos[0]);
+        if (!isFinite(lat) || !isFinite(lon)) return null;
+        return {
+            lat: Math.round(lat * 1e5) / 1e5,
+            lon: Math.round(lon * 1e5) / 1e5,
+            accuracy: userLastAccuracy
+        };
+    });
 }
 
 window.startUserTracking = startUserTracking;
 window.stopUserTracking = stopUserTracking;
 window.ensureUserLocation = ensureUserLocation;
+window.padGetReportGeo = padGetReportGeo;
 
 document.addEventListener('visibilitychange', function () {
     if (document.hidden) stopUserTracking();
