@@ -91,22 +91,28 @@
         }
         .pane-back:active { transform: scale(0.94); background: var(--panel2); }
 
-        .tasks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .tasks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
         .task-btn {
-            min-height: 40px; padding: 7px 9px; border-radius: 11px;
+            width: 100%; max-width: 100%; min-width: 0;
+            min-height: 40px; padding: 7px 8px; border-radius: 11px;
             border: 1px solid var(--border); background: var(--panel);
             text-align: left; font-size: 12.5px; font-weight: 700; line-height: 1.2;
-            cursor: pointer; touch-action: manipulation;
+            cursor: pointer; touch-action: manipulation; overflow: hidden;
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
+        }
+        .task-text {
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
         }
         .task-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(48,209,88,0.55); }
         .task-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
-        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
         .menu-btn {
             --c: var(--warning);
+            width: 100%; max-width: 100%; min-width: 0;
             position: relative; overflow: hidden;
-            min-height: 66px; padding: 8px 10px 8px 14px;
+            min-height: 66px; padding: 8px 28px 8px 14px;
             border-radius: 14px; border: 1px solid var(--border);
             background: var(--panel); text-align: left; cursor: pointer;
             display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
@@ -124,8 +130,8 @@
         .menu-btn[data-points="1"] { --c: #30d158; }
         .menu-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
         .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 52px; }
-        .menu-points { font-size: 18px; font-weight: 800; line-height: 1.1; }
-        .menu-count { font-size: 11px; font-weight: 600; color: var(--muted); }
+        .menu-points { font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+        .menu-count { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
         .menu-arrow {
             position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
             font-size: 22px; line-height: 1; color: var(--muted);
@@ -134,8 +140,9 @@
         .submenu-hint { margin: 0 2px 7px; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
         .error-list { display: flex; flex-direction: column; gap: 6px; }
         .error-btn {
-            width: 100%; display: flex; align-items: flex-start; gap: 8px;
-            padding: 9px 10px; text-align: left; cursor: pointer;
+            width: 100%; max-width: 100%; min-width: 0;
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 9px 10px; text-align: left; cursor: pointer; overflow: hidden;
             border-radius: 11px; border: 1px solid var(--border);
             background: var(--panel); color: var(--text);
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
@@ -148,7 +155,12 @@
             color: var(--muted); font-size: 11px; font-weight: 800; text-align: center;
             font-variant-numeric: tabular-nums; line-height: 1.3;
         }
-        .error-text { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.28; }
+        .error-text {
+            flex: 1 1 auto; min-width: 0;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+            font-size: 13px; font-weight: 600; line-height: 1.28;
+        }
 
         body.busy .error-btn, body.busy .menu-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
 
@@ -226,7 +238,7 @@
         }
         .sheet-actions { display: flex; gap: 8px; margin-top: 4px; }
         .btn {
-            flex: 1; height: 48px; border-radius: 14px; border: 1px solid var(--border);
+            flex: 1 1 0; min-width: 0; height: 48px; border-radius: 14px; border: 1px solid var(--border);
             background: rgba(255,255,255,0.07); font-size: 15px; font-weight: 800; cursor: pointer;
             touch-action: manipulation;
         }
@@ -539,7 +551,10 @@
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'task-btn';
-            btn.textContent = task;
+            var label = document.createElement('span');
+            label.className = 'task-text';
+            label.textContent = task;
+            btn.appendChild(label);
             btn.addEventListener('click', function () {
                 handleTaskClick(task);
             });
