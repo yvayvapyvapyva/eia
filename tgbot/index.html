@@ -23,21 +23,23 @@
             --safe-bottom: env(safe-area-inset-bottom, 0px);
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+        html, body {
+            margin: 0; height: 100vh; height: 100dvh;
+            overflow: hidden; background: var(--bg); color: var(--text);
+        }
         body {
+            display: flex; flex-direction: column;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
-            padding-bottom: calc(84px + var(--safe-bottom));
         }
         button, input { font: inherit; }
         button { color: inherit; }
         [hidden] { display: none !important; }
 
         .header {
-            position: sticky; top: 0; z-index: 50;
-            padding: calc(8px + var(--safe-top)) 10px 8px;
+            flex: 0 0 auto; position: relative; z-index: 50;
+            padding: calc(7px + var(--safe-top)) 10px 7px;
             background: rgba(15,17,21,0.94);
-            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border);
         }
         .header-row { display: flex; align-items: center; gap: 8px; }
@@ -61,15 +63,53 @@
         .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
         .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
 
-        .content { padding: 10px 10px 0; max-width: 640px; margin: 0 auto; }
-        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .split {
+            flex: 1 1 auto; min-height: 0;
+            display: flex; flex-direction: column;
+            width: 100%; max-width: 640px; margin: 0 auto;
+        }
+        .pane {
+            flex: 1 1 0; min-height: 0; overflow-y: auto;
+            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+            padding: 8px 10px;
+        }
+        .tasks-pane { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
+        .pane-head {
+            position: sticky; top: -8px; z-index: 5;
+            display: flex; align-items: center; gap: 8px;
+            margin: -8px 0 6px; padding: 8px 0 6px;
+            background: rgba(15,17,21,0.97);
+        }
+        .pane-title {
+            font-size: 12px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.5px; color: var(--muted);
+        }
+        .pane-back {
+            width: 32px; height: 32px; border-radius: 10px; padding: 0 0 3px;
+            border: 1px solid var(--border); background: var(--panel);
+            font-size: 24px; line-height: 1; cursor: pointer; flex: 0 0 auto;
+        }
+        .pane-back:active { transform: scale(0.94); background: var(--panel2); }
+
+        .tasks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .task-btn {
+            min-height: 40px; padding: 7px 9px; border-radius: 11px;
+            border: 1px solid var(--border); background: var(--panel);
+            text-align: left; font-size: 12.5px; font-weight: 700; line-height: 1.2;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease, border-color .15s ease;
+        }
+        .task-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(48,209,88,0.55); }
+        .task-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
         .menu-btn {
             --c: var(--warning);
             position: relative; overflow: hidden;
-            min-height: 84px; padding: 11px 12px 11px 15px;
-            border-radius: 16px; border: 1px solid var(--border);
+            min-height: 66px; padding: 8px 10px 8px 14px;
+            border-radius: 14px; border: 1px solid var(--border);
             background: var(--panel); text-align: left; cursor: pointer;
-            display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+            display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
             touch-action: manipulation;
         }
@@ -83,34 +123,34 @@
         .menu-btn[data-points="2"] { --c: #64d2ff; }
         .menu-btn[data-points="1"] { --c: #30d158; }
         .menu-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
-        .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 62px; }
-        .menu-points { font-size: 20px; font-weight: 800; line-height: 1.1; }
-        .menu-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+        .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 52px; }
+        .menu-points { font-size: 18px; font-weight: 800; line-height: 1.1; }
+        .menu-count { font-size: 11px; font-weight: 600; color: var(--muted); }
         .menu-arrow {
-            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-            font-size: 24px; line-height: 1; color: var(--muted);
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            font-size: 22px; line-height: 1; color: var(--muted);
         }
 
-        .submenu-hint { margin: 0 2px 8px; font-size: 12px; color: var(--muted); line-height: 1.35; }
-        .error-list { display: flex; flex-direction: column; gap: 7px; }
+        .submenu-hint { margin: 0 2px 7px; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+        .error-list { display: flex; flex-direction: column; gap: 6px; }
         .error-btn {
             width: 100%; display: flex; align-items: flex-start; gap: 8px;
-            padding: 10px 10px; text-align: left; cursor: pointer;
-            border-radius: 12px; border: 1px solid var(--border);
+            padding: 9px 10px; text-align: left; cursor: pointer;
+            border-radius: 11px; border: 1px solid var(--border);
             background: var(--panel); color: var(--text);
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
             touch-action: manipulation;
         }
         .error-btn:active { transform: scale(0.985); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
         .error-code {
-            flex: 0 0 auto; min-width: 44px; padding: 2px 6px; border-radius: 7px;
+            flex: 0 0 auto; min-width: 42px; padding: 2px 5px; border-radius: 7px;
             background: rgba(255,255,255,0.07); border: 1px solid var(--border);
             color: var(--muted); font-size: 11px; font-weight: 800; text-align: center;
             font-variant-numeric: tabular-nums; line-height: 1.3;
         }
-        .error-text { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+        .error-text { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.28; }
 
-        body.busy .error-btn, body.busy .menu-btn { pointer-events: none; opacity: 0.6; }
+        body.busy .error-btn, body.busy .menu-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
 
         .busy-bar {
             position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
@@ -210,9 +250,8 @@
 <body>
 <header class="header">
     <div class="header-row">
-        <button class="icon-btn back-btn" id="backBtn" type="button" aria-label="Назад" title="Назад" hidden>‹</button>
         <div class="title-wrap">
-            <div class="title" id="titleText">Ошибки ГИБДД</div>
+            <div class="title">Экзамен ПДД</div>
             <div class="subtitle"><span class="dot" id="statusDot"></span><span id="statusText">Настройте бота в настройках</span></div>
         </div>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
@@ -224,7 +263,19 @@
     </div>
 </header>
 
-<main class="content" id="content"></main>
+<main class="split">
+    <section class="pane tasks-pane">
+        <div class="pane-head"><div class="pane-title">Задания</div></div>
+        <div class="tasks-grid" id="tasksGrid"></div>
+    </section>
+    <section class="pane errors-pane" id="errorsPane">
+        <div class="pane-head">
+            <button class="pane-back" id="backBtn" type="button" aria-label="Назад" title="Назад" hidden>‹</button>
+            <div class="pane-title" id="errorsTitle">Ошибки</div>
+        </div>
+        <div id="errorsContent"></div>
+    </section>
+</main>
 
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
 <div class="toast" id="toast"></div>
@@ -264,6 +315,7 @@
 </div>
 
 <script src="errors.js"></script>
+<script src="tasks.js"></script>
 <script>
 (function () {
     'use strict';
@@ -386,11 +438,11 @@
         return 'Ошибка геолокации: ' + (err.message || 'неизвестная ошибка');
     }
 
-    async function sendMistake(settings, group, item, latitude, longitude, accuracy) {
-        var title = item.code + '. ' + item.title;
-        var pointsText = pluralPoints(group.points);
-        // Сначала отправляем чистую геометку, затем полный текст ошибки
-        // ответом на неё — так текст не обрезается карточкой места.
+    function yandexMapsUrl(latitude, longitude) {
+        return 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
+    }
+
+    async function sendLocationReport(settings, htmlText, latitude, longitude, accuracy) {
         var locationPayload = {
             chat_id: settings.chatId,
             latitude: latitude,
@@ -400,17 +452,32 @@
             locationPayload.horizontal_accuracy = Math.min(1500, Math.round(accuracy));
         }
         var location = await telegramApi(settings.token, 'sendLocation', locationPayload);
-        var yandexUrl = 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
         await telegramApi(settings.token, 'sendMessage', {
             chat_id: settings.chatId,
-            text: '<b>' + escapeHtml(pointsText) + '</b>\n' + escapeHtml(title) + '\n📍 <a href="' + yandexUrl + '">открыть в яндекс картах</a>',
+            text: htmlText,
             parse_mode: 'HTML',
             reply_parameters: { message_id: location.message_id },
             link_preview_options: { is_disabled: true }
         });
     }
 
-    function handleMistakeClick(group, item) {
+    async function sendMistake(settings, group, item, latitude, longitude, accuracy) {
+        var title = item.code + '. ' + item.title;
+        var pointsText = pluralPoints(group.points);
+        var text = '<b>' + escapeHtml(pointsText) + '</b>\n'
+            + escapeHtml(title) + '\n'
+            + '📍 <a href="' + yandexMapsUrl(latitude, longitude) + '">открыть в яндекс картах</a>';
+        await sendLocationReport(settings, text, latitude, longitude, accuracy);
+    }
+
+    async function sendTask(settings, task, latitude, longitude, accuracy) {
+        var text = '<b>Задание</b>\n'
+            + escapeHtml(task) + '\n'
+            + '📍 <a href="' + yandexMapsUrl(latitude, longitude) + '">открыть в яндекс картах</a>';
+        await sendLocationReport(settings, text, latitude, longitude, accuracy);
+    }
+
+    function runGeoReport(sender, successText) {
         if (state.busy) return;
         if (!state.settings) {
             openSettings();
@@ -431,9 +498,9 @@
                 return;
             }
             setBusy(true, 'Отправляю в Telegram…');
-            sendMistake(settings, group, item, c.latitude, c.longitude, c.accuracy).then(function () {
+            sender(settings, c).then(function () {
                 setBusy(false);
-                showToast('Отправлено: ' + item.code + ' · ' + pluralPoints(group.points), 'success');
+                showToast(successText, 'success');
             }).catch(function (err) {
                 setBusy(false);
                 showToast('Ошибка Telegram: ' + (err.message || 'не удалось отправить'), 'error', 5000);
@@ -444,6 +511,18 @@
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
+    function handleMistakeClick(group, item) {
+        runGeoReport(function (settings, c) {
+            return sendMistake(settings, group, item, c.latitude, c.longitude, c.accuracy);
+        }, 'Отправлено: ' + item.code + ' · ' + pluralPoints(group.points));
+    }
+
+    function handleTaskClick(task) {
+        runGeoReport(function (settings, c) {
+            return sendTask(settings, task, c.latitude, c.longitude, c.accuracy);
+        }, 'Отправлено задание: ' + task);
+    }
+
     function pluralErrors(n) {
         var mod10 = n % 10;
         var mod100 = n % 100;
@@ -452,14 +531,32 @@
         return 'нарушений';
     }
 
-    function renderApp() {
-        var content = document.getElementById('content');
+    function renderTasks() {
+        var grid = document.getElementById('tasksGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        (window.TGBOT_TASKS || []).forEach(function (task) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'task-btn';
+            btn.textContent = task;
+            btn.addEventListener('click', function () {
+                handleTaskClick(task);
+            });
+            grid.appendChild(btn);
+        });
+    }
+
+    function renderErrors() {
+        var content = document.getElementById('errorsContent');
+        var pane = document.getElementById('errorsPane');
         var back = document.getElementById('backBtn');
-        var title = document.getElementById('titleText');
+        var title = document.getElementById('errorsTitle');
         content.innerHTML = '';
+        if (pane) pane.scrollTop = 0;
         if (state.points === null) {
             back.hidden = true;
-            title.textContent = 'Ошибки ГИБДД';
+            title.textContent = 'Ошибки';
             renderMainMenu(content);
             return;
         }
@@ -473,11 +570,11 @@
         }
         if (!group) {
             state.points = null;
-            renderApp();
+            renderErrors();
             return;
         }
         back.hidden = false;
-        title.textContent = pluralPoints(group.points);
+        title.textContent = 'Ошибки · ' + pluralPoints(group.points);
         renderGroupList(content, group);
     }
 
@@ -508,8 +605,7 @@
             btn.appendChild(arrow);
             btn.addEventListener('click', function () {
                 state.points = String(group.points);
-                window.scrollTo(0, 0);
-                renderApp();
+                renderErrors();
             });
             grid.appendChild(btn);
         });
@@ -631,13 +727,13 @@
         document.getElementById('backBtn').addEventListener('click', function () {
             if (state.points === null) return;
             state.points = null;
-            window.scrollTo(0, 0);
-            renderApp();
+            renderErrors();
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSettings();
         });
-        renderApp();
+        renderTasks();
+        renderErrors();
         updateStatus();
         if (!state.settings) {
             setTimeout(openSettings, 250);
