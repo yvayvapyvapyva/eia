@@ -412,7 +412,8 @@
         await telegramApi(settings.token, 'sendMessage', {
             chat_id: settings.chatId,
             text: '⚠️ ' + title + '\n' + pointsText + '\n📍 ' + yandexUrl,
-            reply_parameters: { message_id: location.message_id }
+            reply_parameters: { message_id: location.message_id },
+            link_preview_options: { is_disabled: true }
         });
     }
 
