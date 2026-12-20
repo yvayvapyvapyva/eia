@@ -74,6 +74,11 @@
             padding: 8px 10px;
         }
         .tasks-pane { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
+        body.errors-fullscreen .tasks-pane { display: none; }
+        body.errors-fullscreen .errors-pane { padding-bottom: calc(18px + var(--safe-bottom)); }
+        body.errors-fullscreen .error-btn { padding: 11px 12px; gap: 10px; }
+        body.errors-fullscreen .error-text { font-size: 14px; }
+        body.errors-fullscreen .error-code { min-width: 46px; padding: 3px 6px; font-size: 12px; }
         .pane-head {
             position: sticky; top: -8px; z-index: 5;
             display: flex; align-items: center; gap: 8px;
@@ -569,6 +574,8 @@
         var title = document.getElementById('errorsTitle');
         content.innerHTML = '';
         if (pane) pane.scrollTop = 0;
+        var fullscreen = state.points !== null;
+        document.body.classList.toggle('errors-fullscreen', fullscreen);
         if (state.points === null) {
             back.hidden = true;
             title.textContent = 'Ошибки';
