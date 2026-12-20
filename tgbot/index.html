@@ -27,101 +27,90 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
-            padding-bottom: calc(96px + var(--safe-bottom));
+            padding-bottom: calc(84px + var(--safe-bottom));
         }
         button, input { font: inherit; }
         button { color: inherit; }
+        [hidden] { display: none !important; }
 
         .header {
             position: sticky; top: 0; z-index: 50;
-            padding: calc(10px + var(--safe-top)) 12px 10px;
+            padding: calc(8px + var(--safe-top)) 10px 8px;
             background: rgba(15,17,21,0.94);
             backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border);
         }
-        .header-row { display: flex; align-items: center; gap: 10px; }
+        .header-row { display: flex; align-items: center; gap: 8px; }
         .title-wrap { flex: 1; min-width: 0; }
-        .title { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+        .title { font-size: 17px; font-weight: 800; letter-spacing: 0.2px; }
         .subtitle {
-            display: flex; align-items: center; gap: 6px; margin-top: 2px;
-            font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            display: flex; align-items: center; gap: 6px; margin-top: 1px;
+            font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .dot {
-            width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto;
+            width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
             background: var(--danger); box-shadow: 0 0 0 3px rgba(255,69,58,0.16);
         }
         .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(48,209,88,0.16); }
         .icon-btn {
-            flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
+            flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px;
             border: 1px solid var(--border); background: var(--panel);
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; transition: transform .15s ease, background .15s ease;
         }
         .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
+        .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
 
-        .tabs-wrap {
-            position: sticky; top: calc(62px + var(--safe-top)); z-index: 45;
-            background: rgba(15,17,21,0.94);
-            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid var(--border);
-            padding: 8px 0 8px;
+        .content { padding: 10px 10px 0; max-width: 640px; margin: 0 auto; }
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .menu-btn {
+            --c: var(--warning);
+            position: relative; overflow: hidden;
+            min-height: 84px; padding: 11px 12px 11px 15px;
+            border-radius: 16px; border: 1px solid var(--border);
+            background: var(--panel); text-align: left; cursor: pointer;
+            display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+            transition: transform .12s ease, background .15s ease, border-color .15s ease;
+            touch-action: manipulation;
         }
-        .tabs {
-            display: flex; gap: 8px; overflow-x: auto; padding: 0 12px;
-            scrollbar-width: none; -webkit-overflow-scrolling: touch;
+        .menu-btn::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+            background: var(--c); opacity: 0.9;
         }
-        .tabs::-webkit-scrollbar { display: none; }
-        .tab {
-            flex: 0 0 auto; padding: 9px 14px; border-radius: 999px;
-            border: 1px solid var(--border); background: var(--panel);
-            color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
-            white-space: nowrap; transition: all .15s ease;
-        }
-        .tab.active {
-            background: rgba(42,171,238,0.18); border-color: rgba(42,171,238,0.7);
-            color: #fff; box-shadow: 0 0 0 1px rgba(42,171,238,0.25) inset;
+        .menu-btn[data-points="7"] { --c: #ff453a; }
+        .menu-btn[data-points="4"] { --c: #ff9f0a; }
+        .menu-btn[data-points="3"] { --c: #ffd60a; }
+        .menu-btn[data-points="2"] { --c: #64d2ff; }
+        .menu-btn[data-points="1"] { --c: #30d158; }
+        .menu-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
+        .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 62px; }
+        .menu-points { font-size: 20px; font-weight: 800; line-height: 1.1; }
+        .menu-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+        .menu-arrow {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            font-size: 24px; line-height: 1; color: var(--muted);
         }
 
-        .content { padding: 12px 12px 0; }
-        .group { margin-bottom: 18px; }
-        .group-head {
-            display: flex; align-items: center; gap: 10px;
-            margin: 4px 2px 9px; font-size: 13px; font-weight: 800;
-            text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted);
-        }
-        .group-pill {
-            padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
-            color: #0b0d11; background: var(--warning); letter-spacing: 0;
-        }
-        .group[data-points="7"] .group-pill { background: #ff453a; color: #fff; }
-        .group[data-points="4"] .group-pill { background: #ff9f0a; color: #111; }
-        .group[data-points="3"] .group-pill { background: #ffd60a; color: #111; }
-        .group[data-points="2"] .group-pill { background: #64d2ff; color: #111; }
-        .group[data-points="1"] .group-pill { background: #30d158; color: #08140b; }
-
-        .error-list { display: flex; flex-direction: column; gap: 8px; }
+        .submenu-hint { margin: 0 2px 8px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+        .error-list { display: flex; flex-direction: column; gap: 7px; }
         .error-btn {
-            width: 100%; display: flex; align-items: flex-start; gap: 10px;
-            padding: 12px 12px; text-align: left; cursor: pointer;
-            border-radius: 14px; border: 1px solid var(--border);
+            width: 100%; display: flex; align-items: flex-start; gap: 8px;
+            padding: 10px 10px; text-align: left; cursor: pointer;
+            border-radius: 12px; border: 1px solid var(--border);
             background: var(--panel); color: var(--text);
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
             touch-action: manipulation;
         }
         .error-btn:active { transform: scale(0.985); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
         .error-code {
-            flex: 0 0 auto; min-width: 48px; padding: 3px 7px; border-radius: 8px;
+            flex: 0 0 auto; min-width: 44px; padding: 2px 6px; border-radius: 7px;
             background: rgba(255,255,255,0.07); border: 1px solid var(--border);
-            color: var(--muted); font-size: 12px; font-weight: 800; text-align: center;
+            color: var(--muted); font-size: 11px; font-weight: 800; text-align: center;
             font-variant-numeric: tabular-nums; line-height: 1.3;
         }
-        .error-text { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.32; }
-        .error-pts {
-            flex: 0 0 auto; align-self: center; font-size: 12px; font-weight: 800;
-            color: var(--warning); white-space: nowrap;
-        }
+        .error-text { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
 
-        body.busy .error-btn { pointer-events: none; opacity: 0.6; }
+        body.busy .error-btn, body.busy .menu-btn { pointer-events: none; opacity: 0.6; }
 
         .busy-bar {
             position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
@@ -213,8 +202,6 @@
             font-size: 11px; color: #cfe8ff; word-break: break-all;
         }
         @media (min-width: 560px) {
-            .content { max-width: 640px; margin: 0 auto; }
-            .tabs { max-width: 640px; margin: 0 auto; }
             .modal-backdrop { align-items: center; }
             .sheet { border-radius: 22px; border: 1px solid var(--border); padding-bottom: 18px; }
         }
@@ -223,8 +210,9 @@
 <body>
 <header class="header">
     <div class="header-row">
+        <button class="icon-btn back-btn" id="backBtn" type="button" aria-label="Назад" title="Назад" hidden>‹</button>
         <div class="title-wrap">
-            <div class="title">Ошибки ГИБДД</div>
+            <div class="title" id="titleText">Ошибки ГИБДД</div>
             <div class="subtitle"><span class="dot" id="statusDot"></span><span id="statusText">Настройте бота в настройках</span></div>
         </div>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
@@ -235,10 +223,6 @@
         </button>
     </div>
 </header>
-
-<div class="tabs-wrap">
-    <div class="tabs" id="tabs"></div>
-</div>
 
 <main class="content" id="content"></main>
 
@@ -285,7 +269,7 @@
     'use strict';
 
     var STORAGE_KEY = 'tgbot_geo_settings_v1';
-    var state = { settings: loadSettings(), points: 'all', busy: false, toastTimer: null };
+    var state = { settings: loadSettings(), points: null, busy: false, toastTimer: null };
 
     function loadSettings() {
         try {
@@ -460,80 +444,108 @@
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
-    function renderTabs() {
-        var tabs = document.getElementById('tabs');
-        tabs.innerHTML = '';
-        var groups = window.TGBOT_ERROR_GROUPS || [];
-        var items = [{ id: 'all', label: 'Все' }];
-        groups.forEach(function (g) {
-            items.push({ id: String(g.points), label: pluralPoints(g.points) });
-        });
-        items.forEach(function (t) {
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tab' + (String(state.points) === t.id ? ' active' : '');
-            btn.textContent = t.label;
-            btn.addEventListener('click', function () {
-                state.points = t.id;
-                renderTabs();
-                renderContent();
-            });
-            tabs.appendChild(btn);
-        });
+    function pluralErrors(n) {
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return 'нарушение';
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'нарушения';
+        return 'нарушений';
     }
 
-    function renderContent() {
+    function renderApp() {
         var content = document.getElementById('content');
+        var back = document.getElementById('backBtn');
+        var title = document.getElementById('titleText');
         content.innerHTML = '';
+        if (state.points === null) {
+            back.hidden = true;
+            title.textContent = 'Ошибки ГИБДД';
+            renderMainMenu(content);
+            return;
+        }
         var groups = window.TGBOT_ERROR_GROUPS || [];
-        groups.forEach(function (group) {
-            if (state.points !== 'all' && String(group.points) !== String(state.points)) return;
-            var section = document.createElement('section');
-            section.className = 'group';
-            section.dataset.points = String(group.points);
+        var group = null;
+        for (var i = 0; i < groups.length; i++) {
+            if (String(groups[i].points) === String(state.points)) {
+                group = groups[i];
+                break;
+            }
+        }
+        if (!group) {
+            state.points = null;
+            renderApp();
+            return;
+        }
+        back.hidden = false;
+        title.textContent = pluralPoints(group.points);
+        renderGroupList(content, group);
+    }
 
-            var head = document.createElement('div');
-            head.className = 'group-head';
-            var pill = document.createElement('span');
-            pill.className = 'group-pill';
-            pill.textContent = pluralPoints(group.points);
-            var headText = document.createElement('span');
-            headText.textContent = group.title.replace(/\s*—\s*.*$/, '');
-            head.appendChild(pill);
-            head.appendChild(headText);
-            section.appendChild(head);
+    function renderMainMenu(content) {
+        var grid = document.createElement('div');
+        grid.className = 'menu-grid';
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'menu-btn';
+            btn.dataset.points = String(group.points);
 
-            var list = document.createElement('div');
-            list.className = 'error-list';
-            (group.items || []).forEach(function (item) {
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'error-btn';
-                btn.dataset.code = item.code;
+            var points = document.createElement('span');
+            points.className = 'menu-points';
+            points.textContent = pluralPoints(group.points);
 
-                var code = document.createElement('span');
-                code.className = 'error-code';
-                code.textContent = item.code;
+            var count = document.createElement('span');
+            count.className = 'menu-count';
+            var total = (group.items || []).length;
+            count.textContent = total + ' ' + pluralErrors(total);
 
-                var text = document.createElement('span');
-                text.className = 'error-text';
-                text.textContent = item.title;
+            var arrow = document.createElement('span');
+            arrow.className = 'menu-arrow';
+            arrow.textContent = '›';
 
-                var pts = document.createElement('span');
-                pts.className = 'error-pts';
-                pts.textContent = pluralPoints(group.points);
-
-                btn.appendChild(code);
-                btn.appendChild(text);
-                btn.appendChild(pts);
-                btn.addEventListener('click', function () {
-                    handleMistakeClick(group, item);
-                });
-                list.appendChild(btn);
+            btn.appendChild(points);
+            btn.appendChild(count);
+            btn.appendChild(arrow);
+            btn.addEventListener('click', function () {
+                state.points = String(group.points);
+                window.scrollTo(0, 0);
+                renderApp();
             });
-            section.appendChild(list);
-            content.appendChild(section);
+            grid.appendChild(btn);
         });
+        content.appendChild(grid);
+    }
+
+    function renderGroupList(content, group) {
+        var hint = document.createElement('div');
+        hint.className = 'submenu-hint';
+        hint.textContent = 'Нажмите на нарушение — отправится отчёт с геометкой';
+        content.appendChild(hint);
+
+        var list = document.createElement('div');
+        list.className = 'error-list';
+        (group.items || []).forEach(function (item) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'error-btn';
+            btn.dataset.code = item.code;
+
+            var code = document.createElement('span');
+            code.className = 'error-code';
+            code.textContent = item.code;
+
+            var text = document.createElement('span');
+            text.className = 'error-text';
+            text.textContent = item.title;
+
+            btn.appendChild(code);
+            btn.appendChild(text);
+            btn.addEventListener('click', function () {
+                handleMistakeClick(group, item);
+            });
+            list.appendChild(btn);
+        });
+        content.appendChild(list);
     }
 
     function openSettings() {
@@ -616,11 +628,16 @@
             showToast('Настройки сохранены.', 'success', 2200);
         });
         document.getElementById('checkBtn').addEventListener('click', checkSettings);
+        document.getElementById('backBtn').addEventListener('click', function () {
+            if (state.points === null) return;
+            state.points = null;
+            window.scrollTo(0, 0);
+            renderApp();
+        });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSettings();
         });
-        renderTabs();
-        renderContent();
+        renderApp();
         updateStatus();
         if (!state.settings) {
             setTimeout(openSettings, 250);
