@@ -419,7 +419,7 @@
         var yandexUrl = 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
         await telegramApi(settings.token, 'sendMessage', {
             chat_id: settings.chatId,
-            text: '⚠️ ' + escapeHtml(title) + '\n' + escapeHtml(pointsText) + '\n📍 <a href="' + yandexUrl + '">открыть в яндекс картах</a>',
+            text: '<b>' + escapeHtml(pointsText) + '</b>\n' + escapeHtml(title) + '\n📍 <a href="' + yandexUrl + '">открыть в яндекс картах</a>',
             parse_mode: 'HTML',
             reply_parameters: { message_id: location.message_id },
             link_preview_options: { is_disabled: true }
