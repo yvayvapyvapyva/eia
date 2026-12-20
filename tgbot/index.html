@@ -323,6 +323,14 @@
         return n + ' баллов';
     }
 
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     function normalizeChatId(raw) {
         var s = String(raw || '').trim();
         if (!s) return { error: 'Укажите канал или чат.' };
@@ -411,7 +419,8 @@
         var yandexUrl = 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
         await telegramApi(settings.token, 'sendMessage', {
             chat_id: settings.chatId,
-            text: '⚠️ ' + title + '\n' + pointsText + '\n📍 ' + yandexUrl,
+            text: '⚠️ ' + escapeHtml(title) + '\n' + escapeHtml(pointsText) + '\n📍 <a href="' + yandexUrl + '">открыть в яндекс картах</a>',
+            parse_mode: 'HTML',
             reply_parameters: { message_id: location.message_id },
             link_preview_options: { is_disabled: true }
         });
