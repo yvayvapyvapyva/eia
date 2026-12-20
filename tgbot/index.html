@@ -513,7 +513,7 @@
         await sendLocationReport(settings, text, latitude, longitude, accuracy);
     }
 
-    function runGeoReport(sender, successText) {
+    function runGeoReport(sender, successText, onSuccess) {
         if (state.busy) return;
         if (!state.settings) {
             openSettings();
@@ -537,6 +537,7 @@
             sender(settings, c).then(function () {
                 setBusy(false);
                 showToast(successText, 'success');
+                if (typeof onSuccess === 'function') onSuccess();
             }).catch(function (err) {
                 setBusy(false);
                 showToast('Ошибка Telegram: ' + (err.message || 'не удалось отправить'), 'error', 5000);
@@ -550,7 +551,10 @@
     function handleMistakeClick(group, item) {
         runGeoReport(function (settings, c) {
             return sendMistake(settings, group, item, c.latitude, c.longitude, c.accuracy);
-        }, 'Отправлено: ' + item.code + ' · ' + pluralPoints(group.points));
+        }, 'Отправлено: ' + item.code + ' · ' + pluralPoints(group.points), function () {
+            state.points = null;
+            renderErrors();
+        });
     }
 
     function handleTaskClick(task) {
