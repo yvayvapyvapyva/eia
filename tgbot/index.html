@@ -408,9 +408,10 @@
             locationPayload.horizontal_accuracy = Math.min(1500, Math.round(accuracy));
         }
         var location = await telegramApi(settings.token, 'sendLocation', locationPayload);
+        var yandexUrl = 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
         await telegramApi(settings.token, 'sendMessage', {
             chat_id: settings.chatId,
-            text: '⚠️ ' + title + '\n' + pointsText + '\n📍 ' + latitude.toFixed(6) + ', ' + longitude.toFixed(6),
+            text: '⚠️ ' + title + '\n' + pointsText + '\n📍 ' + yandexUrl,
             reply_parameters: { message_id: location.message_id }
         });
     }
