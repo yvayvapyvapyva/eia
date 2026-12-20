@@ -69,21 +69,21 @@
             width: 100%; max-width: 640px; margin: 0 auto;
         }
         .pane {
-            flex: 1 1 0; min-height: 0; overflow-y: auto;
-            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+            flex: 1 1 0; min-height: 0; overflow: hidden;
+            display: flex; flex-direction: column;
             padding: 8px 10px;
         }
         .tasks-pane { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
+        .errors-pane { padding-bottom: calc(8px + var(--safe-bottom)); }
         body.errors-fullscreen .tasks-pane { display: none; }
-        body.errors-fullscreen .errors-pane { padding-bottom: calc(18px + var(--safe-bottom)); }
+        body.errors-fullscreen .errors-pane { padding-bottom: calc(12px + var(--safe-bottom)); }
         body.errors-fullscreen .error-btn { padding: 11px 12px; gap: 10px; }
         body.errors-fullscreen .error-text { font-size: 14px; }
         body.errors-fullscreen .error-code { min-width: 46px; padding: 3px 6px; font-size: 12px; }
         .pane-head {
-            position: sticky; top: -8px; z-index: 5;
+            flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
-            margin: -8px 0 6px; padding: 8px 0 6px;
-            background: rgba(15,17,21,0.97);
+            margin: 0 0 6px; padding: 0;
         }
         .pane-title {
             font-size: 12px; font-weight: 800; text-transform: uppercase;
@@ -96,13 +96,19 @@
         }
         .pane-back:active { transform: scale(0.94); background: var(--panel2); }
 
-        .tasks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+        .tasks-grid {
+            flex: 1 1 0; min-height: 0; overflow-y: auto;
+            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-rows: minmax(40px, 1fr); gap: 6px; align-content: stretch;
+        }
         .task-btn {
-            width: 100%; max-width: 100%; min-width: 0;
+            width: 100%; max-width: 100%; min-width: 0; height: 100%;
             min-height: 40px; padding: 7px 8px; border-radius: 11px;
             border: 1px solid var(--border); background: var(--panel);
             text-align: left; font-size: 12.5px; font-weight: 700; line-height: 1.2;
             cursor: pointer; touch-action: manipulation; overflow: hidden;
+            display: flex; align-items: center;
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
         }
         .task-text {
@@ -112,12 +118,21 @@
         .task-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(48,209,88,0.55); }
         .task-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
-        .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+        #errorsContent {
+            flex: 1 1 0; min-height: 0; overflow-y: auto;
+            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+            display: flex; flex-direction: column;
+        }
+        .menu-grid {
+            flex: 1 1 0; min-height: 0;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-rows: minmax(52px, 1fr); gap: 7px; align-content: stretch;
+        }
         .menu-btn {
             --c: var(--warning);
-            width: 100%; max-width: 100%; min-width: 0;
+            width: 100%; max-width: 100%; min-width: 0; height: 100%;
             position: relative; overflow: hidden;
-            min-height: 66px; padding: 8px 28px 8px 14px;
+            min-height: 0; padding: 8px 28px 8px 14px;
             border-radius: 14px; border: 1px solid var(--border);
             background: var(--panel); text-align: left; cursor: pointer;
             display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
@@ -134,7 +149,7 @@
         .menu-btn[data-points="2"] { --c: #64d2ff; }
         .menu-btn[data-points="1"] { --c: #30d158; }
         .menu-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
-        .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 52px; }
+        .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
         .menu-points { font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
         .menu-count { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
         .menu-arrow {
@@ -142,8 +157,8 @@
             font-size: 22px; line-height: 1; color: var(--muted);
         }
 
-        .submenu-hint { margin: 0 2px 7px; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
-        .error-list { display: flex; flex-direction: column; gap: 6px; }
+        .submenu-hint { flex: 0 0 auto; margin: 0 2px 7px; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+        .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
         .error-btn {
             width: 100%; max-width: 100%; min-width: 0;
             display: flex; align-items: flex-start; gap: 8px;
