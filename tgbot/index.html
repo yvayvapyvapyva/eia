@@ -75,8 +75,12 @@
         }
         .tasks-pane { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
         .errors-pane { padding-bottom: calc(8px + var(--safe-bottom)); }
+        body.errors-fullscreen .header { display: none; }
         body.errors-fullscreen .tasks-pane { display: none; }
-        body.errors-fullscreen .errors-pane { padding-bottom: calc(12px + var(--safe-bottom)); }
+        body.errors-fullscreen .errors-pane {
+            padding-top: calc(8px + var(--safe-top));
+            padding-bottom: calc(12px + var(--safe-bottom));
+        }
         body.errors-fullscreen .error-btn { padding: 11px 12px; gap: 10px; }
         body.errors-fullscreen .error-text { font-size: 14px; }
         body.errors-fullscreen .error-code { min-width: 46px; padding: 3px 6px; font-size: 12px; }
