@@ -9,6 +9,7 @@
 | `avtodrom/` | 3D-автодром: площадка, машина, реплеи, упражнения |
 | `scep/` | «Сцепление — 3D модель»: тренажёр сцепления и КПП |
 | `pad/` | PAD: разбор дорожных ситуаций, сцены и просмотрщик |
+| `tgbot/` | Отправка ошибок ПДД с геометкой в Telegram |
 | `worker/` | Общий Cloudflare Worker: отчёты о запуске и проверка подписки на канал |
 
 ## avtodrom
@@ -69,11 +70,22 @@ https://eia.website.yandexcloud.net/pad/
 https://eia.website.yandexcloud.net/pad/viewer.html
 ```
 
+## tgbot
+
+Статическая страница в `tgbot/`: кнопки ошибок экзаменационного листа ГИБДД,
+разовая отправка текущей геопозиции в канал/чат Telegram через `sendVenue`
+без базы данных и сервера. Токен бота и канал задаются в настройках страницы
+и хранятся в `localStorage` браузера.
+
+```text
+https://yvayvapyvapyva.github.io/eia/tgbot/
+```
+
 ## GitHub Pages
 
 Сборка публикуется workflow `.github/workflows/pages.yml`: он собирает
-сайт из `avtodrom/deploy` (`/avtodrom/`), `scep/build` (`/scep/`) и
-`pad/deploy-2files` (`/pad/`). Корневого `index.html` нет, поэтому `/eia/`
+сайт из `avtodrom/deploy` (`/avtodrom/`), `scep/build` (`/scep/`),
+`pad/deploy-2files` (`/pad/`) и `tgbot/` (`/tgbot/`). Корневого `index.html` нет, поэтому `/eia/`
 отдаёт 404.
 
 Что сделать один раз в GitHub:
