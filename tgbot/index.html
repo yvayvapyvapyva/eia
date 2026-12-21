@@ -122,6 +122,12 @@
         }
         .task-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(48,209,88,0.55); }
         .task-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        .task-btn.done { border-color: rgba(48,209,88,0.5); background: rgba(48,209,88,0.10); }
+        .task-text { flex: 1 1 auto; min-width: 0; }
+        .task-mark {
+            flex: 0 0 auto; margin-left: 4px; color: var(--accent);
+            font-size: 12px; font-weight: 800; white-space: nowrap;
+        }
 
         #errorsContent {
             flex: 1 1 0; min-height: 0; overflow-y: auto;
@@ -185,6 +191,13 @@
             overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
             font-size: 13px; font-weight: 600; line-height: 1.28;
         }
+        .error-btn.used { border-color: rgba(48,209,88,0.35); }
+        .error-count {
+            flex: 0 0 auto; align-self: center; padding: 2px 6px; border-radius: 999px;
+            background: rgba(48,209,88,0.18); color: var(--accent);
+            font-size: 11px; font-weight: 800; white-space: nowrap;
+        }
+        .menu-count.used { color: var(--accent); }
 
         body.busy .error-btn, body.busy .menu-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
 
@@ -290,6 +303,12 @@
             <div class="title">Экзамен ПДД</div>
             <div class="subtitle"><span class="dot" id="statusDot"></span><span id="statusText">Настройте бота в настройках</span></div>
         </div>
+        <button class="icon-btn" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+                <path d="M3 4v5h5"></path>
+            </svg>
+        </button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
@@ -357,7 +376,8 @@
     'use strict';
 
     var STORAGE_KEY = 'tgbot_geo_settings_v1';
-    var state = { settings: loadSettings(), points: null, busy: false, toastTimer: null };
+    var PROGRESS_KEY = 'tgbot_progress_v1';
+    var state = { settings: loadSettings(), progress: loadProgress(), points: null, busy: false, toastTimer: null };
 
     function loadSettings() {
         try {
@@ -367,6 +387,47 @@
             if (!obj || !obj.token || !obj.chatId) return null;
             return { token: String(obj.token), chatId: String(obj.chatId) };
         } catch (e) { return null; }
+    }
+
+    function cleanCountMap(value) {
+        var result = {};
+        if (!value || typeof value !== 'object') return result;
+        Object.keys(value).forEach(function (key) {
+            var n = parseInt(value[key], 10);
+            if (isFinite(n) && n > 0) result[key] = n;
+        });
+        return result;
+    }
+
+    function loadProgress() {
+        try {
+            var raw = localStorage.getItem(PROGRESS_KEY);
+            if (!raw) return { tasks: {}, errors: {} };
+            var obj = JSON.parse(raw) || {};
+            return {
+                tasks: cleanCountMap(obj.tasks),
+                errors: cleanCountMap(obj.errors)
+            };
+        } catch (e) {
+            return { tasks: {}, errors: {} };
+        }
+    }
+
+    function saveProgress() {
+        try {
+            localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.progress));
+        } catch (e) {}
+    }
+
+    function incrementTask(task) {
+        state.progress.tasks[task] = (state.progress.tasks[task] || 0) + 1;
+        saveProgress();
+        renderTasks();
+    }
+
+    function incrementError(code) {
+        state.progress.errors[code] = (state.progress.errors[code] || 0) + 1;
+        saveProgress();
     }
 
     function saveSettings(settings) {
@@ -550,7 +611,9 @@
 
     function handleMistakeClick(group, item) {
         runGeoReport(function (settings, c) {
-            return sendMistake(settings, group, item, c.latitude, c.longitude, c.accuracy);
+            return sendMistake(settings, group, item, c.latitude, c.longitude, c.accuracy).then(function () {
+                incrementError(item.code);
+            });
         }, 'Отправлено: ' + item.code + ' · ' + pluralPoints(group.points), function () {
             state.points = null;
             renderErrors();
@@ -559,7 +622,9 @@
 
     function handleTaskClick(task) {
         runGeoReport(function (settings, c) {
-            return sendTask(settings, task, c.latitude, c.longitude, c.accuracy);
+            return sendTask(settings, task, c.latitude, c.longitude, c.accuracy).then(function () {
+                incrementTask(task);
+            });
         }, 'Отправлено задание: ' + task);
     }
 
@@ -576,13 +641,21 @@
         if (!grid) return;
         grid.innerHTML = '';
         (window.TGBOT_TASKS || []).forEach(function (task) {
+            var count = state.progress.tasks[task] || 0;
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'task-btn';
+            btn.className = 'task-btn' + (count > 0 ? ' done' : '');
+            btn.dataset.task = task;
             var label = document.createElement('span');
             label.className = 'task-text';
             label.textContent = task;
             btn.appendChild(label);
+            if (count > 0) {
+                var mark = document.createElement('span');
+                mark.className = 'task-mark';
+                mark.textContent = count > 1 ? '✓ ' + count : '✓';
+                btn.appendChild(mark);
+            }
             btn.addEventListener('click', function () {
                 handleTaskClick(task);
             });
@@ -639,7 +712,16 @@
             var count = document.createElement('span');
             count.className = 'menu-count';
             var total = (group.items || []).length;
-            count.textContent = total + ' ' + pluralErrors(total);
+            var used = 0;
+            (group.items || []).forEach(function (item) {
+                used += state.progress.errors[item.code] || 0;
+            });
+            if (used > 0) {
+                count.textContent = 'нажато ' + used + ' из ' + total;
+                count.className += ' used';
+            } else {
+                count.textContent = total + ' ' + pluralErrors(total);
+            }
 
             var arrow = document.createElement('span');
             arrow.className = 'menu-arrow';
@@ -661,9 +743,10 @@
         var list = document.createElement('div');
         list.className = 'error-list';
         (group.items || []).forEach(function (item) {
+            var count = state.progress.errors[item.code] || 0;
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'error-btn';
+            btn.className = 'error-btn' + (count > 0 ? ' used' : '');
             btn.dataset.code = item.code;
 
             var code = document.createElement('span');
@@ -676,6 +759,12 @@
 
             btn.appendChild(code);
             btn.appendChild(text);
+            if (count > 0) {
+                var badge = document.createElement('span');
+                badge.className = 'error-count';
+                badge.textContent = '×' + count;
+                btn.appendChild(badge);
+            }
             btn.addEventListener('click', function () {
                 handleMistakeClick(group, item);
             });
@@ -764,6 +853,15 @@
             showToast('Настройки сохранены.', 'success', 2200);
         });
         document.getElementById('checkBtn').addEventListener('click', checkSettings);
+        document.getElementById('resetBtn').addEventListener('click', function () {
+            if (!window.confirm('Сбросить отметки заданий и счётчики ошибок?')) return;
+            state.progress = { tasks: {}, errors: {} };
+            saveProgress();
+            state.points = null;
+            renderTasks();
+            renderErrors();
+            showToast('Прогресс сброшен.', 'success', 2200);
+        });
         document.getElementById('backBtn').addEventListener('click', function () {
             if (state.points === null) return;
             state.points = null;
