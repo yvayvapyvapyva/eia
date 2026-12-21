@@ -419,17 +419,27 @@
         .map-info-title { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
         .map-info-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
         .map-info-close { float: right; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255,255,255,0.08); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
+        .map-marker { position: relative; width: 44px; height: 44px; cursor: pointer; }
+        .map-car {
+            position: absolute; left: 50%; top: 50%; width: 22px; height: 40px;
+            object-fit: contain; object-position: center;
+            transform-origin: 50% 50%;
+            transform: translate(-50%, -50%) rotate(var(--heading, 0deg));
+            pointer-events: none; user-select: none; -webkit-user-select: none;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65));
+        }
         .map-pin {
+            position: absolute; left: 50%; bottom: calc(100% + 2px);
+            transform: translateX(-50%);
             width: 32px; height: 32px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.55);
-            font-size: 11px; font-weight: 800; color: #fff; cursor: pointer;
-            transform: translate(-50%, -50%); user-select: none; -webkit-user-select: none;
-            touch-action: manipulation;
+            font-size: 11px; font-weight: 800; color: #fff;
+            user-select: none; -webkit-user-select: none; touch-action: manipulation;
         }
         .map-pin.error { background: #ff453a; }
         .map-pin.task { background: #30d158; color: #08140b; }
-        .map-pin.selected { box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 4px 14px rgba(0,0,0,0.6); }
+        .map-marker.selected .map-pin { box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 4px 14px rgba(0,0,0,0.6); }
         @media (min-width: 560px) {
             .modal-backdrop { align-items: center; }
             .sheet { border-radius: 22px; border: 1px solid var(--border); padding-bottom: 18px; }
@@ -1399,7 +1409,7 @@
                 zoomRange: { min: 0, max: 21 },
                 mode: 'raster',
                 projection: api.projections.sphericalMercator,
-                behaviors: ['drag', 'scrollZoom', 'dblClick', 'pinchZoom', 'pinchRotate', 'mouseRotate']
+                behaviors: ['drag', 'scrollZoom', 'dblClick', 'pinchZoom']
             });
             reportMap.addChild(new YMapDefaultFeaturesLayer({ zIndex: 100000 }));
             return reportMap;
@@ -1517,8 +1527,20 @@
         clearReportMapMarkers();
         state.reports.forEach(function (report, index) {
             var el = document.createElement('div');
-            el.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
-            el.textContent = report.type === 'error' ? String(Number(report.points) || '') : '✓';
+            el.className = 'map-marker';
+            var car = document.createElement('img');
+            car.className = 'map-car';
+            car.src = 'pic/1.png';
+            car.alt = '';
+            car.draggable = false;
+            var heading = (report.heading != null && isFinite(report.heading))
+                ? Number(report.heading) : 0;
+            car.style.setProperty('--heading', heading + 'deg');
+            var pin = document.createElement('div');
+            pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
+            pin.textContent = report.type === 'error' ? String(Number(report.points) || '') : '✓';
+            el.appendChild(car);
+            el.appendChild(pin);
             el.addEventListener('click', function (event) {
                 event.stopPropagation();
                 selectMapReport(index);
