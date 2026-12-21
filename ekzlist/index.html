@@ -7,6 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Ошибки ГИБДД — отправка в Telegram</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
     <style>
         :root {
             --bg: #0f1115;
@@ -355,6 +356,14 @@
             border: 1px dashed var(--border); border-radius: 12px;
         }
         .report-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
+        .open-map-btn {
+            width: 100%; min-height: 52px; margin-bottom: 10px; padding: 0 14px;
+            border-radius: 14px; border: 1px solid rgba(42,171,238,0.65);
+            background: rgba(42,171,238,0.18); color: #fff;
+            font-size: 15px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .open-map-btn:active { transform: scale(0.985); background: rgba(42,171,238,0.28); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .summary-chip {
             padding: 7px 10px; border-radius: 10px; background: var(--panel);
@@ -385,6 +394,42 @@
         .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
         .report-meta { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
         .report-link { color: #7cc4ff; text-decoration: underline; }
+        .map-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
+        .map-wrap { position: relative; width: 100%; height: calc(100dvh - 145px); min-height: 380px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #111; }
+        .report-map { position: absolute; inset: 0; }
+        .map-controls {
+            position: absolute; top: 8px; left: 8px; right: 8px; z-index: 10;
+            display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none;
+        }
+        .map-controls button {
+            min-height: 40px; padding: 0 12px; border-radius: 11px;
+            border: 1px solid rgba(255,255,255,0.18); background: rgba(15,15,15,0.82);
+            color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+            touch-action: manipulation; pointer-events: auto; backdrop-filter: blur(6px);
+        }
+        .map-controls button.active { background: rgba(42,171,238,0.75); border-color: var(--tg); }
+        .map-controls button:active { transform: scale(0.95); }
+        .map-info {
+            position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 10;
+            max-height: 42%; overflow-y: auto; padding: 10px 12px; border-radius: 13px;
+            background: rgba(15,15,15,0.92); border: 1px solid rgba(255,255,255,0.16);
+            color: #fff; font-size: 13px; line-height: 1.35; backdrop-filter: blur(6px);
+        }
+        .map-info-hint { color: var(--muted); font-size: 13px; }
+        .map-info-title { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+        .map-info-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
+        .map-info-close { float: right; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255,255,255,0.08); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
+        .map-pin {
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.55);
+            font-size: 11px; font-weight: 800; color: #fff; cursor: pointer;
+            transform: translate(-50%, -50%); user-select: none; -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .map-pin.error { background: #ff453a; }
+        .map-pin.task { background: #30d158; color: #08140b; }
+        .map-pin.selected { box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 4px 14px rgba(0,0,0,0.6); }
         @media (min-width: 560px) {
             .modal-backdrop { align-items: center; }
             .sheet { border-radius: 22px; border: 1px solid var(--border); padding-bottom: 18px; }
@@ -444,8 +489,21 @@
 </main>
 
 <section class="report-screen" id="reportScreen" hidden>
+    <button class="open-map-btn" id="openMapBtn" type="button">🗺 Показать все точки на карте</button>
     <div class="report-summary" id="reportSummary"></div>
     <div class="report-list" id="reportList"></div>
+</section>
+
+<section class="map-screen" id="mapScreen" hidden>
+    <div class="map-wrap">
+        <div class="report-map" id="reportMap"></div>
+        <div class="map-controls">
+            <button type="button" id="mapSatBtn">Спутник</button>
+            <button type="button" id="mapHybridBtn">Гибрид</button>
+            <button type="button" id="mapFitBtn">Все точки</button>
+        </div>
+        <div class="map-info" id="mapInfo"><div class="map-info-hint">Нажмите на метку, чтобы увидеть подробности</div></div>
+    </div>
 </section>
 
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
@@ -504,6 +562,8 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="mapEngine.js?v=1"></script>
 <script src="errors.js"></script>
 <script src="tasks.js"></script>
 <script>
@@ -514,6 +574,10 @@
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
     var state = { settings: loadSettings(), reports: loadReports(), enabled: loadEnabled(), points: null, screen: 'main', busy: false, toastTimer: null };
+    var reportMap = null;
+    var reportMapReady = null;
+    var reportMapMarkers = [];
+    var reportMapSelected = null;
 
     function loadSettings() {
         try {
@@ -974,16 +1038,30 @@
     }
 
     function setScreen(screen) {
-        state.screen = screen === 'report' ? 'report' : 'main';
+        state.screen = screen === 'report' || screen === 'map' ? screen : 'main';
         var isReport = state.screen === 'report';
-        document.getElementById('mainScreen').hidden = isReport;
+        var isMap = state.screen === 'map';
+        document.getElementById('mainScreen').hidden = state.screen !== 'main';
         document.getElementById('reportScreen').hidden = !isReport;
-        document.getElementById('reportBackBtn').hidden = !isReport;
-        document.getElementById('resetBtn').hidden = isReport;
-        document.getElementById('reportBtn').hidden = isReport;
+        document.getElementById('mapScreen').hidden = !isMap;
+        document.getElementById('reportBackBtn').hidden = state.screen === 'main';
+        document.getElementById('resetBtn').hidden = state.screen !== 'main';
+        document.getElementById('reportBtn').hidden = state.screen !== 'main';
         document.getElementById('sendAllBtn').hidden = !isReport;
-        document.getElementById('headerTitle').textContent = isReport ? 'Отчёт' : 'Экзамен ПДД';
+        document.getElementById('headerTitle').textContent = isMap ? 'Карта' : (isReport ? 'Отчёт' : 'Экзамен ПДД');
         if (isReport) renderReportScreen();
+        if (isMap) {
+            ensureReportMap().then(function () {
+                if (state.screen !== 'map') return;
+                if (reportMap && reportMap._map) {
+                    try { reportMap._map.resize(); } catch (e) {}
+                }
+                renderReportMap();
+                updateMapControls();
+            }).catch(function (err) {
+                showToast('Не удалось открыть карту: ' + (err.message || 'ошибка'), 'error', 5000);
+            });
+        }
         updateSendButton();
     }
 
@@ -1001,6 +1079,8 @@
         var summary = document.getElementById('reportSummary');
         var list = document.getElementById('reportList');
         if (!summary || !list) return;
+        var mapBtn = document.getElementById('openMapBtn');
+        if (mapBtn) mapBtn.hidden = state.reports.length === 0;
         summary.innerHTML = '';
         list.innerHTML = '';
         var tasks = 0;
@@ -1300,6 +1380,158 @@
         content.appendChild(list);
     }
 
+    function ensureReportMap() {
+        if (reportMap) return Promise.resolve(reportMap);
+        if (reportMapReady) return reportMapReady;
+        reportMapReady = Promise.resolve().then(function () {
+            if (typeof ymaps3 === 'undefined' || typeof maplibregl === 'undefined') {
+                throw new Error('карта недоступна без интернета');
+            }
+            return ymaps3.ready;
+        }).then(function () {
+            var center = [43.9968, 56.3269];
+            if (state.reports.length) center = [state.reports[0].lon, state.reports[0].lat];
+            reportMap = new ymaps3.YMap(document.getElementById('reportMap'), {
+                location: { center: center, zoom: 17 },
+                zoomRounding: 'smooth',
+                zoomRange: { min: 0, max: 21 },
+                mode: 'raster',
+                projection: ymaps3.projections.sphericalMercator,
+                behaviors: ['drag', 'scrollZoom', 'dblClick', 'pinchZoom', 'pinchRotate', 'mouseRotate']
+            });
+            reportMap.addChild(new ymaps3.YMapDefaultFeaturesLayer({ zIndex: 100000 }));
+            return reportMap;
+        }).catch(function (err) {
+            reportMapReady = null;
+            throw err;
+        });
+        return reportMapReady;
+    }
+
+    function updateMapControls() {
+        var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
+        var satBtn = document.getElementById('mapSatBtn');
+        var hybridBtn = document.getElementById('mapHybridBtn');
+        if (satBtn) satBtn.classList.toggle('active', mode === 'sat');
+        if (hybridBtn) hybridBtn.classList.toggle('active', mode === 'hybrid');
+    }
+
+    function clearReportMapMarkers() {
+        reportMapMarkers.forEach(function (entry) {
+            if (reportMap && entry.marker) {
+                try { reportMap.removeChild(entry.marker); } catch (e) {}
+            }
+        });
+        reportMapMarkers = [];
+        reportMapSelected = null;
+    }
+
+    function renderMapInfo(report) {
+        var info = document.getElementById('mapInfo');
+        if (!info) return;
+        info.innerHTML = '';
+        if (!report) {
+            var hint = document.createElement('div');
+            hint.className = 'map-info-hint';
+            hint.textContent = state.reports.length ? 'Нажмите на метку, чтобы увидеть подробности' : 'Нет точек для отображения';
+            info.appendChild(hint);
+            return;
+        }
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'map-info-close';
+        close.setAttribute('aria-label', 'Закрыть');
+        close.textContent = '×';
+        close.addEventListener('click', function () {
+            reportMapSelected = null;
+            reportMapMarkers.forEach(function (entry) { entry.el.classList.remove('selected'); });
+            renderMapInfo(null);
+        });
+        info.appendChild(close);
+
+        var title = document.createElement('div');
+        title.className = 'map-info-title';
+        title.textContent = report.type === 'error'
+            ? report.code + '. ' + report.title
+            : 'Задание: ' + report.task;
+        info.appendChild(title);
+
+        var d = new Date(report.timestamp || Date.now());
+        var metaText = (isNaN(d.getTime()) ? '' : d.toLocaleString('ru-RU', {
+            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+        }));
+        if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
+        metaText += ' · ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
+        if (report.accuracy != null && isFinite(report.accuracy)) metaText += ' · ±' + Math.round(report.accuracy) + ' м';
+        if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
+
+        var meta = document.createElement('div');
+        meta.className = 'map-info-meta';
+        meta.appendChild(document.createTextNode(metaText + ' · '));
+        var link = document.createElement('a');
+        link.className = 'report-link';
+        link.href = yandexMapsUrl(Number(report.lat), Number(report.lon));
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'открыть в яндекс картах';
+        meta.appendChild(link);
+        info.appendChild(meta);
+    }
+
+    function selectMapReport(index) {
+        if (!state.reports[index]) return;
+        reportMapSelected = index;
+        reportMapMarkers.forEach(function (entry) {
+            entry.el.classList.toggle('selected', entry.index === index);
+        });
+        renderMapInfo(state.reports[index]);
+    }
+
+    function fitReportMap() {
+        if (!reportMap || !state.reports.length) return;
+        var west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+        state.reports.forEach(function (r) {
+            var lon = Number(r.lon), lat = Number(r.lat);
+            if (!isFinite(lon) || !isFinite(lat)) return;
+            if (lon < west) west = lon;
+            if (lon > east) east = lon;
+            if (lat < south) south = lat;
+            if (lat > north) north = lat;
+        });
+        if (!isFinite(west)) return;
+        if (west === east && south === north) {
+            reportMap.update({ location: { center: [west, south], zoom: 18, duration: 0 } });
+            return;
+        }
+        reportMap.fitBounds([[west, south], [east, north]], {
+            padding: { top: 64, right: 40, bottom: 150, left: 40 },
+            maxZoom: 18,
+            duration: 0
+        });
+    }
+
+    function renderReportMap() {
+        if (!reportMap) return;
+        clearReportMapMarkers();
+        state.reports.forEach(function (report, index) {
+            var el = document.createElement('div');
+            el.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
+            el.textContent = report.type === 'error' ? String(Number(report.points) || '') : '✓';
+            el.addEventListener('click', function (event) {
+                event.stopPropagation();
+                selectMapReport(index);
+            });
+            var marker = new ymaps3.YMapMarker({
+                coordinates: [Number(report.lon), Number(report.lat)],
+                draggable: false
+            }, el);
+            reportMap.addChild(marker);
+            reportMapMarkers.push({ marker: marker, el: el, index: index });
+        });
+        renderMapInfo(null);
+        fitReportMap();
+    }
+
     function openSettings() {
         var modal = document.getElementById('settingsModal');
         var tokenInput = document.getElementById('tokenInput');
@@ -1402,9 +1634,23 @@
             window.scrollTo(0, 0);
         });
         document.getElementById('reportBackBtn').addEventListener('click', function () {
-            setScreen('main');
+            setScreen(state.screen === 'map' ? 'report' : 'main');
             window.scrollTo(0, 0);
         });
+        document.getElementById('openMapBtn').addEventListener('click', function () {
+            setScreen('map');
+            window.scrollTo(0, 0);
+        });
+        document.getElementById('mapSatBtn').addEventListener('click', function () {
+            if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('sat');
+            updateMapControls();
+        });
+        document.getElementById('mapHybridBtn').addEventListener('click', function () {
+            if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('hybrid');
+            updateMapControls();
+        });
+        document.getElementById('mapFitBtn').addEventListener('click', fitReportMap);
+        window.addEventListener('padbaselayerchange', updateMapControls);
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSettings();
         });
