@@ -227,22 +227,13 @@
             touch-action: manipulation; flex: 0 0 auto;
         }
         .pick-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-        .pick-details {
-            margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px;
+        .pick-block {
+            margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px;
             background: rgba(255,255,255,0.03); overflow: hidden;
         }
-        .pick-details summary {
-            min-height: 48px; padding: 12px 14px; cursor: pointer; user-select: none;
-            font-size: 15px; font-weight: 800; list-style: none;
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            touch-action: manipulation;
+        .pick-head {
+            padding: 12px 14px 8px; font-size: 15px; font-weight: 800; line-height: 1.3;
         }
-        .pick-details summary::-webkit-details-marker { display: none; }
-        .pick-details summary::after {
-            content: '›'; font-size: 20px; line-height: 1; color: var(--muted);
-            transform: rotate(0deg); transition: transform .15s ease; flex: 0 0 auto;
-        }
-        .pick-details[open] summary::after { transform: rotate(90deg); }
         .pick-actions { display: flex; gap: 8px; padding: 0 12px 10px; }
         .pick-actions button {
             min-height: 42px; padding: 0 16px; border-radius: 10px;
@@ -251,7 +242,7 @@
             touch-action: manipulation;
         }
         .pick-actions button:active { background: rgba(255,255,255,0.14); }
-        .pick-list { max-height: 250px; overflow-y: auto; padding: 0 6px 8px; -webkit-overflow-scrolling: touch; }
+        .pick-list { padding: 0 6px 8px; }
         .pick-group-title {
             padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
             text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
@@ -473,22 +464,22 @@
             <button class="sheet-close" id="settingsClose" type="button" aria-label="Закрыть">✕</button>
         </div>
         <div class="pick-section" style="margin-top:0;padding-top:0;border-top:none;">
-            <details class="pick-details" id="tasksPick">
-                <summary><span id="tasksPickSummary">Задания</span></summary>
+            <div class="pick-block" id="tasksPick">
+                <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
                 <div class="pick-actions">
                     <button type="button" id="tasksAll">Все</button>
                     <button type="button" id="tasksNone">Ничего</button>
                 </div>
                 <div class="pick-list" id="tasksPickList"></div>
-            </details>
-            <details class="pick-details" id="errorsPick">
-                <summary><span id="errorsPickSummary">Ошибки</span></summary>
+            </div>
+            <div class="pick-block" id="errorsPick">
+                <div class="pick-head"><span id="errorsPickSummary">Ошибки</span></div>
                 <div class="pick-actions">
                     <button type="button" id="errorsAll">Все</button>
                     <button type="button" id="errorsNone">Ничего</button>
                 </div>
                 <div class="pick-list" id="errorsPickList"></div>
-            </details>
+            </div>
         </div>
     </div>
 </div>
