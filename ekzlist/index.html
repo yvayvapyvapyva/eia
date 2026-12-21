@@ -360,7 +360,6 @@
             background: rgba(15,15,15,0.92); border: 1px solid rgba(255,255,255,0.16);
             color: #fff; font-size: 13px; line-height: 1.35; backdrop-filter: blur(6px);
         }
-        .map-info-hint { color: var(--muted); font-size: 13px; }
         .map-info-title { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
         .map-info-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
         .map-info-close { float: right; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255,255,255,0.08); color: #fff; font-size: 17px; line-height: 1; cursor: pointer; }
@@ -470,9 +469,8 @@
         <div class="map-controls">
             <button type="button" id="mapSatBtn">Спутник</button>
             <button type="button" id="mapHybridBtn">Гибрид</button>
-            <button type="button" id="mapFitBtn">Все точки</button>
         </div>
-        <div class="map-info" id="mapInfo"><div class="map-info-hint">Нажмите на метку, чтобы увидеть подробности</div></div>
+        <div class="map-info" id="mapInfo" hidden></div>
         <div class="map-nav" id="mapNav" hidden>
             <button type="button" id="mapPrevBtn">‹ Назад</button>
             <span class="map-nav-counter" id="mapNavCounter">1 / 1</span>
@@ -1522,12 +1520,10 @@
         if (!info) return;
         info.innerHTML = '';
         if (!report) {
-            var hint = document.createElement('div');
-            hint.className = 'map-info-hint';
-            hint.textContent = activeReports().length ? 'Нажмите на метку, чтобы увидеть подробности' : 'Нет точек для отображения';
-            info.appendChild(hint);
+            info.hidden = true;
             return;
         }
+        info.hidden = false;
         var close = document.createElement('button');
         close.type = 'button';
         close.className = 'map-info-close';
@@ -1732,7 +1728,6 @@
             if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('hybrid');
             updateMapControls();
         });
-        document.getElementById('mapFitBtn').addEventListener('click', fitReportMap);
         document.getElementById('mapPrevBtn').addEventListener('click', function () { stepMapPoint(-1); });
         document.getElementById('mapNextBtn').addEventListener('click', function () { stepMapPoint(1); });
         window.addEventListener('padbaselayerchange', updateMapControls);
