@@ -502,7 +502,6 @@
 <section class="report-screen" id="reportScreen" hidden>
     <button class="open-map-btn" id="openMapBtn" type="button">🗺 Показать все точки на карте</button>
     <button class="share-report-btn" id="shareReportBtn" type="button">🔗 Поделиться отчётом</button>
-    <button class="share-report-btn import-shared-btn" id="importSharedBtn" type="button" hidden>💾 Сохранить отчёт локально</button>
     <div class="report-summary" id="reportSummary"></div>
     <div class="report-list" id="reportList"></div>
 </section>
@@ -557,10 +556,6 @@
 <script>
 (function () {
     'use strict';
-    if (/^#report=/.test(location.hash || '')) {
-        location.replace('report.html' + location.hash);
-        return;
-    }
 
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
@@ -994,13 +989,16 @@
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
         document.getElementById('reportBackBtn').hidden = state.screen === 'main';
-        document.getElementById('resetBtn').hidden = state.screen !== 'main';
-        document.getElementById('reportBtn').hidden = state.screen !== 'main';
+        document.getElementById('resetBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
+        document.getElementById('reportBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
+        document.getElementById('settingsBtn').hidden = !!state.sharedReports;
         document.getElementById('headerTitle').textContent = isMap
             ? 'Карта'
             : (isReport ? (state.sharedReports ? 'Отчёт по ссылке' : 'Отчёт') : 'Экзамен ПДД');
         var subtitle = document.getElementById('headerSubtitle');
-        if (subtitle) subtitle.textContent = isMap ? 'Точки отчёта' : (isReport ? 'Локальный отчёт' : 'Ошибки и задания');
+        if (subtitle) subtitle.textContent = isMap
+            ? 'Точки отчёта'
+            : (isReport ? (state.sharedReports ? 'Просмотр отчёта' : 'Локальный отчёт') : 'Ошибки и задания');
         if (isReport) renderReportScreen();
         if (isMap) {
             ensureReportMap().then(function () {
@@ -1035,10 +1033,8 @@
         var reports = activeReports();
         var mapBtn = document.getElementById('openMapBtn');
         var shareBtn = document.getElementById('shareReportBtn');
-        var importBtn = document.getElementById('importSharedBtn');
         if (mapBtn) mapBtn.hidden = reports.length === 0;
         if (shareBtn) shareBtn.hidden = reports.length === 0;
-        if (importBtn) importBtn.hidden = !state.sharedReports || reports.length === 0;
         summary.innerHTML = '';
         list.innerHTML = '';
         var tasks = 0;
@@ -1306,7 +1302,7 @@
         var dir = baseUrl.pathname.charAt(baseUrl.pathname.length - 1) === '/'
             ? baseUrl.pathname
             : baseUrl.pathname.replace(/[^/]*$/, '');
-        var url = baseUrl.origin + dir + 'report.html#report=' + encodeReports(reports);
+        var url = baseUrl.origin + dir + '#report=' + encodeReports(reports);
         function fallback() {
             window.prompt('Скопируйте ссылку на отчёт:', url);
         }
@@ -1585,7 +1581,6 @@
             window.scrollTo(0, 0);
         });
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
-        document.getElementById('importSharedBtn').addEventListener('click', importSharedReport);
         document.getElementById('mapSatBtn').addEventListener('click', function () {
             if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('sat');
             updateMapControls();
