@@ -30,7 +30,7 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
-            padding-bottom: calc(86px + var(--safe-bottom));
+            padding-bottom: calc(16px + var(--safe-bottom));
         }
         button, input { font: inherit; }
         button { color: inherit; }
@@ -56,6 +56,7 @@
         }
         .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(48,209,88,0.16); }
         .icon-btn {
+            position: relative;
             flex: 0 0 auto; width: 46px; height: 46px; border-radius: 14px;
             border: 1px solid var(--border); background: var(--panel);
             display: flex; align-items: center; justify-content: center;
@@ -63,6 +64,17 @@
             transition: transform .15s ease, background .15s ease;
         }
         .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
+        .icon-btn:disabled { opacity: 0.45; cursor: default; }
+        .icon-btn.send-ready {
+            background: rgba(42,171,238,0.20); border-color: var(--tg); color: #fff;
+        }
+        .send-badge {
+            position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px;
+            padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
+            font-size: 11px; font-weight: 800; line-height: 1; display: flex;
+            align-items: center; justify-content: center;
+            box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
+        }
         .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
 
         .split {
@@ -196,18 +208,8 @@
 
         body.busy .error-btn, body.busy .menu-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
 
-        .send-all-btn {
-            position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--safe-bottom));
-            z-index: 70; margin: 0 auto; max-width: 616px; height: 56px; padding: 0 18px;
-            border-radius: 16px; border: 1px solid var(--tg); background: var(--tg); color: #fff;
-            font-size: 16px; font-weight: 800; cursor: pointer; touch-action: manipulation;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-            transition: transform .12s ease, opacity .15s ease;
-        }
-        .send-all-btn:active { transform: scale(0.985); }
-        .send-all-btn:disabled { opacity: 0.45; box-shadow: none; }
         .busy-bar {
-            position: fixed; left: 50%; bottom: calc(82px + var(--safe-bottom));
+            position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
             transform: translateX(-50%) translateY(20px);
             z-index: 80; display: none; align-items: center; gap: 10px;
             padding: 11px 16px; border-radius: 999px;
@@ -224,7 +226,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
-            position: fixed; left: 12px; right: 12px; bottom: calc(82px + var(--safe-bottom));
+            position: fixed; left: 12px; right: 12px; bottom: calc(74px + var(--safe-bottom));
             margin: 0 auto; max-width: 440px; z-index: 120;
             padding: 12px 14px; border-radius: 14px;
             background: rgba(23,27,34,0.98); border: 1px solid var(--border);
@@ -364,6 +366,13 @@
                 <path d="M3 4v5h5"></path>
             </svg>
         </button>
+        <button class="icon-btn" id="sendAllBtn" type="button" aria-label="Отправить отчёт" title="Отправить отчёт" disabled>
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <path d="m3 7 9 6 9-6"></path>
+            </svg>
+            <span class="send-badge" id="sendAllCount" hidden></span>
+        </button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
@@ -389,7 +398,6 @@
 
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
 <div class="toast" id="toast"></div>
-<button class="send-all-btn" id="sendAllBtn" type="button" disabled>Отправить отчёт<span id="sendAllCount"></span></button>
 
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet">
@@ -899,8 +907,12 @@
         var countEl = document.getElementById('sendAllCount');
         if (!btn) return;
         var count = state.reports.length;
-        if (countEl) countEl.textContent = count ? ' (' + count + ')' : '';
+        if (countEl) {
+            countEl.hidden = count === 0;
+            countEl.textContent = count > 99 ? '99+' : String(count);
+        }
         btn.disabled = count === 0 || state.busy;
+        btn.classList.toggle('send-ready', count > 0 && !state.busy);
     }
 
     function delay(ms) {
