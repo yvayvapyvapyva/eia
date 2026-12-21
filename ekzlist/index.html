@@ -439,6 +439,9 @@
         }
         .map-pin.error { background: #ff453a; }
         .map-pin.task { background: #30d158; color: #08140b; }
+        .map-marker.no-car .map-pin {
+            bottom: auto; top: 50%; transform: translate(-50%, -50%);
+        }
         .map-marker.selected .map-pin { box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 4px 14px rgba(0,0,0,0.6); }
         @media (min-width: 560px) {
             .modal-backdrop { align-items: center; }
@@ -1438,7 +1441,7 @@
         reportMapSelected = null;
     }
 
-    function renderMapInfo(report) {
+    function renderMapInfo(report, index) {
         var info = document.getElementById('mapInfo');
         if (!info) return;
         info.innerHTML = '';
@@ -1463,9 +1466,10 @@
 
         var title = document.createElement('div');
         title.className = 'map-info-title';
-        title.textContent = report.type === 'error'
+        var prefix = (index != null ? '#' + (index + 1) + ' · ' : '');
+        title.textContent = prefix + (report.type === 'error'
             ? report.code + '. ' + report.title
-            : 'Задание: ' + report.task;
+            : 'Задание: ' + report.task);
         info.appendChild(title);
 
         var d = new Date(report.timestamp || Date.now());
@@ -1496,7 +1500,7 @@
         reportMapMarkers.forEach(function (entry) {
             entry.el.classList.toggle('selected', entry.index === index);
         });
-        renderMapInfo(state.reports[index]);
+        renderMapInfo(state.reports[index], index);
     }
 
     function fitReportMap() {
@@ -1526,20 +1530,21 @@
         if (!reportMap) return;
         clearReportMapMarkers();
         state.reports.forEach(function (report, index) {
+            var hasHeading = report.heading != null && isFinite(report.heading);
             var el = document.createElement('div');
-            el.className = 'map-marker';
-            var car = document.createElement('img');
-            car.className = 'map-car';
-            car.src = 'pic/1.png';
-            car.alt = '';
-            car.draggable = false;
-            var heading = (report.heading != null && isFinite(report.heading))
-                ? Number(report.heading) : 0;
-            car.style.setProperty('--heading', heading + 'deg');
+            el.className = 'map-marker' + (hasHeading ? '' : ' no-car');
+            if (hasHeading) {
+                var car = document.createElement('img');
+                car.className = 'map-car';
+                car.src = 'pic/1.png';
+                car.alt = '';
+                car.draggable = false;
+                car.style.setProperty('--heading', Number(report.heading) + 'deg');
+                el.appendChild(car);
+            }
             var pin = document.createElement('div');
             pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
-            pin.textContent = report.type === 'error' ? String(Number(report.points) || '') : '✓';
-            el.appendChild(car);
+            pin.textContent = String(index + 1);
             el.appendChild(pin);
             el.addEventListener('click', function (event) {
                 event.stopPropagation();
