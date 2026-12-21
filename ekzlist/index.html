@@ -926,6 +926,7 @@
             showToast('Сначала укажите токен бота и канал в настройках.', 'error');
             return;
         }
+        if (!window.confirm('Отправить все накопленные отчёты (' + state.reports.length + ' шт.) в Telegram?')) return;
         var settings = state.settings;
         var total = state.reports.length;
         var sent = 0;
