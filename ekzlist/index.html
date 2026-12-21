@@ -364,6 +364,14 @@
             display: flex; align-items: center; justify-content: center; gap: 8px;
         }
         .open-map-btn:active { transform: scale(0.985); background: rgba(42,171,238,0.28); }
+        .share-report-btn {
+            width: 100%; min-height: 48px; margin-bottom: 10px; padding: 0 14px;
+            border-radius: 14px; border: 1px solid var(--border); background: var(--panel);
+            color: #fff; font-size: 14px; font-weight: 800; cursor: pointer;
+            touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .share-report-btn:active { transform: scale(0.985); background: var(--panel2); }
+        .import-shared-btn { border-color: rgba(48,209,88,0.5); background: rgba(48,209,88,0.12); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .summary-chip {
             padding: 7px 10px; border-radius: 10px; background: var(--panel);
@@ -500,6 +508,8 @@
 
 <section class="report-screen" id="reportScreen" hidden>
     <button class="open-map-btn" id="openMapBtn" type="button">🗺 Показать все точки на карте</button>
+    <button class="share-report-btn" id="shareReportBtn" type="button">🔗 Поделиться отчётом</button>
+    <button class="share-report-btn import-shared-btn" id="importSharedBtn" type="button" hidden>💾 Сохранить отчёт локально</button>
     <div class="report-summary" id="reportSummary"></div>
     <div class="report-list" id="reportList"></div>
 </section>
@@ -583,7 +593,7 @@
     var STORAGE_KEY = 'tgbot_geo_settings_v1';
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
-    var state = { settings: loadSettings(), reports: loadReports(), enabled: loadEnabled(), points: null, screen: 'main', busy: false, toastTimer: null };
+    var state = { settings: loadSettings(), reports: loadReports(), sharedReports: null, enabled: loadEnabled(), points: null, screen: 'main', busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
@@ -652,6 +662,98 @@
             if (r.type === 'error' && r.code === code) count += 1;
         });
         return count;
+    }
+
+    function activeReports() {
+        return state.sharedReports || state.reports;
+    }
+
+    function utf8ToBase64(str) {
+        var bytes = new TextEncoder().encode(str);
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+    }
+
+    function encodeReports(reports) {
+        var packed = reports.map(function (r) {
+            var heading = (r.heading != null && isFinite(r.heading)) ? Math.round(Number(r.heading)) : null;
+            var accuracy = (r.accuracy != null && isFinite(r.accuracy)) ? Math.round(Number(r.accuracy)) : null;
+            var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
+            if (r.type === 'error') {
+                return [0, String(r.code || ''), Number(r.points) || 0,
+                    Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading, accuracy];
+            }
+            return [1, String(r.task || ''), 0,
+                Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading, accuracy];
+        });
+        return utf8ToBase64(JSON.stringify({ v: 1, r: packed }))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    function decodeReports(code) {
+        try {
+            var b64 = String(code || '').replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            var obj = JSON.parse(base64ToUtf8(b64));
+            if (!obj || obj.v !== 1 || !Array.isArray(obj.r)) return null;
+            var errorTitles = {};
+            (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+                (group.items || []).forEach(function (item) {
+                    errorTitles[item.code] = item.title;
+                });
+            });
+            var out = [];
+            obj.r.forEach(function (a) {
+                if (!Array.isArray(a) || a.length < 7) return;
+                var lat = Number(a[3]);
+                var lon = Number(a[4]);
+                if (!isFinite(lat) || !isFinite(lon)) return;
+                var ts = Number(a[5]) * 1000;
+                var heading = (a[6] == null || !isFinite(Number(a[6]))) ? null : Number(a[6]);
+                var accuracy = (a[7] == null || !isFinite(Number(a[7]))) ? null : Number(a[7]);
+                if (Number(a[0]) === 0) {
+                    var errCode = String(a[1] || '');
+                    out.push({
+                        id: makeReportId(),
+                        type: 'error',
+                        code: errCode,
+                        title: errorTitles[errCode] || ('Ошибка ' + errCode),
+                        points: Number(a[2]) || 0,
+                        lat: lat,
+                        lon: lon,
+                        accuracy: accuracy,
+                        heading: heading,
+                        timestamp: ts,
+                        stage: 0,
+                        locationMessageId: null
+                    });
+                } else {
+                    out.push({
+                        id: makeReportId(),
+                        type: 'task',
+                        task: String(a[1] || ''),
+                        lat: lat,
+                        lon: lon,
+                        accuracy: accuracy,
+                        heading: heading,
+                        timestamp: ts,
+                        stage: 0,
+                        locationMessageId: null
+                    });
+                }
+            });
+            return out;
+        } catch (e) {
+            return null;
+        }
     }
 
     function loadEnabled() {
@@ -1057,8 +1159,10 @@
         document.getElementById('reportBackBtn').hidden = state.screen === 'main';
         document.getElementById('resetBtn').hidden = state.screen !== 'main';
         document.getElementById('reportBtn').hidden = state.screen !== 'main';
-        document.getElementById('sendAllBtn').hidden = !isReport;
-        document.getElementById('headerTitle').textContent = isMap ? 'Карта' : (isReport ? 'Отчёт' : 'Экзамен ПДД');
+        document.getElementById('sendAllBtn').hidden = !isReport || !!state.sharedReports;
+        document.getElementById('headerTitle').textContent = isMap
+            ? 'Карта'
+            : (isReport ? (state.sharedReports ? 'Отчёт по ссылке' : 'Отчёт') : 'Экзамен ПДД');
         if (isReport) renderReportScreen();
         if (isMap) {
             ensureReportMap().then(function () {
@@ -1076,6 +1180,7 @@
     }
 
     function deleteReport(index) {
+        if (state.sharedReports) return;
         if (index < 0 || index >= state.reports.length) return;
         state.reports.splice(index, 1);
         saveReports();
@@ -1089,14 +1194,19 @@
         var summary = document.getElementById('reportSummary');
         var list = document.getElementById('reportList');
         if (!summary || !list) return;
+        var reports = activeReports();
         var mapBtn = document.getElementById('openMapBtn');
-        if (mapBtn) mapBtn.hidden = state.reports.length === 0;
+        var shareBtn = document.getElementById('shareReportBtn');
+        var importBtn = document.getElementById('importSharedBtn');
+        if (mapBtn) mapBtn.hidden = reports.length === 0;
+        if (shareBtn) shareBtn.hidden = reports.length === 0;
+        if (importBtn) importBtn.hidden = !state.sharedReports || reports.length === 0;
         summary.innerHTML = '';
         list.innerHTML = '';
         var tasks = 0;
         var errors = 0;
         var points = 0;
-        state.reports.forEach(function (r) {
+        reports.forEach(function (r) {
             if (r.type === 'task') tasks += 1;
             else {
                 errors += 1;
@@ -1104,7 +1214,7 @@
             }
         });
         [
-            ['Всего', state.reports.length],
+            ['Всего', reports.length],
             ['Задания', tasks],
             ['Ошибки', errors],
             ['Баллы', points]
@@ -1117,14 +1227,14 @@
             chip.appendChild(b);
             summary.appendChild(chip);
         });
-        if (!state.reports.length) {
+        if (!reports.length) {
             var empty = document.createElement('div');
             empty.className = 'empty-state';
             empty.textContent = 'Отчётов пока нет';
             list.appendChild(empty);
             return;
         }
-        state.reports.forEach(function (report, index) {
+        reports.forEach(function (report, index) {
             var card = document.createElement('div');
             card.className = 'report-card';
 
@@ -1152,16 +1262,18 @@
                 head.appendChild(pts);
             }
 
-            var del = document.createElement('button');
-            del.type = 'button';
-            del.className = 'report-del';
-            del.setAttribute('aria-label', 'Удалить запись');
-            del.title = 'Удалить';
-            del.textContent = '×';
-            del.addEventListener('click', function () {
-                deleteReport(index);
-            });
-            head.appendChild(del);
+            if (!state.sharedReports) {
+                var del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'report-del';
+                del.setAttribute('aria-label', 'Удалить запись');
+                del.title = 'Удалить';
+                del.textContent = '×';
+                del.addEventListener('click', function () {
+                    deleteReport(index);
+                });
+                head.appendChild(del);
+            }
             card.appendChild(head);
 
             var title = document.createElement('div');
@@ -1390,6 +1502,61 @@
         content.appendChild(list);
     }
 
+    function shareReport() {
+        var reports = activeReports();
+        if (!reports.length) return;
+        var url = location.href.split('#')[0] + '#report=' + encodeReports(reports);
+        function fallback() {
+            window.prompt('Скопируйте ссылку на отчёт:', url);
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(url).then(function () {
+                showToast('Ссылка на отчёт скопирована.', 'success', 2600);
+            }).catch(fallback);
+        } else {
+            fallback();
+        }
+    }
+
+    function importSharedReport() {
+        if (!state.sharedReports || !state.sharedReports.length) return;
+        var copies = state.sharedReports.map(function (r) {
+            var copy = Object.assign({}, r);
+            copy.id = makeReportId();
+            copy.stage = 0;
+            copy.locationMessageId = null;
+            return copy;
+        });
+        state.reports = state.reports.concat(copies);
+        saveReports();
+        state.sharedReports = null;
+        if (location.hash) {
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        }
+        renderTasks();
+        renderErrors();
+        updateSendButton();
+        setScreen('report');
+        renderReportScreen();
+        showToast('Отчёт сохранён в локальные.', 'success', 2500);
+    }
+
+    function applySharedFromHash() {
+        var hash = location.hash || '';
+        var match = /^#report=(.+)$/.exec(hash);
+        if (!match) return false;
+        var decoded = decodeReports(match[1]);
+        if (!decoded || !decoded.length) {
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+            showToast('Не удалось открыть отчёт по ссылке.', 'error', 4500);
+            return false;
+        }
+        state.sharedReports = decoded;
+        setScreen('report');
+        window.scrollTo(0, 0);
+        return true;
+    }
+
     function ensureReportMap() {
         if (reportMap) return Promise.resolve(reportMap);
         if (reportMapReady) return reportMapReady;
@@ -1400,7 +1567,8 @@
             return ymaps3.ready;
         }).then(function (api) {
             var center = [43.9968, 56.3269];
-            if (state.reports.length) center = [state.reports[0].lon, state.reports[0].lat];
+            var reports = activeReports();
+            if (reports.length) center = [reports[0].lon, reports[0].lat];
             var YMap = api.YMap;
             var YMapDefaultFeaturesLayer = api.YMapDefaultFeaturesLayer;
             reportMap = new YMap(document.getElementById('reportMap'), {
@@ -1445,7 +1613,7 @@
         if (!report) {
             var hint = document.createElement('div');
             hint.className = 'map-info-hint';
-            hint.textContent = state.reports.length ? 'Нажмите на метку, чтобы увидеть подробности' : 'Нет точек для отображения';
+            hint.textContent = activeReports().length ? 'Нажмите на метку, чтобы увидеть подробности' : 'Нет точек для отображения';
             info.appendChild(hint);
             return;
         }
@@ -1492,18 +1660,20 @@
     }
 
     function selectMapReport(index) {
-        if (!state.reports[index]) return;
+        var reports = activeReports();
+        if (!reports[index]) return;
         reportMapSelected = index;
         reportMapMarkers.forEach(function (entry) {
             entry.el.classList.toggle('selected', entry.index === index);
         });
-        renderMapInfo(state.reports[index], index);
+        renderMapInfo(reports[index], index);
     }
 
     function fitReportMap() {
-        if (!reportMap || !state.reports.length) return;
+        var reports = activeReports();
+        if (!reportMap || !reports.length) return;
         var west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
-        state.reports.forEach(function (r) {
+        reports.forEach(function (r) {
             var lon = Number(r.lon), lat = Number(r.lat);
             if (!isFinite(lon) || !isFinite(lat)) return;
             if (lon < west) west = lon;
@@ -1526,7 +1696,7 @@
     function renderReportMap() {
         if (!reportMap) return;
         clearReportMapMarkers();
-        state.reports.forEach(function (report, index) {
+        activeReports().forEach(function (report, index) {
             var hasHeading = report.heading != null && isFinite(report.heading);
             var el = document.createElement('div');
             el.className = 'map-marker';
@@ -1658,13 +1828,25 @@
             window.scrollTo(0, 0);
         });
         document.getElementById('reportBackBtn').addEventListener('click', function () {
-            setScreen(state.screen === 'map' ? 'report' : 'main');
+            if (state.screen === 'map') {
+                setScreen('report');
+            } else {
+                if (state.sharedReports) {
+                    state.sharedReports = null;
+                    if (location.hash) {
+                        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+                    }
+                }
+                setScreen('main');
+            }
             window.scrollTo(0, 0);
         });
         document.getElementById('openMapBtn').addEventListener('click', function () {
             setScreen('map');
             window.scrollTo(0, 0);
         });
+        document.getElementById('shareReportBtn').addEventListener('click', shareReport);
+        document.getElementById('importSharedBtn').addEventListener('click', importSharedReport);
         document.getElementById('mapSatBtn').addEventListener('click', function () {
             if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('sat');
             updateMapControls();
@@ -1682,7 +1864,8 @@
         renderErrors();
         updateStatus();
         setScreen('main');
-        if (!state.settings) {
+        applySharedFromHash();
+        if (!state.settings && !state.sharedReports) {
             setTimeout(openSettings, 250);
         }
     }
