@@ -101,15 +101,15 @@
         }
         .error-tabs::-webkit-scrollbar { display: none; }
         .error-tab {
-            flex: 1 1 0; min-width: 0; height: 48px; padding: 0 4px; border-radius: 13px;
+            flex: 1 1 0; min-width: 0; height: 48px; padding: 0 2px; border-radius: 13px;
             border: 1px solid var(--border); background: var(--panel); color: var(--muted);
-            font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer;
+            font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
             touch-action: manipulation; transition: all .15s ease;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+            display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 3px;
             line-height: 1.1;
         }
-        .error-tab-points { font-size: 14px; font-weight: 800; }
-        .error-tab-count { font-size: 11px; font-weight: 700; color: var(--muted); }
+        .error-tab-points { font-size: 13px; font-weight: 800; }
+        .error-tab-count { font-size: 12px; font-weight: 700; color: var(--muted); }
         .error-tab-count.has-errors { color: #ff8a82; font-weight: 800; }
         .error-tab.active .error-tab-count { color: rgba(255,255,255,0.8); }
         .error-tab.active .error-tab-count.has-errors { color: #ffb0aa; }
@@ -1055,7 +1055,7 @@
             label.textContent = group.points + ' б.';
             var count = document.createElement('span');
             count.className = 'error-tab-count' + (madeCount > 0 ? ' has-errors' : '');
-            count.textContent = String(madeCount);
+            count.textContent = '(' + madeCount + ')';
             btn.appendChild(label);
             btn.appendChild(count);
             btn.addEventListener('click', function () {
