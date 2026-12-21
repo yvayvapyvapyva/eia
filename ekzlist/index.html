@@ -75,15 +75,6 @@
         }
         .tasks-pane { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
         .errors-pane { padding-bottom: calc(8px + var(--safe-bottom)); }
-        body.errors-fullscreen .header { display: none; }
-        body.errors-fullscreen .tasks-pane { display: none; }
-        body.errors-fullscreen .errors-pane {
-            padding-top: calc(8px + var(--safe-top));
-            padding-bottom: calc(12px + var(--safe-bottom));
-        }
-        body.errors-fullscreen .error-btn { padding: 11px 12px; gap: 10px; }
-        body.errors-fullscreen .error-text { font-size: 14px; }
-        body.errors-fullscreen .error-code { min-width: 46px; padding: 3px 6px; font-size: 12px; }
         .pane-head {
             flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
@@ -93,13 +84,24 @@
             font-size: 12px; font-weight: 800; text-transform: uppercase;
             letter-spacing: 0.5px; color: var(--muted);
         }
-        .pane-back {
-            width: 46px; height: 46px; border-radius: 14px; padding: 0 0 4px;
-            border: 1px solid var(--border); background: var(--panel);
-            font-size: 32px; line-height: 1; cursor: pointer; flex: 0 0 auto;
-            touch-action: manipulation;
+        .error-tabs {
+            flex: 0 0 auto; display: flex; gap: 6px; margin-bottom: 7px;
+            overflow-x: auto; scrollbar-width: none;
         }
-        .pane-back:active { transform: scale(0.94); background: var(--panel2); }
+        .error-tabs::-webkit-scrollbar { display: none; }
+        .error-tab {
+            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 6px; border-radius: 11px;
+            border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+            font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
+            touch-action: manipulation; transition: all .15s ease;
+        }
+        .error-tab:active { transform: scale(0.96); }
+        .error-tab.empty { opacity: 0.45; }
+        .error-tab[data-points="7"].active { background: rgba(255,69,58,0.22); border-color: #ff453a; color: #fff; }
+        .error-tab[data-points="4"].active { background: rgba(255,159,10,0.22); border-color: #ff9f0a; color: #fff; }
+        .error-tab[data-points="3"].active { background: rgba(255,214,10,0.22); border-color: #ffd60a; color: #fff; }
+        .error-tab[data-points="2"].active { background: rgba(100,210,255,0.22); border-color: #64d2ff; color: #fff; }
+        .error-tab[data-points="1"].active { background: rgba(48,209,88,0.22); border-color: #30d158; color: #fff; }
 
         .tasks-grid {
             flex: 1 1 0; min-height: 0; overflow-y: auto;
@@ -372,9 +374,9 @@
     </section>
     <section class="pane errors-pane" id="errorsPane">
         <div class="pane-head">
-            <button class="pane-back" id="backBtn" type="button" aria-label="Назад" title="Назад" hidden>‹</button>
             <div class="pane-title" id="errorsTitle">Ошибки</div>
         </div>
+        <div class="error-tabs" id="errorTabs"></div>
         <div id="errorsContent"></div>
     </section>
 </main>
@@ -827,7 +829,6 @@
                 incrementError(item.code);
             });
         }, 'Отправлено: ' + item.code + ' · ' + pluralPoints(group.points), function () {
-            state.points = null;
             renderErrors();
         });
     }
@@ -895,92 +896,55 @@
 
     function renderErrors() {
         var content = document.getElementById('errorsContent');
-        var pane = document.getElementById('errorsPane');
-        var back = document.getElementById('backBtn');
+        var tabs = document.getElementById('errorTabs');
         var title = document.getElementById('errorsTitle');
         content.innerHTML = '';
-        if (pane) pane.scrollTop = 0;
-        var fullscreen = state.points !== null;
-        document.body.classList.toggle('errors-fullscreen', fullscreen);
-        if (state.points === null) {
-            back.hidden = true;
-            title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
-            renderMainMenu(content);
-            return;
-        }
+        tabs.innerHTML = '';
+        content.scrollTop = 0;
         var groups = window.TGBOT_ERROR_GROUPS || [];
-        var group = null;
+        var selected = null;
         for (var i = 0; i < groups.length; i++) {
             if (String(groups[i].points) === String(state.points)) {
-                group = groups[i];
+                selected = groups[i];
                 break;
             }
         }
-        if (!group) {
-            state.points = null;
-            renderErrors();
-            return;
+        if (!selected) {
+            for (var j = 0; j < groups.length; j++) {
+                if ((groups[j].items || []).some(function (item) { return isErrorEnabled(item.code); })) {
+                    selected = groups[j];
+                    break;
+                }
+            }
+            if (!selected) selected = groups[0] || null;
+            state.points = selected ? String(selected.points) : null;
         }
-        back.hidden = false;
-        title.textContent = 'Ошибки · ' + pluralPoints(group.points);
-        renderGroupList(content, group);
-    }
-
-    function renderMainMenu(content) {
-        var grid = document.createElement('div');
-        grid.className = 'menu-grid';
-        var shownGroups = 0;
-        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
-            var enabledItems = (group.items || []).filter(function (item) {
+        title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
+        groups.forEach(function (group) {
+            var enabledCount = (group.items || []).filter(function (item) {
                 return isErrorEnabled(item.code);
-            });
-            if (!enabledItems.length) return;
-            shownGroups += 1;
+            }).length;
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'menu-btn';
+            btn.className = 'error-tab'
+                + (selected && String(selected.points) === String(group.points) ? ' active' : '')
+                + (enabledCount === 0 ? ' empty' : '');
             btn.dataset.points = String(group.points);
-
-            var points = document.createElement('span');
-            points.className = 'menu-points';
-            points.textContent = pluralPoints(group.points);
-
-            var count = document.createElement('span');
-            count.className = 'menu-count';
-            var total = enabledItems.length;
-            var used = 0;
-            enabledItems.forEach(function (item) {
-                used += state.progress.errors[item.code] || 0;
-            });
-            if (used > 0) {
-                count.textContent = 'нажато ' + used + ' из ' + total;
-                count.className += ' used';
-            } else {
-                count.textContent = total + ' ' + pluralErrors(total);
-            }
-
-            var arrow = document.createElement('span');
-            arrow.className = 'menu-arrow';
-            arrow.textContent = '›';
-
-            btn.appendChild(points);
-            btn.appendChild(count);
-            btn.appendChild(arrow);
+            btn.textContent = group.points + ' б.';
             btn.addEventListener('click', function () {
                 state.points = String(group.points);
                 renderErrors();
             });
-            grid.appendChild(btn);
+            tabs.appendChild(btn);
         });
-        if (!shownGroups) {
+        if (!selected) {
             var empty = document.createElement('div');
             empty.className = 'empty-state';
-            empty.style.gridColumn = '1 / -1';
             empty.textContent = 'Нет выбранных нарушений';
             content.appendChild(empty);
             return;
         }
-        content.appendChild(grid);
+        renderGroupList(content, selected);
     }
 
     function renderGroupList(content, group) {
@@ -1117,15 +1081,9 @@
             if (!window.confirm('Сбросить отметки заданий и счётчики ошибок?')) return;
             state.progress = { tasks: {}, errors: {} };
             saveProgress();
-            state.points = null;
             renderTasks();
             renderErrors();
             showToast('Прогресс сброшен.', 'success', 2200);
-        });
-        document.getElementById('backBtn').addEventListener('click', function () {
-            if (state.points === null) return;
-            state.points = null;
-            renderErrors();
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSettings();
