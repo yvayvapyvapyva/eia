@@ -51,14 +51,13 @@
     function encodeReports(reports) {
         var packed = reports.map(function (r) {
             var heading = (r.heading != null && isFinite(r.heading)) ? Math.round(Number(r.heading)) : null;
-            var accuracy = (r.accuracy != null && isFinite(r.accuracy)) ? Math.round(Number(r.accuracy)) : null;
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
             if (r.type === 'error') {
                 return [0, String(r.code || ''), Number(r.points) || 0,
-                    Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading, accuracy];
+                    Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading];
             }
             return [1, String(r.task || ''), 0,
-                Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading, accuracy];
+                Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading];
         });
         return utf8ToBase64(JSON.stringify({ v: 1, r: packed }))
             .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
@@ -84,7 +83,6 @@
                 if (!isFinite(lat) || !isFinite(lon)) return;
                 var ts = Number(a[5]) * 1000;
                 var heading = (a[6] == null || !isFinite(Number(a[6]))) ? null : Number(a[6]);
-                var accuracy = (a[7] == null || !isFinite(Number(a[7]))) ? null : Number(a[7]);
                 if (Number(a[0]) === 0) {
                     var errCode = String(a[1] || '');
                     out.push({
@@ -95,7 +93,6 @@
                         points: Number(a[2]) || 0,
                         lat: lat,
                         lon: lon,
-                        accuracy: accuracy,
                         heading: heading,
                         timestamp: ts,
                         stage: 0,
@@ -108,7 +105,6 @@
                         task: String(a[1] || ''),
                         lat: lat,
                         lon: lon,
-                        accuracy: accuracy,
                         heading: heading,
                         timestamp: ts,
                         stage: 0,

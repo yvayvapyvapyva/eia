@@ -639,6 +639,7 @@
                 } else {
                     r.task = String(r.task || '');
                 }
+                delete r.accuracy;
                 if (r.locationMessageId == null) r.locationMessageId = null;
                 return r;
             });
@@ -690,14 +691,13 @@
     function encodeReports(reports) {
         var packed = reports.map(function (r) {
             var heading = (r.heading != null && isFinite(r.heading)) ? Math.round(Number(r.heading)) : null;
-            var accuracy = (r.accuracy != null && isFinite(r.accuracy)) ? Math.round(Number(r.accuracy)) : null;
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
             if (r.type === 'error') {
                 return [0, String(r.code || ''), Number(r.points) || 0,
-                    Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading, accuracy];
+                    Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading];
             }
             return [1, String(r.task || ''), 0,
-                Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading, accuracy];
+                Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading];
         });
         return utf8ToBase64(JSON.stringify({ v: 1, r: packed }))
             .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
@@ -723,7 +723,6 @@
                 if (!isFinite(lat) || !isFinite(lon)) return;
                 var ts = Number(a[5]) * 1000;
                 var heading = (a[6] == null || !isFinite(Number(a[6]))) ? null : Number(a[6]);
-                var accuracy = (a[7] == null || !isFinite(Number(a[7]))) ? null : Number(a[7]);
                 if (Number(a[0]) === 0) {
                     var errCode = String(a[1] || '');
                     out.push({
@@ -734,7 +733,6 @@
                         points: Number(a[2]) || 0,
                         lat: lat,
                         lon: lon,
-                        accuracy: accuracy,
                         heading: heading,
                         timestamp: ts,
                         stage: 0,
@@ -747,7 +745,6 @@
                         task: String(a[1] || ''),
                         lat: lat,
                         lon: lon,
-                        accuracy: accuracy,
                         heading: heading,
                         timestamp: ts,
                         stage: 0,
@@ -1036,9 +1033,6 @@
                 latitude: report.lat,
                 longitude: report.lon
             };
-            if (isFinite(report.accuracy) && report.accuracy > 0) {
-                locationPayload.horizontal_accuracy = Math.min(1500, Math.round(report.accuracy));
-            }
             var location = await telegramApi(settings.token, 'sendLocation', locationPayload);
             report.locationMessageId = location.message_id;
             report.stage = 1;
@@ -1081,7 +1075,6 @@
             var point = {
                 lat: c.latitude,
                 lon: c.longitude,
-                accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.round(c.accuracy) : null,
                 heading: (c.heading != null && isFinite(c.heading)) ? Math.round(c.heading) : null,
                 timestamp: (pos.timestamp != null && isFinite(pos.timestamp)) ? Math.round(pos.timestamp) : Date.now()
             };
@@ -1103,7 +1096,6 @@
                 points: group.points,
                 lat: point.lat,
                 lon: point.lon,
-                accuracy: point.accuracy,
                 heading: point.heading,
                 timestamp: point.timestamp,
                 stage: 0,
@@ -1123,7 +1115,6 @@
                 task: task,
                 lat: point.lat,
                 lon: point.lon,
-                accuracy: point.accuracy,
                 heading: point.heading,
                 timestamp: point.timestamp,
                 stage: 0,
@@ -1291,9 +1282,6 @@
             var meta = document.createElement('div');
             meta.className = 'report-meta';
             var text = '📍 ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
-            if (report.accuracy != null && isFinite(report.accuracy)) {
-                text += ' · ±' + Math.round(report.accuracy) + ' м';
-            }
             if (report.heading != null && isFinite(report.heading)) {
                 text += ' · 🧭 ' + Math.round(report.heading) + '°';
             }
@@ -1652,7 +1640,6 @@
         }));
         if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
         metaText += ' · ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
-        if (report.accuracy != null && isFinite(report.accuracy)) metaText += ' · ±' + Math.round(report.accuracy) + ' м';
         if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
 
         var meta = document.createElement('div');

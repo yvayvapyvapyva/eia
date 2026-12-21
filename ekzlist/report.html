@@ -301,9 +301,6 @@
             var meta = document.createElement('div');
             meta.className = 'report-meta';
             var text = '📍 ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
-            if (report.accuracy != null && isFinite(report.accuracy)) {
-                text += ' · ±' + Math.round(report.accuracy) + ' м';
-            }
             if (report.heading != null && isFinite(report.heading)) {
                 text += ' · 🧭 ' + Math.round(report.heading) + '°';
             }
@@ -406,7 +403,6 @@
         }));
         if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
         metaText += ' · ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
-        if (report.accuracy != null && isFinite(report.accuracy)) metaText += ' · ±' + Math.round(report.accuracy) + ' м';
         if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
 
         var meta = document.createElement('div');
