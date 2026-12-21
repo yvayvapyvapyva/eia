@@ -1593,7 +1593,7 @@
             ? (delta > 0 ? 0 : -1)
             : reportMapSelected + delta;
         if (next < 0 || next >= reports.length) return;
-        focusMapPoint(next);
+        focusMapPoint(next, true);
     }
 
     function fitReportMap() {
@@ -1620,14 +1620,14 @@
         });
     }
 
-    function focusMapPoint(index) {
+    function focusMapPoint(index, preserveZoom) {
         var reports = activeReports();
         var report = reports[index];
         if (!report || !reportMap) return;
         selectMapReport(index);
-        reportMap.update({
-            location: { center: [Number(report.lon), Number(report.lat)], zoom: 18, duration: 0 }
-        });
+        var location = { center: [Number(report.lon), Number(report.lat)], duration: 0 };
+        if (!preserveZoom) location.zoom = 18;
+        reportMap.update({ location: location });
     }
 
     function openMapAt(index) {
