@@ -356,6 +356,7 @@
             border: 1px dashed var(--border); border-radius: 12px;
         }
         .report-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
+        body.shared-report-mode .report-screen { padding-top: calc(10px + var(--safe-top)); }
         .open-map-btn {
             width: 100%; min-height: 52px; margin-bottom: 10px; padding: 0 14px;
             border-radius: 14px; border: 1px solid rgba(42,171,238,0.65);
@@ -998,6 +999,9 @@
         if (subtitle) subtitle.textContent = isMap
             ? 'Точки отчёта'
             : (isReport ? (state.sharedReports ? 'Просмотр отчёта' : 'Локальный отчёт') : 'Ошибки и задания');
+        document.body.classList.toggle('shared-report-mode', !!state.sharedReports);
+        var headerEl = document.querySelector('.header');
+        if (headerEl) headerEl.hidden = !!state.sharedReports && !isMap;
         if (isReport) renderReportScreen();
         if (isMap) {
             ensureReportMap().then(function () {
@@ -1033,7 +1037,7 @@
         var mapBtn = document.getElementById('openMapBtn');
         var shareBtn = document.getElementById('shareReportBtn');
         if (mapBtn) mapBtn.hidden = reports.length === 0;
-        if (shareBtn) shareBtn.hidden = reports.length === 0;
+        if (shareBtn) shareBtn.hidden = reports.length === 0 || !!state.sharedReports;
         summary.innerHTML = '';
         list.innerHTML = '';
         var tasks = 0;
