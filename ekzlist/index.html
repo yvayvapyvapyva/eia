@@ -232,16 +232,8 @@
             background: rgba(255,255,255,0.03); overflow: hidden;
         }
         .pick-head {
-            padding: 12px 14px 8px; font-size: 15px; font-weight: 800; line-height: 1.3;
+            padding: 12px 14px 4px; font-size: 15px; font-weight: 800; line-height: 1.3;
         }
-        .pick-actions { display: flex; gap: 8px; padding: 0 12px 10px; }
-        .pick-actions button {
-            min-height: 42px; padding: 0 16px; border-radius: 10px;
-            border: 1px solid var(--border); background: rgba(255,255,255,0.07);
-            color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
-            touch-action: manipulation;
-        }
-        .pick-actions button:active { background: rgba(255,255,255,0.14); }
         .pick-list { padding: 0 6px 8px; }
         .pick-group-title {
             padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
@@ -466,18 +458,10 @@
         <div class="pick-section" style="margin-top:0;padding-top:0;border-top:none;">
             <div class="pick-block" id="tasksPick">
                 <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
-                <div class="pick-actions">
-                    <button type="button" id="tasksAll">Все</button>
-                    <button type="button" id="tasksNone">Ничего</button>
-                </div>
                 <div class="pick-list" id="tasksPickList"></div>
             </div>
             <div class="pick-block" id="errorsPick">
                 <div class="pick-head"><span id="errorsPickSummary">Ошибки</span></div>
-                <div class="pick-actions">
-                    <button type="button" id="errorsAll">Все</button>
-                    <button type="button" id="errorsNone">Ничего</button>
-                </div>
                 <div class="pick-list" id="errorsPickList"></div>
             </div>
         </div>
@@ -766,24 +750,6 @@
             });
         }
         syncPickCheckboxes();
-    }
-
-    function setAllTasksEnabled(on) {
-        (window.TGBOT_TASKS || []).forEach(function (task) {
-            state.enabled.tasks[task] = !!on;
-        });
-        syncPickCheckboxes();
-        applyEnabledChange();
-    }
-
-    function setAllErrorsEnabled(on) {
-        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
-            (group.items || []).forEach(function (item) {
-                state.enabled.errors[item.code] = !!on;
-            });
-        });
-        syncPickCheckboxes();
-        applyEnabledChange();
     }
 
     function pluralPoints(n) {
@@ -1438,10 +1404,6 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSettings();
         });
-        document.getElementById('tasksAll').addEventListener('click', function () { setAllTasksEnabled(true); });
-        document.getElementById('tasksNone').addEventListener('click', function () { setAllTasksEnabled(false); });
-        document.getElementById('errorsAll').addEventListener('click', function () { setAllErrorsEnabled(true); });
-        document.getElementById('errorsNone').addEventListener('click', function () { setAllErrorsEnabled(false); });
         buildPickLists();
         document.getElementById('resetBtn').addEventListener('click', function () {
             if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
