@@ -55,10 +55,11 @@
         }
         .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(48,209,88,0.16); }
         .icon-btn {
-            flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px;
+            flex: 0 0 auto; width: 46px; height: 46px; border-radius: 14px;
             border: 1px solid var(--border); background: var(--panel);
             display: flex; align-items: center; justify-content: center;
-            cursor: pointer; transition: transform .15s ease, background .15s ease;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .15s ease, background .15s ease;
         }
         .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
         .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
@@ -85,14 +86,14 @@
             letter-spacing: 0.5px; color: var(--muted);
         }
         .error-tabs {
-            flex: 0 0 auto; display: flex; gap: 6px; margin-bottom: 7px;
+            flex: 0 0 auto; display: flex; gap: 5px; margin-bottom: 8px;
             overflow-x: auto; scrollbar-width: none;
         }
         .error-tabs::-webkit-scrollbar { display: none; }
         .error-tab {
-            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 6px; border-radius: 11px;
+            flex: 1 1 0; min-width: 0; height: 48px; padding: 0 4px; border-radius: 13px;
             border: 1px solid var(--border); background: var(--panel); color: var(--muted);
-            font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
+            font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer;
             touch-action: manipulation; transition: all .15s ease;
         }
         .error-tab:active { transform: scale(0.96); }
@@ -107,13 +108,13 @@
             flex: 1 1 0; min-height: 0; overflow-y: auto;
             -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-auto-rows: minmax(40px, 1fr); gap: 6px; align-content: stretch;
+            grid-auto-rows: minmax(48px, 1fr); gap: 7px; align-content: stretch;
         }
         .task-btn {
             width: 100%; max-width: 100%; min-width: 0; height: 100%;
-            min-height: 40px; padding: 7px 8px; border-radius: 11px;
+            min-height: 48px; padding: 8px 9px; border-radius: 13px;
             border: 1px solid var(--border); background: var(--panel);
-            text-align: left; font-size: 12.5px; font-weight: 700; line-height: 1.2;
+            text-align: left; font-size: 13px; font-weight: 700; line-height: 1.22;
             cursor: pointer; touch-action: manipulation; overflow: hidden;
             display: flex; align-items: center;
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
@@ -170,34 +171,34 @@
             font-size: 22px; line-height: 1; color: var(--muted);
         }
 
-        .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+        .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
-            width: 100%; max-width: 100%; min-width: 0;
-            display: flex; align-items: flex-start; gap: 8px;
-            padding: 9px 10px; text-align: left; cursor: pointer; overflow: hidden;
-            border-radius: 11px; border: 1px solid var(--border);
+            width: 100%; max-width: 100%; min-width: 0; min-height: 54px;
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 12px; text-align: left; cursor: pointer; overflow: hidden;
+            border-radius: 13px; border: 1px solid var(--border);
             background: var(--panel); color: var(--text);
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
             touch-action: manipulation;
         }
         .error-btn:active { transform: scale(0.985); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
         .error-code {
-            flex: 0 0 auto; min-width: 42px; padding: 2px 5px; border-radius: 7px;
+            flex: 0 0 auto; min-width: 48px; padding: 3px 6px; border-radius: 8px;
             background: rgba(255,255,255,0.07); border: 1px solid var(--border);
-            color: var(--muted); font-size: 11px; font-weight: 800; text-align: center;
+            color: var(--muted); font-size: 12px; font-weight: 800; text-align: center;
             font-variant-numeric: tabular-nums; line-height: 1.3;
         }
         .error-text {
             flex: 1 1 auto; min-width: 0;
             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
             overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
-            font-size: 13px; font-weight: 600; line-height: 1.28;
+            font-size: 14px; font-weight: 600; line-height: 1.3;
         }
         .error-btn.used { border-color: rgba(255,69,58,0.48); background: rgba(255,69,58,0.07); }
         .error-count {
-            flex: 0 0 auto; align-self: center; padding: 2px 6px; border-radius: 999px;
+            flex: 0 0 auto; align-self: center; padding: 3px 8px; border-radius: 999px;
             background: rgba(255,69,58,0.18); color: #ff8a82;
-            font-size: 11px; font-weight: 800; white-space: nowrap;
+            font-size: 12px; font-weight: 800; white-space: nowrap;
         }
         .menu-count.used { color: #ff8a82; }
 
@@ -250,25 +251,26 @@
         .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
         .sheet-title { flex: 1; font-size: 18px; font-weight: 800; }
         .sheet-close {
-            width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
-            background: rgba(255,255,255,0.06); cursor: pointer; font-size: 18px; line-height: 1;
+            width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+            background: rgba(255,255,255,0.06); cursor: pointer; font-size: 19px; line-height: 1;
+            touch-action: manipulation; flex: 0 0 auto;
         }
         .field { margin-bottom: 12px; }
         .label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
         .input-wrap { position: relative; }
         .input {
-            width: 100%; padding: 13px 14px; border-radius: 13px;
+            width: 100%; padding: 14px 15px; border-radius: 13px;
             border: 1px solid var(--border); background: rgba(255,255,255,0.06);
-            color: var(--text); font-size: 15px; outline: none;
+            color: var(--text); font-size: 16px; outline: none;
             -webkit-user-select: text; user-select: text;
         }
         .input:focus { border-color: rgba(42,171,238,0.75); }
-        .input.with-btn { padding-right: 54px; }
+        .input.with-btn { padding-right: 94px; }
         .input-toggle {
             position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-            height: 36px; padding: 0 10px; border-radius: 9px;
-            border: none; background: rgba(255,255,255,0.08); color: var(--muted);
-            font-size: 12px; font-weight: 700; cursor: pointer;
+            height: 42px; padding: 0 12px; border-radius: 10px;
+            border: none; background: rgba(255,255,255,0.10); color: var(--text);
+            font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation;
         }
         .hint { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
         .sheet-error {
@@ -277,8 +279,8 @@
         }
         .sheet-actions { display: flex; gap: 8px; margin-top: 4px; }
         .btn {
-            flex: 1 1 0; min-width: 0; height: 48px; border-radius: 14px; border: 1px solid var(--border);
-            background: rgba(255,255,255,0.07); font-size: 15px; font-weight: 800; cursor: pointer;
+            flex: 1 1 0; min-width: 0; height: 52px; border-radius: 14px; border: 1px solid var(--border);
+            background: rgba(255,255,255,0.07); font-size: 16px; font-weight: 800; cursor: pointer;
             touch-action: manipulation;
         }
         .btn.primary { background: var(--tg); border-color: var(--tg); color: #fff; }
@@ -299,9 +301,10 @@
             background: rgba(255,255,255,0.03); overflow: hidden;
         }
         .pick-details summary {
-            padding: 11px 12px; cursor: pointer; user-select: none;
-            font-size: 14px; font-weight: 800; list-style: none;
+            min-height: 48px; padding: 12px 14px; cursor: pointer; user-select: none;
+            font-size: 15px; font-weight: 800; list-style: none;
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            touch-action: manipulation;
         }
         .pick-details summary::-webkit-details-marker { display: none; }
         .pick-details summary::after {
@@ -309,30 +312,31 @@
             transform: rotate(0deg); transition: transform .15s ease; flex: 0 0 auto;
         }
         .pick-details[open] summary::after { transform: rotate(90deg); }
-        .pick-actions { display: flex; gap: 6px; padding: 0 10px 8px; }
+        .pick-actions { display: flex; gap: 8px; padding: 0 12px 10px; }
         .pick-actions button {
-            height: 34px; padding: 0 12px; border-radius: 9px;
+            min-height: 42px; padding: 0 16px; border-radius: 10px;
             border: 1px solid var(--border); background: rgba(255,255,255,0.07);
-            color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+            color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
             touch-action: manipulation;
         }
         .pick-actions button:active { background: rgba(255,255,255,0.14); }
-        .pick-list { max-height: 240px; overflow-y: auto; padding: 0 6px 6px; -webkit-overflow-scrolling: touch; }
+        .pick-list { max-height: 250px; overflow-y: auto; padding: 0 6px 8px; -webkit-overflow-scrolling: touch; }
         .pick-group-title {
             padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
             text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
         }
         .pick-row {
-            display: flex; align-items: flex-start; gap: 9px;
-            padding: 8px 6px; border-radius: 8px; cursor: pointer;
-            font-size: 13px; line-height: 1.3; touch-action: manipulation;
+            min-height: 46px;
+            display: flex; align-items: flex-start; gap: 10px;
+            padding: 10px 8px; border-radius: 9px; cursor: pointer;
+            font-size: 14px; line-height: 1.3; touch-action: manipulation;
         }
         .pick-row:active { background: rgba(255,255,255,0.05); }
         .pick-row input {
-            width: 20px; height: 20px; margin: 0; flex: 0 0 auto;
+            width: 22px; height: 22px; margin: 0; flex: 0 0 auto;
             accent-color: var(--tg); touch-action: manipulation;
         }
-        .pick-code { flex: 0 0 auto; min-width: 34px; color: var(--muted); font-size: 11px; font-weight: 800; line-height: 1.5; }
+        .pick-code { flex: 0 0 auto; min-width: 38px; color: var(--muted); font-size: 12px; font-weight: 800; line-height: 1.5; }
         .pick-label { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
         .empty-state {
             grid-column: 1 / -1; padding: 18px 12px; text-align: center;
