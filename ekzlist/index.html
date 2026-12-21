@@ -545,80 +545,193 @@
         return state.sharedReports || state.reports;
     }
 
-    function utf8ToBase64(str) {
-        var bytes = new TextEncoder().encode(str);
-        var bin = '';
-        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return btoa(bin);
+    function errorCatalog() {
+        var list = [];
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            (group.items || []).forEach(function (item) {
+                list.push({ code: item.code, title: item.title, points: Number(group.points) || 0 });
+            });
+        });
+        return list;
     }
 
-    function base64ToUtf8(b64) {
+    function pushVarint(out, value) {
+        value = Math.max(0, Math.floor(value));
+        do {
+            var byte = value % 128;
+            value = Math.floor(value / 128);
+            if (value > 0) byte |= 128;
+            out.push(byte);
+        } while (value > 0);
+    }
+
+    function pushInt32LE(out, value) {
+        var v = value | 0;
+        out.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255);
+    }
+
+    function pushUint32LE(out, value) {
+        out.push(value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255);
+    }
+
+    function zigzag(value) {
+        return value >= 0 ? value * 2 : -value * 2 - 1;
+    }
+
+    function unzigzag(value) {
+        return value % 2 === 0 ? value / 2 : -(value + 1) / 2;
+    }
+
+    function bytesToBase64Url(bytes) {
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    function base64UrlToBytes(code) {
+        var b64 = String(code || '').replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
         var bin = atob(b64);
         var bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
+        return bytes;
     }
 
+    function ByteReader(bytes) {
+        this.bytes = bytes;
+        this.pos = 0;
+    }
+    ByteReader.prototype.byte = function () {
+        if (this.pos >= this.bytes.length) throw new Error('EOF');
+        return this.bytes[this.pos++];
+    };
+    ByteReader.prototype.varint = function () {
+        var value = 0;
+        var factor = 1;
+        var byte;
+        do {
+            byte = this.byte();
+            value += (byte & 127) * factor;
+            factor *= 128;
+            if (factor > 9007199254740992) throw new Error('Varint');
+        } while (byte & 128);
+        return value;
+    };
+    ByteReader.prototype.int32 = function () {
+        if (this.pos + 4 > this.bytes.length) throw new Error('EOF');
+        var p = this.pos;
+        this.pos += 4;
+        return this.bytes[p] | (this.bytes[p + 1] << 8) | (this.bytes[p + 2] << 16) | (this.bytes[p + 3] << 24);
+    };
+    ByteReader.prototype.uint32 = function () {
+        if (this.pos + 4 > this.bytes.length) throw new Error('EOF');
+        var p = this.pos;
+        this.pos += 4;
+        return (this.bytes[p] | (this.bytes[p + 1] << 8) | (this.bytes[p + 2] << 16) | (this.bytes[p + 3] << 24)) >>> 0;
+    };
+
     function encodeReports(reports) {
-        var packed = reports.map(function (r) {
+        var tasks = window.TGBOT_TASKS || [];
+        var errors = errorCatalog();
+        var taskIndex = {};
+        var errorIndex = {};
+        tasks.forEach(function (name, index) { taskIndex[name] = index; });
+        errors.forEach(function (item, index) { errorIndex[item.code] = index; });
+
+        var out = [2];
+        pushVarint(out, reports.length);
+        var prevLat = 0, prevLon = 0, prevTs = 0;
+        reports.forEach(function (r, index) {
+            var isTask = r.type !== 'error';
+            var itemIndex = isTask ? taskIndex[r.task] : errorIndex[r.code];
+            if (itemIndex == null || itemIndex > 127) throw new Error('Unknown report item');
             var heading = (r.heading != null && isFinite(r.heading)) ? Math.round(Number(r.heading)) : null;
+            if (heading != null) heading = ((heading % 360) + 360) % 360;
+            var lat = Math.round(Number(r.lat) * 1e5);
+            var lon = Math.round(Number(r.lon) * 1e5);
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
-            if (r.type === 'error') {
-                return [0, String(r.code || ''), Number(r.points) || 0,
-                    Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading];
+
+            out.push((isTask ? 0x80 : 0) | itemIndex);
+            pushVarint(out, heading == null ? 0 : heading + 1);
+            if (index === 0) {
+                pushInt32LE(out, lat);
+                pushInt32LE(out, lon);
+                pushUint32LE(out, ts);
+            } else {
+                pushVarint(out, zigzag(lat - prevLat));
+                pushVarint(out, zigzag(lon - prevLon));
+                pushVarint(out, zigzag(ts - prevTs));
             }
-            return [1, String(r.task || ''), 0,
-                Number(Number(r.lat).toFixed(5)), Number(Number(r.lon).toFixed(5)), ts, heading];
+            prevLat = lat;
+            prevLon = lon;
+            prevTs = ts;
         });
-        return utf8ToBase64(JSON.stringify({ v: 1, r: packed }))
-            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        return bytesToBase64Url(out);
     }
 
     function decodeReports(code) {
         try {
-            var b64 = String(code || '').replace(/-/g, '+').replace(/_/g, '/');
-            while (b64.length % 4) b64 += '=';
-            var obj = JSON.parse(base64ToUtf8(b64));
-            if (!obj || obj.v !== 1 || !Array.isArray(obj.r)) return null;
-            var errorTitles = {};
-            (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
-                (group.items || []).forEach(function (item) {
-                    errorTitles[item.code] = item.title;
-                });
-            });
+            var bytes = base64UrlToBytes(code);
+            var reader = new ByteReader(bytes);
+            if (reader.byte() !== 2) return null;
+            var count = reader.varint();
+            if (count < 1 || count > 2000) return null;
+            var tasks = window.TGBOT_TASKS || [];
+            var errors = errorCatalog();
             var out = [];
-            obj.r.forEach(function (a) {
-                if (!Array.isArray(a) || a.length < 7) return;
-                var lat = Number(a[3]);
-                var lon = Number(a[4]);
-                if (!isFinite(lat) || !isFinite(lon)) return;
-                var ts = Number(a[5]) * 1000;
-                var heading = (a[6] == null || !isFinite(Number(a[6]))) ? null : Number(a[6]);
-                if (Number(a[0]) === 0) {
-                    var errCode = String(a[1] || '');
-                    out.push({
-                        id: makeReportId(),
-                        type: 'error',
-                        code: errCode,
-                        title: errorTitles[errCode] || ('Ошибка ' + errCode),
-                        points: Number(a[2]) || 0,
-                        lat: lat,
-                        lon: lon,
-                        heading: heading,
-                        timestamp: ts
-                    });
+            var prevLat = 0, prevLon = 0, prevTs = 0;
+            for (var i = 0; i < count; i++) {
+                var ctrl = reader.byte();
+                var isTask = !!(ctrl & 0x80);
+                var itemIndex = ctrl & 0x7f;
+                var headingCode = reader.varint();
+                if (headingCode > 360) return null;
+                var heading = headingCode === 0 ? null : headingCode - 1;
+                var lat, lon, ts;
+                if (i === 0) {
+                    lat = reader.int32();
+                    lon = reader.int32();
+                    ts = reader.uint32();
                 } else {
+                    lat = prevLat + unzigzag(reader.varint());
+                    lon = prevLon + unzigzag(reader.varint());
+                    ts = prevTs + unzigzag(reader.varint());
+                }
+                if (lat < -9000000 || lat > 9000000 || lon < -18000000 || lon > 18000000 || ts < 0) return null;
+                prevLat = lat;
+                prevLon = lon;
+                prevTs = ts;
+                var latDeg = lat / 1e5;
+                var lonDeg = lon / 1e5;
+                var timestamp = ts * 1000;
+                if (isTask) {
+                    if (itemIndex >= tasks.length) return null;
                     out.push({
                         id: makeReportId(),
                         type: 'task',
-                        task: String(a[1] || ''),
-                        lat: lat,
-                        lon: lon,
+                        task: tasks[itemIndex],
+                        lat: latDeg,
+                        lon: lonDeg,
                         heading: heading,
-                        timestamp: ts
+                        timestamp: timestamp
+                    });
+                } else {
+                    if (itemIndex >= errors.length) return null;
+                    var item = errors[itemIndex];
+                    out.push({
+                        id: makeReportId(),
+                        type: 'error',
+                        code: item.code,
+                        title: item.title,
+                        points: item.points,
+                        lat: latDeg,
+                        lon: lonDeg,
+                        heading: heading,
+                        timestamp: timestamp
                     });
                 }
-            });
+            }
+            if (reader.pos !== bytes.length) return null;
             return out;
         } catch (e) {
             return null;
@@ -1181,7 +1294,13 @@
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
-        var url = location.href.split('#')[0] + '#report=' + encodeReports(reports);
+        var url;
+        try {
+            url = location.href.split('#')[0] + '#report=' + encodeReports(reports);
+        } catch (e) {
+            showToast('Не удалось сформировать ссылку на отчёт.', 'error');
+            return;
+        }
         function fallback() {
             window.prompt('Скопируйте ссылку на отчёт:', url);
         }
