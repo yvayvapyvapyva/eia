@@ -104,16 +104,17 @@
             position: relative;
             flex: 1 1 0; min-width: 0; height: 48px; padding: 0 2px; border-radius: 13px;
             border: 1px solid var(--border); background: var(--panel); color: var(--muted);
-            font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer;
+            font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
             touch-action: manipulation; transition: all .15s ease;
             display: flex; align-items: center; justify-content: center; line-height: 1.1;
         }
+        .error-tab.has-count { padding-right: 25px; }
         .error-tab-count {
-            position: absolute; top: -5px; right: -4px;
-            min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
-            background: var(--danger); color: #fff; font-size: 11px; font-weight: 800;
-            line-height: 1; display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
+            position: absolute; top: 50%; right: 3px; transform: translateY(-50%);
+            padding: 2px 6px; border-radius: 999px;
+            background: rgba(255,69,58,0.18); color: #ff8a82; font-size: 11px; font-weight: 800;
+            line-height: 1.15; display: flex; align-items: center; justify-content: center;
+            pointer-events: none;
         }
         .error-tab:active { transform: scale(0.96); }
         .error-tab.empty { opacity: 0.45; }
@@ -1054,9 +1055,10 @@
             btn.dataset.points = String(group.points);
             btn.textContent = group.points + ' б.';
             if (madeCount > 0) {
+                btn.classList.add('has-count');
                 var count = document.createElement('span');
                 count.className = 'error-tab-count';
-                count.textContent = madeCount > 99 ? '99+' : String(madeCount);
+                count.textContent = '×' + (madeCount > 99 ? '99+' : madeCount);
                 btn.appendChild(count);
             }
             btn.addEventListener('click', function () {
