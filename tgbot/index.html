@@ -663,6 +663,16 @@
         });
     }
 
+    function totalPenaltyPoints() {
+        var total = 0;
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            (group.items || []).forEach(function (item) {
+                total += (state.progress.errors[item.code] || 0) * group.points;
+            });
+        });
+        return total;
+    }
+
     function renderErrors() {
         var content = document.getElementById('errorsContent');
         var pane = document.getElementById('errorsPane');
@@ -674,7 +684,7 @@
         document.body.classList.toggle('errors-fullscreen', fullscreen);
         if (state.points === null) {
             back.hidden = true;
-            title.textContent = 'Ошибки';
+            title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
             renderMainMenu(content);
             return;
         }
