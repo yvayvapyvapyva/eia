@@ -30,7 +30,7 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
-            padding-bottom: calc(16px + var(--safe-bottom));
+            padding-bottom: calc(86px + var(--safe-bottom));
         }
         button, input { font: inherit; }
         button { color: inherit; }
@@ -196,8 +196,18 @@
 
         body.busy .error-btn, body.busy .menu-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
 
+        .send-all-btn {
+            position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--safe-bottom));
+            z-index: 70; margin: 0 auto; max-width: 616px; height: 56px; padding: 0 18px;
+            border-radius: 16px; border: 1px solid var(--tg); background: var(--tg); color: #fff;
+            font-size: 16px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+            transition: transform .12s ease, opacity .15s ease;
+        }
+        .send-all-btn:active { transform: scale(0.985); }
+        .send-all-btn:disabled { opacity: 0.45; box-shadow: none; }
         .busy-bar {
-            position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
+            position: fixed; left: 50%; bottom: calc(82px + var(--safe-bottom));
             transform: translateX(-50%) translateY(20px);
             z-index: 80; display: none; align-items: center; gap: 10px;
             padding: 11px 16px; border-radius: 999px;
@@ -214,7 +224,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
-            position: fixed; left: 12px; right: 12px; bottom: calc(74px + var(--safe-bottom));
+            position: fixed; left: 12px; right: 12px; bottom: calc(82px + var(--safe-bottom));
             margin: 0 auto; max-width: 440px; z-index: 120;
             padding: 12px 14px; border-radius: 14px;
             background: rgba(23,27,34,0.98); border: 1px solid var(--border);
@@ -379,6 +389,7 @@
 
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
 <div class="toast" id="toast"></div>
+<button class="send-all-btn" id="sendAllBtn" type="button" disabled>Отправить отчёт<span id="sendAllCount"></span></button>
 
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet">
@@ -440,9 +451,9 @@
     'use strict';
 
     var STORAGE_KEY = 'tgbot_geo_settings_v1';
-    var PROGRESS_KEY = 'tgbot_progress_v1';
+    var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
-    var state = { settings: loadSettings(), progress: loadProgress(), enabled: loadEnabled(), points: null, busy: false, toastTimer: null };
+    var state = { settings: loadSettings(), reports: loadReports(), enabled: loadEnabled(), points: null, busy: false, toastTimer: null };
 
     function loadSettings() {
         try {
@@ -454,45 +465,59 @@
         } catch (e) { return null; }
     }
 
-    function cleanCountMap(value) {
-        var result = {};
-        if (!value || typeof value !== 'object') return result;
-        Object.keys(value).forEach(function (key) {
-            var n = parseInt(value[key], 10);
-            if (isFinite(n) && n > 0) result[key] = n;
-        });
-        return result;
+    function makeReportId() {
+        return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
 
-    function loadProgress() {
+    function loadReports() {
         try {
-            var raw = localStorage.getItem(PROGRESS_KEY);
-            if (!raw) return { tasks: {}, errors: {} };
-            var obj = JSON.parse(raw) || {};
-            return {
-                tasks: cleanCountMap(obj.tasks),
-                errors: cleanCountMap(obj.errors)
-            };
+            var raw = localStorage.getItem(REPORTS_KEY);
+            if (!raw) return [];
+            var arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) return [];
+            return arr.filter(function (r) {
+                return r && (r.type === 'error' || r.type === 'task')
+                    && isFinite(Number(r.lat)) && isFinite(Number(r.lon));
+            }).map(function (r) {
+                r.lat = Number(r.lat);
+                r.lon = Number(r.lon);
+                if (!r.id) r.id = makeReportId();
+                if (!r.timestamp) r.timestamp = Date.now();
+                if (r.type === 'error') {
+                    r.points = Number(r.points) || 0;
+                    r.title = String(r.title || '');
+                    r.code = String(r.code || '');
+                } else {
+                    r.task = String(r.task || '');
+                }
+                if (r.locationMessageId == null) r.locationMessageId = null;
+                return r;
+            });
         } catch (e) {
-            return { tasks: {}, errors: {} };
+            return [];
         }
     }
 
-    function saveProgress() {
+    function saveReports() {
         try {
-            localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.progress));
+            localStorage.setItem(REPORTS_KEY, JSON.stringify(state.reports));
         } catch (e) {}
     }
 
-    function incrementTask(task) {
-        state.progress.tasks[task] = (state.progress.tasks[task] || 0) + 1;
-        saveProgress();
-        renderTasks();
+    function taskCount(task) {
+        var count = 0;
+        state.reports.forEach(function (r) {
+            if (r.type === 'task' && r.task === task) count += 1;
+        });
+        return count;
     }
 
-    function incrementError(code) {
-        state.progress.errors[code] = (state.progress.errors[code] || 0) + 1;
-        saveProgress();
+    function errorCount(code) {
+        var count = 0;
+        state.reports.forEach(function (r) {
+            if (r.type === 'error' && r.code === code) count += 1;
+        });
+        return count;
     }
 
     function loadEnabled() {
@@ -735,6 +760,7 @@
         } else {
             bar.classList.remove('visible');
         }
+        updateSendButton();
     }
 
     function geoErrorMessage(err) {
@@ -749,53 +775,60 @@
         return 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
     }
 
-    async function sendLocationReport(settings, htmlText, latitude, longitude, accuracy) {
-        var locationPayload = {
-            chat_id: settings.chatId,
-            latitude: latitude,
-            longitude: longitude
-        };
-        if (isFinite(accuracy) && accuracy > 0) {
-            locationPayload.horizontal_accuracy = Math.min(1500, Math.round(accuracy));
+    function buildReportHtml(report) {
+        if (report.type === 'error') {
+            var title = report.code + '. ' + report.title;
+            var pointsText = pluralPoints(report.points);
+            return '<b>' + escapeHtml(pointsText) + '</b>\n'
+                + escapeHtml(title) + '\n'
+                + '📍 <a href="' + yandexMapsUrl(report.lat, report.lon) + '">открыть в яндекс картах</a>';
         }
-        var location = await telegramApi(settings.token, 'sendLocation', locationPayload);
-        await telegramApi(settings.token, 'sendMessage', {
-            chat_id: settings.chatId,
-            text: htmlText,
-            parse_mode: 'HTML',
-            reply_parameters: { message_id: location.message_id },
-            link_preview_options: { is_disabled: true }
-        });
+        return '<b>Задание</b>\n'
+            + escapeHtml(report.task) + '\n'
+            + '📍 <a href="' + yandexMapsUrl(report.lat, report.lon) + '">открыть в яндекс картах</a>';
     }
 
-    async function sendMistake(settings, group, item, latitude, longitude, accuracy) {
-        var title = item.code + '. ' + item.title;
-        var pointsText = pluralPoints(group.points);
-        var text = '<b>' + escapeHtml(pointsText) + '</b>\n'
-            + escapeHtml(title) + '\n'
-            + '📍 <a href="' + yandexMapsUrl(latitude, longitude) + '">открыть в яндекс картах</a>';
-        await sendLocationReport(settings, text, latitude, longitude, accuracy);
+    async function sendReportItem(settings, report, retryReply) {
+        if (!report.locationMessageId) {
+            var locationPayload = {
+                chat_id: settings.chatId,
+                latitude: report.lat,
+                longitude: report.lon
+            };
+            if (isFinite(report.accuracy) && report.accuracy > 0) {
+                locationPayload.horizontal_accuracy = Math.min(1500, Math.round(report.accuracy));
+            }
+            var location = await telegramApi(settings.token, 'sendLocation', locationPayload);
+            report.locationMessageId = location.message_id;
+            report.stage = 1;
+            saveReports();
+        }
+        try {
+            await telegramApi(settings.token, 'sendMessage', {
+                chat_id: settings.chatId,
+                text: buildReportHtml(report),
+                parse_mode: 'HTML',
+                reply_parameters: { message_id: report.locationMessageId },
+                link_preview_options: { is_disabled: true }
+            });
+        } catch (err) {
+            var msg = String(err.message || '');
+            if (!retryReply && /replied message|reply message|message to reply|message.*not found/i.test(msg)) {
+                report.locationMessageId = null;
+                report.stage = 0;
+                saveReports();
+                return sendReportItem(settings, report, true);
+            }
+            throw err;
+        }
     }
 
-    async function sendTask(settings, task, latitude, longitude, accuracy) {
-        var text = '<b>Задание</b>\n'
-            + escapeHtml(task) + '\n'
-            + '📍 <a href="' + yandexMapsUrl(latitude, longitude) + '">открыть в яндекс картах</a>';
-        await sendLocationReport(settings, text, latitude, longitude, accuracy);
-    }
-
-    function runGeoReport(sender, successText, onSuccess) {
+    function withGeoPoint(callback) {
         if (state.busy) return;
-        if (!state.settings) {
-            openSettings();
-            showToast('Сначала укажите токен бота и канал в настройках.', 'error');
-            return;
-        }
         if (!navigator.geolocation) {
             showToast('Этот браузер не поддерживает геолокацию.', 'error');
             return;
         }
-        var settings = state.settings;
         setBusy(true, 'Определяю геопозицию…');
         navigator.geolocation.getCurrentPosition(function (pos) {
             var c = pos && pos.coords;
@@ -804,15 +837,15 @@
                 showToast('Не удалось получить координаты.', 'error');
                 return;
             }
-            setBusy(true, 'Отправляю в Telegram…');
-            sender(settings, c).then(function () {
-                setBusy(false);
-                showToast(successText, 'success');
-                if (typeof onSuccess === 'function') onSuccess();
-            }).catch(function (err) {
-                setBusy(false);
-                showToast('Ошибка Telegram: ' + (err.message || 'не удалось отправить'), 'error', 5000);
-            });
+            var point = {
+                lat: c.latitude,
+                lon: c.longitude,
+                accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.round(c.accuracy) : null,
+                heading: (c.heading != null && isFinite(c.heading)) ? Math.round(c.heading) : null,
+                timestamp: (pos.timestamp != null && isFinite(pos.timestamp)) ? Math.round(pos.timestamp) : Date.now()
+            };
+            setBusy(false);
+            callback(point);
         }, function (err) {
             setBusy(false);
             showToast(geoErrorMessage(err), 'error', 5000);
@@ -820,21 +853,90 @@
     }
 
     function handleMistakeClick(group, item) {
-        runGeoReport(function (settings, c) {
-            return sendMistake(settings, group, item, c.latitude, c.longitude, c.accuracy).then(function () {
-                incrementError(item.code);
+        withGeoPoint(function (point) {
+            state.reports.push({
+                id: makeReportId(),
+                type: 'error',
+                code: item.code,
+                title: item.title,
+                points: group.points,
+                lat: point.lat,
+                lon: point.lon,
+                accuracy: point.accuracy,
+                heading: point.heading,
+                timestamp: point.timestamp,
+                stage: 0,
+                locationMessageId: null
             });
-        }, 'Отправлено: ' + item.code + ' · ' + pluralPoints(group.points), function () {
+            saveReports();
             renderErrors();
+            updateSendButton();
         });
     }
 
     function handleTaskClick(task) {
-        runGeoReport(function (settings, c) {
-            return sendTask(settings, task, c.latitude, c.longitude, c.accuracy).then(function () {
-                incrementTask(task);
+        withGeoPoint(function (point) {
+            state.reports.push({
+                id: makeReportId(),
+                type: 'task',
+                task: task,
+                lat: point.lat,
+                lon: point.lon,
+                accuracy: point.accuracy,
+                heading: point.heading,
+                timestamp: point.timestamp,
+                stage: 0,
+                locationMessageId: null
             });
-        }, 'Отправлено задание: ' + task);
+            saveReports();
+            renderTasks();
+            updateSendButton();
+        });
+    }
+
+    function updateSendButton() {
+        var btn = document.getElementById('sendAllBtn');
+        var countEl = document.getElementById('sendAllCount');
+        if (!btn) return;
+        var count = state.reports.length;
+        if (countEl) countEl.textContent = count ? ' (' + count + ')' : '';
+        btn.disabled = count === 0 || state.busy;
+    }
+
+    function delay(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    async function sendAllReports() {
+        if (state.busy || !state.reports.length) return;
+        if (!state.settings) {
+            openSettings();
+            showToast('Сначала укажите токен бота и канал в настройках.', 'error');
+            return;
+        }
+        var settings = state.settings;
+        var total = state.reports.length;
+        var sent = 0;
+        setBusy(true, 'Отправка 1 из ' + total + '…');
+        try {
+            while (state.reports.length) {
+                setBusy(true, 'Отправка ' + (sent + 1) + ' из ' + total + '…');
+                var report = state.reports[0];
+                await sendReportItem(settings, report, false);
+                state.reports.shift();
+                saveReports();
+                sent += 1;
+                renderTasks();
+                renderErrors();
+                updateSendButton();
+                if (state.reports.length) await delay(120);
+            }
+            setBusy(false);
+            showToast('Отправлено отчётов: ' + sent, 'success', 3000);
+        } catch (err) {
+            setBusy(false);
+            showToast('Отправлено ' + sent + ' из ' + total + '. Ошибка: ' + (err.message || 'не удалось отправить'), 'error', 5000);
+        }
     }
 
     function pluralErrors(n) {
@@ -858,7 +960,7 @@
             return;
         }
         tasks.forEach(function (task) {
-            var count = state.progress.tasks[task] || 0;
+            var count = taskCount(task);
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'task-btn' + (count > 0 ? ' done' : '');
@@ -882,10 +984,8 @@
 
     function totalPenaltyPoints() {
         var total = 0;
-        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
-            (group.items || []).forEach(function (item) {
-                total += (state.progress.errors[item.code] || 0) * group.points;
-            });
+        state.reports.forEach(function (report) {
+            if (report.type === 'error') total += Number(report.points) || 0;
         });
         return total;
     }
@@ -957,7 +1057,7 @@
             return;
         }
         enabledItems.forEach(function (item) {
-            var count = state.progress.errors[item.code] || 0;
+            var count = errorCount(item.code);
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'error-btn' + (count > 0 ? ' used' : '');
@@ -1074,19 +1174,22 @@
         document.getElementById('errorsNone').addEventListener('click', function () { setAllErrorsEnabled(false); });
         buildPickLists();
         document.getElementById('resetBtn').addEventListener('click', function () {
-            if (!window.confirm('Сбросить отметки заданий и счётчики ошибок?')) return;
-            state.progress = { tasks: {}, errors: {} };
-            saveProgress();
+            if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
+            state.reports = [];
+            saveReports();
             renderTasks();
             renderErrors();
-            showToast('Прогресс сброшен.', 'success', 2200);
+            updateSendButton();
+            showToast('Локальные отчёты очищены.', 'success', 2200);
         });
+        document.getElementById('sendAllBtn').addEventListener('click', sendAllReports);
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeSettings();
         });
         renderTasks();
         renderErrors();
         updateStatus();
+        updateSendButton();
         if (!state.settings) {
             setTimeout(openSettings, 250);
         }
