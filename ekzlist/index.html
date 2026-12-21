@@ -24,22 +24,23 @@
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
-            margin: 0; height: 100vh; height: 100dvh;
-            overflow: hidden; background: var(--bg); color: var(--text);
+            margin: 0; min-height: 100%;
+            background: var(--bg); color: var(--text);
         }
         body {
-            display: flex; flex-direction: column;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
+            padding-bottom: calc(16px + var(--safe-bottom));
         }
         button, input { font: inherit; }
         button { color: inherit; }
         [hidden] { display: none !important; }
 
         .header {
-            flex: 0 0 auto; position: relative; z-index: 50;
+            position: sticky; top: 0; z-index: 50;
             padding: calc(7px + var(--safe-top)) 10px 7px;
-            background: rgba(15,17,21,0.94);
+            background: rgba(15,17,21,0.96);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border);
         }
         .header-row { display: flex; align-items: center; gap: 8px; }
@@ -65,12 +66,9 @@
         .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
 
         .split {
-            flex: 1 1 auto; min-height: 0;
-            display: flex; flex-direction: column;
             width: 100%; max-width: 640px; margin: 0 auto;
         }
         .pane {
-            flex: 1 1 0; min-height: 0; overflow: hidden;
             display: flex; flex-direction: column;
             padding: 8px 10px;
         }
@@ -105,10 +103,8 @@
         .error-tab[data-points="1"].active { background: rgba(48,209,88,0.22); border-color: #30d158; color: #fff; }
 
         .tasks-grid {
-            flex: 1 1 0; min-height: 0; overflow-y: auto;
-            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-auto-rows: 48px; gap: 7px; align-content: start;
+            grid-auto-rows: 48px; gap: 7px;
         }
         .task-btn {
             width: 100%; max-width: 100%; min-width: 0; height: 48px;
@@ -132,11 +128,7 @@
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
 
-        #errorsContent {
-            flex: 1 1 0; min-height: 0; overflow-y: auto;
-            -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-            display: flex; flex-direction: column;
-        }
+        #errorsContent { display: block; }
         .menu-grid {
             flex: 1 1 0; min-height: 0;
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
