@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0f1115">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Ошибки ГИБДД — отправка в Telegram</title>
+    <title>Ошибки ГИБДД — экзаменационный лист</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
     <style>
         :root {
@@ -460,7 +460,7 @@
         <button class="icon-btn back-btn" id="reportBackBtn" type="button" aria-label="Назад" title="Назад" hidden>‹</button>
         <div class="title-wrap">
             <div class="title" id="headerTitle">Экзамен ПДД</div>
-            <div class="subtitle"><span class="dot" id="statusDot"></span><span id="statusText">Настройте бота в настройках</span></div>
+            <div class="subtitle" id="headerSubtitle">Ошибки и задания</div>
         </div>
         <button class="icon-btn" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -475,13 +475,6 @@
                 <path d="M10 12h5M10 16h5"></path>
             </svg>
             <span class="send-badge" id="reportCount" hidden></span>
-        </button>
-        <button class="icon-btn" id="sendAllBtn" type="button" aria-label="Отправить отчёт" title="Отправить отчёт" disabled hidden>
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-                <path d="m3 7 9 6 9-6"></path>
-            </svg>
-            <span class="send-badge" id="sendAllCount" hidden></span>
         </button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -532,28 +525,10 @@
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet">
         <div class="sheet-head">
-            <div class="sheet-title" id="settingsTitle">Настройки</div>
+            <div class="sheet-title" id="settingsTitle">Отображаемые пункты</div>
             <button class="sheet-close" id="settingsClose" type="button" aria-label="Закрыть">✕</button>
         </div>
-        <div class="field">
-            <label class="label" for="tokenInput">Токен бота</label>
-            <div class="input-wrap">
-                <input class="input with-btn" id="tokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AA...">
-                <button class="input-toggle" id="tokenToggle" type="button">Показать</button>
-            </div>
-        </div>
-        <div class="field">
-            <label class="label" for="chatInput">Канал или чат</label>
-            <input class="input" id="chatInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@channel, https://t.me/channel или -100...">
-            <div class="hint">Для публичного канала можно указать @username или ссылку t.me/…; для приватного — числовой ID вида -100…</div>
-        </div>
-        <div class="sheet-error" id="settingsError"></div>
-        <div class="sheet-actions">
-            <button class="btn" id="checkBtn" type="button">Проверить</button>
-            <button class="btn primary" id="saveBtn" type="button">Сохранить</button>
-        </div>
-        <div class="pick-section">
-            <div class="pick-section-title">Отображаемые пункты</div>
+        <div class="pick-section" style="margin-top:0;padding-top:0;border-top:none;">
             <details class="pick-details" id="tasksPick">
                 <summary><span id="tasksPickSummary">Задания</span></summary>
                 <div class="pick-actions">
@@ -571,14 +546,6 @@
                 <div class="pick-list" id="errorsPickList"></div>
             </details>
         </div>
-        <div class="help">
-            <b>Как настроить:</b><br>
-            1. Создайте бота в @BotFather и скопируйте токен.<br>
-            2. Добавьте бота администратором в канал или чат с правом публикации сообщений.<br>
-            3. Укажите токен и канал/чат, нажмите «Проверить», затем «Сохранить».<br>
-            4. При первом нажатии на ошибку разрешите доступ к геолокации.<br><br>
-            Токен хранится только в этом браузере (localStorage) и отправляется напрямую в Telegram Bot API.
-        </div>
     </div>
 </div>
 
@@ -595,24 +562,13 @@
         return;
     }
 
-    var STORAGE_KEY = 'tgbot_geo_settings_v1';
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
-    var state = { settings: loadSettings(), reports: loadReports(), sharedReports: null, enabled: loadEnabled(), points: null, screen: 'main', busy: false, toastTimer: null };
+    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), points: null, screen: 'main', busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
     var reportMapSelected = null;
-
-    function loadSettings() {
-        try {
-            var raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return null;
-            var obj = JSON.parse(raw);
-            if (!obj || !obj.token || !obj.chatId) return null;
-            return { token: String(obj.token), chatId: String(obj.chatId) };
-        } catch (e) { return null; }
-    }
 
     function makeReportId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -903,24 +859,6 @@
         applyEnabledChange();
     }
 
-    function saveSettings(settings) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) {}
-        state.settings = settings;
-        updateStatus();
-    }
-
-    function updateStatus() {
-        var dot = document.getElementById('statusDot');
-        var text = document.getElementById('statusText');
-        if (state.settings) {
-            dot.classList.add('ok');
-            text.textContent = 'Отправка в ' + state.settings.chatId;
-        } else {
-            dot.classList.remove('ok');
-            text.textContent = 'Настройте бота в настройках';
-        }
-    }
-
     function pluralPoints(n) {
         var mod10 = n % 10;
         var mod100 = n % 100;
@@ -935,47 +873,6 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
-    }
-
-    function normalizeChatId(raw) {
-        var s = String(raw || '').trim();
-        if (!s) return { error: 'Укажите канал или чат.' };
-        if (/^(https?:\/\/)?(t\.me|telegram\.me)\//i.test(s)) {
-            s = s.replace(/^https?:\/\//i, '').replace(/^(t\.me|telegram\.me)\//i, '');
-            s = s.split(/[/?#]/)[0];
-            if (!s || s.charAt(0) === '+' || s === 'joinchat' || s === 'c') {
-                return { error: 'Ссылка-приглашение не подходит. Укажите @username публичного канала или числовой ID -100…' };
-            }
-            s = '@' + s.replace(/^@/, '');
-            return { value: s };
-        }
-        if (s.charAt(0) === '@') return { value: s };
-        if (/^-?\d+$/.test(s)) return { value: s };
-        if (s.indexOf('+') === 0) {
-            return { error: 'Ссылка-приглашение не подходит. Укажите @username публичного канала или числовой ID -100…' };
-        }
-        return { value: '@' + s };
-    }
-
-    async function telegramApi(token, method, payload) {
-        var res;
-        try {
-            res = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload || {})
-            });
-        } catch (e) {
-            throw new Error('нет связи с Telegram');
-        }
-        var data = {};
-        try { data = await res.json(); } catch (e) {}
-        if (!res.ok || !data.ok) {
-            var err = new Error((data && data.description) || ('HTTP ' + res.status));
-            err.description = (data && data.description) || '';
-            throw err;
-        }
-        return data.result;
     }
 
     function showToast(text, type, duration) {
@@ -1011,51 +908,6 @@
 
     function yandexMapsUrl(latitude, longitude) {
         return 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
-    }
-
-    function buildReportHtml(report) {
-        if (report.type === 'error') {
-            var title = report.code + '. ' + report.title;
-            var pointsText = pluralPoints(report.points);
-            return '<b>' + escapeHtml(pointsText) + '</b>\n'
-                + escapeHtml(title) + '\n'
-                + '📍 <a href="' + yandexMapsUrl(report.lat, report.lon) + '">открыть в яндекс картах</a>';
-        }
-        return '<b>Задание</b>\n'
-            + escapeHtml(report.task) + '\n'
-            + '📍 <a href="' + yandexMapsUrl(report.lat, report.lon) + '">открыть в яндекс картах</a>';
-    }
-
-    async function sendReportItem(settings, report, retryReply) {
-        if (!report.locationMessageId) {
-            var locationPayload = {
-                chat_id: settings.chatId,
-                latitude: report.lat,
-                longitude: report.lon
-            };
-            var location = await telegramApi(settings.token, 'sendLocation', locationPayload);
-            report.locationMessageId = location.message_id;
-            report.stage = 1;
-            saveReports();
-        }
-        try {
-            await telegramApi(settings.token, 'sendMessage', {
-                chat_id: settings.chatId,
-                text: buildReportHtml(report),
-                parse_mode: 'HTML',
-                reply_parameters: { message_id: report.locationMessageId },
-                link_preview_options: { is_disabled: true }
-            });
-        } catch (err) {
-            var msg = String(err.message || '');
-            if (!retryReply && /replied message|reply message|message to reply|message.*not found/i.test(msg)) {
-                report.locationMessageId = null;
-                report.stage = 0;
-                saveReports();
-                return sendReportItem(settings, report, true);
-            }
-            throw err;
-        }
     }
 
     function withGeoPoint(callback) {
@@ -1127,22 +979,11 @@
     }
 
     function updateSendButton() {
-        var btn = document.getElementById('sendAllBtn');
-        var countEl = document.getElementById('sendAllCount');
         var reportCount = document.getElementById('reportCount');
         var count = state.reports.length;
-        var countText = count > 99 ? '99+' : String(count);
-        if (countEl) {
-            countEl.hidden = count === 0;
-            countEl.textContent = countText;
-        }
-        if (reportCount) {
-            reportCount.hidden = count === 0;
-            reportCount.textContent = countText;
-        }
-        if (!btn) return;
-        btn.disabled = count === 0 || state.busy;
-        btn.classList.toggle('send-ready', count > 0 && !state.busy);
+        if (!reportCount) return;
+        reportCount.hidden = count === 0;
+        reportCount.textContent = count > 99 ? '99+' : String(count);
     }
 
     function setScreen(screen) {
@@ -1155,10 +996,11 @@
         document.getElementById('reportBackBtn').hidden = state.screen === 'main';
         document.getElementById('resetBtn').hidden = state.screen !== 'main';
         document.getElementById('reportBtn').hidden = state.screen !== 'main';
-        document.getElementById('sendAllBtn').hidden = !isReport || !!state.sharedReports;
         document.getElementById('headerTitle').textContent = isMap
             ? 'Карта'
             : (isReport ? (state.sharedReports ? 'Отчёт по ссылке' : 'Отчёт') : 'Экзамен ПДД');
+        var subtitle = document.getElementById('headerSubtitle');
+        if (subtitle) subtitle.textContent = isMap ? 'Точки отчёта' : (isReport ? 'Локальный отчёт' : 'Ошибки и задания');
         if (isReport) renderReportScreen();
         if (isMap) {
             ensureReportMap().then(function () {
@@ -1297,44 +1139,6 @@
 
             list.appendChild(card);
         });
-    }
-
-    function delay(ms) {
-        return new Promise(function (resolve) { setTimeout(resolve, ms); });
-    }
-
-    async function sendAllReports() {
-        if (state.busy || !state.reports.length) return;
-        if (!state.settings) {
-            openSettings();
-            showToast('Сначала укажите токен бота и канал в настройках.', 'error');
-            return;
-        }
-        if (!window.confirm('Отправить все накопленные отчёты (' + state.reports.length + ' шт.) в Telegram?')) return;
-        var settings = state.settings;
-        var total = state.reports.length;
-        var sent = 0;
-        setBusy(true, 'Отправка 1 из ' + total + '…');
-        try {
-            while (state.reports.length) {
-                setBusy(true, 'Отправка ' + (sent + 1) + ' из ' + total + '…');
-                var report = state.reports[0];
-                await sendReportItem(settings, report, false);
-                state.reports.shift();
-                saveReports();
-                sent += 1;
-                renderTasks();
-                renderErrors();
-                updateSendButton();
-                renderReportScreen();
-                if (state.reports.length) await delay(120);
-            }
-            setBusy(false);
-            showToast('Отправлено отчётов: ' + sent, 'success', 3000);
-        } catch (err) {
-            setBusy(false);
-            showToast('Отправлено ' + sent + ' из ' + total + '. Ошибка: ' + (err.message || 'не удалось отправить'), 'error', 5000);
-        }
     }
 
     function pluralErrors(n) {
@@ -1724,12 +1528,6 @@
 
     function openSettings() {
         var modal = document.getElementById('settingsModal');
-        var tokenInput = document.getElementById('tokenInput');
-        var chatInput = document.getElementById('chatInput');
-        var errEl = document.getElementById('settingsError');
-        tokenInput.value = state.settings ? state.settings.token : '';
-        chatInput.value = state.settings ? state.settings.chatId : '';
-        errEl.textContent = '';
         syncPickCheckboxes();
         modal.classList.add('visible');
         document.body.style.overflow = 'hidden';
@@ -1740,69 +1538,15 @@
         document.body.style.overflow = '';
     }
 
-    function collectSettings() {
-        var token = document.getElementById('tokenInput').value.trim();
-        var chatRaw = document.getElementById('chatInput').value;
-        var errEl = document.getElementById('settingsError');
-        if (!token) {
-            errEl.textContent = 'Укажите токен бота.';
-            return null;
-        }
-        if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
-            errEl.textContent = 'Токен выглядит некорректно. Скопируйте его из @BotFather.';
-            return null;
-        }
-        var norm = normalizeChatId(chatRaw);
-        if (norm.error) {
-            errEl.textContent = norm.error;
-            return null;
-        }
-        errEl.textContent = '';
-        return { token: token, chatId: norm.value };
-    }
-
-    function checkSettings() {
-        var s = collectSettings();
-        if (!s) return;
-        var btn = document.getElementById('checkBtn');
-        var errEl = document.getElementById('settingsError');
-        btn.disabled = true;
-        btn.textContent = 'Проверяю…';
-        (async function () {
-            try {
-                var me = await telegramApi(s.token, 'getMe', {});
-                var chat = await telegramApi(s.token, 'getChat', { chat_id: s.chatId });
-                var title = chat && (chat.title || chat.username || s.chatId);
-                showToast('Бот @' + (me.username || me.first_name || 'bot') + ' · ' + title + ' — всё работает', 'success', 4500);
-            } catch (err) {
-                errEl.textContent = 'Проверка не прошла: ' + (err.message || 'ошибка Telegram');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Проверить';
-            }
-        })();
-    }
-
     function init() {
         document.getElementById('settingsBtn').addEventListener('click', openSettings);
         document.getElementById('settingsClose').addEventListener('click', closeSettings);
         document.getElementById('settingsModal').addEventListener('click', function (e) {
             if (e.target === this) closeSettings();
         });
-        document.getElementById('tokenToggle').addEventListener('click', function () {
-            var input = document.getElementById('tokenInput');
-            var show = input.type === 'password';
-            input.type = show ? 'text' : 'password';
-            this.textContent = show ? 'Скрыть' : 'Показать';
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeSettings();
         });
-        document.getElementById('saveBtn').addEventListener('click', function () {
-            var s = collectSettings();
-            if (!s) return;
-            saveSettings(s);
-            closeSettings();
-            showToast('Настройки сохранены.', 'success', 2200);
-        });
-        document.getElementById('checkBtn').addEventListener('click', checkSettings);
         document.getElementById('tasksAll').addEventListener('click', function () { setAllTasksEnabled(true); });
         document.getElementById('tasksNone').addEventListener('click', function () { setAllTasksEnabled(false); });
         document.getElementById('errorsAll').addEventListener('click', function () { setAllErrorsEnabled(true); });
@@ -1818,7 +1562,6 @@
             renderReportScreen();
             showToast('Локальные отчёты очищены.', 'success', 2200);
         });
-        document.getElementById('sendAllBtn').addEventListener('click', sendAllReports);
         document.getElementById('reportBtn').addEventListener('click', function () {
             setScreen('report');
             window.scrollTo(0, 0);
@@ -1853,17 +1596,10 @@
         });
         document.getElementById('mapFitBtn').addEventListener('click', fitReportMap);
         window.addEventListener('padbaselayerchange', updateMapControls);
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') closeSettings();
-        });
         renderTasks();
         renderErrors();
-        updateStatus();
         setScreen('main');
         applySharedFromHash();
-        if (!state.settings && !state.sharedReports) {
-            setTimeout(openSettings, 250);
-        }
     }
 
     if (document.readyState === 'loading') {
