@@ -290,6 +290,53 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 11px; color: #cfe8ff; word-break: break-all;
         }
+        .pick-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .pick-section-title { margin-bottom: 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
+        .pick-details {
+            margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px;
+            background: rgba(255,255,255,0.03); overflow: hidden;
+        }
+        .pick-details summary {
+            padding: 11px 12px; cursor: pointer; user-select: none;
+            font-size: 14px; font-weight: 800; list-style: none;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .pick-details summary::-webkit-details-marker { display: none; }
+        .pick-details summary::after {
+            content: '›'; font-size: 20px; line-height: 1; color: var(--muted);
+            transform: rotate(0deg); transition: transform .15s ease; flex: 0 0 auto;
+        }
+        .pick-details[open] summary::after { transform: rotate(90deg); }
+        .pick-actions { display: flex; gap: 6px; padding: 0 10px 8px; }
+        .pick-actions button {
+            height: 34px; padding: 0 12px; border-radius: 9px;
+            border: 1px solid var(--border); background: rgba(255,255,255,0.07);
+            color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+            touch-action: manipulation;
+        }
+        .pick-actions button:active { background: rgba(255,255,255,0.14); }
+        .pick-list { max-height: 240px; overflow-y: auto; padding: 0 6px 6px; -webkit-overflow-scrolling: touch; }
+        .pick-group-title {
+            padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
+        }
+        .pick-row {
+            display: flex; align-items: flex-start; gap: 9px;
+            padding: 8px 6px; border-radius: 8px; cursor: pointer;
+            font-size: 13px; line-height: 1.3; touch-action: manipulation;
+        }
+        .pick-row:active { background: rgba(255,255,255,0.05); }
+        .pick-row input {
+            width: 20px; height: 20px; margin: 0; flex: 0 0 auto;
+            accent-color: var(--tg); touch-action: manipulation;
+        }
+        .pick-code { flex: 0 0 auto; min-width: 34px; color: var(--muted); font-size: 11px; font-weight: 800; line-height: 1.5; }
+        .pick-label { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+        .empty-state {
+            grid-column: 1 / -1; padding: 18px 12px; text-align: center;
+            color: var(--muted); font-size: 13px; line-height: 1.35;
+            border: 1px dashed var(--border); border-radius: 12px;
+        }
         @media (min-width: 560px) {
             .modal-backdrop { align-items: center; }
             .sheet { border-radius: 22px; border: 1px solid var(--border); padding-bottom: 18px; }
@@ -358,6 +405,25 @@
             <button class="btn" id="checkBtn" type="button">Проверить</button>
             <button class="btn primary" id="saveBtn" type="button">Сохранить</button>
         </div>
+        <div class="pick-section">
+            <div class="pick-section-title">Отображаемые пункты</div>
+            <details class="pick-details" id="tasksPick">
+                <summary><span id="tasksPickSummary">Задания</span></summary>
+                <div class="pick-actions">
+                    <button type="button" id="tasksAll">Все</button>
+                    <button type="button" id="tasksNone">Ничего</button>
+                </div>
+                <div class="pick-list" id="tasksPickList"></div>
+            </details>
+            <details class="pick-details" id="errorsPick">
+                <summary><span id="errorsPickSummary">Ошибки</span></summary>
+                <div class="pick-actions">
+                    <button type="button" id="errorsAll">Все</button>
+                    <button type="button" id="errorsNone">Ничего</button>
+                </div>
+                <div class="pick-list" id="errorsPickList"></div>
+            </details>
+        </div>
         <div class="help">
             <b>Как настроить:</b><br>
             1. Создайте бота в @BotFather и скопируйте токен.<br>
@@ -377,7 +443,8 @@
 
     var STORAGE_KEY = 'tgbot_geo_settings_v1';
     var PROGRESS_KEY = 'tgbot_progress_v1';
-    var state = { settings: loadSettings(), progress: loadProgress(), points: null, busy: false, toastTimer: null };
+    var ENABLED_KEY = 'tgbot_enabled_v1';
+    var state = { settings: loadSettings(), progress: loadProgress(), enabled: loadEnabled(), points: null, busy: false, toastTimer: null };
 
     function loadSettings() {
         try {
@@ -428,6 +495,151 @@
     function incrementError(code) {
         state.progress.errors[code] = (state.progress.errors[code] || 0) + 1;
         saveProgress();
+    }
+
+    function loadEnabled() {
+        var result = { tasks: {}, errors: {} };
+        try {
+            var raw = localStorage.getItem(ENABLED_KEY);
+            if (!raw) return result;
+            var obj = JSON.parse(raw) || {};
+            if (obj.tasks && typeof obj.tasks === 'object') {
+                Object.keys(obj.tasks).forEach(function (key) {
+                    result.tasks[key] = obj.tasks[key] !== false;
+                });
+            }
+            if (obj.errors && typeof obj.errors === 'object') {
+                Object.keys(obj.errors).forEach(function (key) {
+                    result.errors[key] = obj.errors[key] !== false;
+                });
+            }
+        } catch (e) {}
+        return result;
+    }
+
+    function saveEnabled() {
+        try {
+            localStorage.setItem(ENABLED_KEY, JSON.stringify(state.enabled));
+        } catch (e) {}
+    }
+
+    function isTaskEnabled(task) {
+        return state.enabled.tasks[task] !== false;
+    }
+
+    function isErrorEnabled(code) {
+        return state.enabled.errors[code] !== false;
+    }
+
+    function syncPickSummary() {
+        var allTasks = window.TGBOT_TASKS || [];
+        var tasksOn = allTasks.filter(isTaskEnabled).length;
+        var tasksSummary = document.getElementById('tasksPickSummary');
+        if (tasksSummary) tasksSummary.textContent = 'Задания · ' + tasksOn + ' из ' + allTasks.length;
+
+        var allErrors = 0;
+        var errorsOn = 0;
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            (group.items || []).forEach(function (item) {
+                allErrors += 1;
+                if (isErrorEnabled(item.code)) errorsOn += 1;
+            });
+        });
+        var errorsSummary = document.getElementById('errorsPickSummary');
+        if (errorsSummary) errorsSummary.textContent = 'Ошибки · ' + errorsOn + ' из ' + allErrors;
+    }
+
+    function syncPickCheckboxes() {
+        document.querySelectorAll('#tasksPickList input[type="checkbox"]').forEach(function (input) {
+            input.checked = isTaskEnabled(input.dataset.key);
+        });
+        document.querySelectorAll('#errorsPickList input[type="checkbox"]').forEach(function (input) {
+            input.checked = isErrorEnabled(input.dataset.key);
+        });
+        syncPickSummary();
+    }
+
+    function applyEnabledChange() {
+        saveEnabled();
+        syncPickSummary();
+        renderTasks();
+        renderErrors();
+    }
+
+    function buildPickLists() {
+        var tasksList = document.getElementById('tasksPickList');
+        if (tasksList) {
+            tasksList.innerHTML = '';
+            (window.TGBOT_TASKS || []).forEach(function (task) {
+                var row = document.createElement('label');
+                row.className = 'pick-row';
+                var input = document.createElement('input');
+                input.type = 'checkbox';
+                input.dataset.key = task;
+                input.checked = isTaskEnabled(task);
+                input.addEventListener('change', function () {
+                    state.enabled.tasks[task] = input.checked;
+                    applyEnabledChange();
+                });
+                var label = document.createElement('span');
+                label.className = 'pick-label';
+                label.textContent = task;
+                row.appendChild(input);
+                row.appendChild(label);
+                tasksList.appendChild(row);
+            });
+        }
+        var errorsList = document.getElementById('errorsPickList');
+        if (errorsList) {
+            errorsList.innerHTML = '';
+            (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+                var title = document.createElement('div');
+                title.className = 'pick-group-title';
+                title.textContent = pluralPoints(group.points);
+                errorsList.appendChild(title);
+                (group.items || []).forEach(function (item) {
+                    var row = document.createElement('label');
+                    row.className = 'pick-row';
+                    var input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.dataset.key = item.code;
+                    input.checked = isErrorEnabled(item.code);
+                    input.addEventListener('change', function () {
+                        state.enabled.errors[item.code] = input.checked;
+                        applyEnabledChange();
+                    });
+                    var code = document.createElement('span');
+                    code.className = 'pick-code';
+                    code.textContent = item.code;
+                    var label = document.createElement('span');
+                    label.className = 'pick-label';
+                    label.textContent = item.title;
+                    row.appendChild(input);
+                    row.appendChild(code);
+                    row.appendChild(label);
+                    errorsList.appendChild(row);
+                });
+            });
+        }
+        syncPickCheckboxes();
+    }
+
+    function setAllTasksEnabled(on) {
+        (window.TGBOT_TASKS || []).forEach(function (task) {
+            state.enabled.tasks[task] = !!on;
+        });
+        syncPickCheckboxes();
+        applyEnabledChange();
+    }
+
+    function setAllErrorsEnabled(on) {
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            (group.items || []).forEach(function (item) {
+                state.enabled.errors[item.code] = !!on;
+            });
+        });
+        syncPickCheckboxes();
+        applyEnabledChange();
     }
 
     function saveSettings(settings) {
@@ -640,7 +852,15 @@
         var grid = document.getElementById('tasksGrid');
         if (!grid) return;
         grid.innerHTML = '';
-        (window.TGBOT_TASKS || []).forEach(function (task) {
+        var tasks = (window.TGBOT_TASKS || []).filter(isTaskEnabled);
+        if (!tasks.length) {
+            var empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'Нет выбранных заданий';
+            grid.appendChild(empty);
+            return;
+        }
+        tasks.forEach(function (task) {
             var count = state.progress.tasks[task] || 0;
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -709,7 +929,13 @@
     function renderMainMenu(content) {
         var grid = document.createElement('div');
         grid.className = 'menu-grid';
+        var shownGroups = 0;
         (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            var enabledItems = (group.items || []).filter(function (item) {
+                return isErrorEnabled(item.code);
+            });
+            if (!enabledItems.length) return;
+            shownGroups += 1;
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'menu-btn';
@@ -721,9 +947,9 @@
 
             var count = document.createElement('span');
             count.className = 'menu-count';
-            var total = (group.items || []).length;
+            var total = enabledItems.length;
             var used = 0;
-            (group.items || []).forEach(function (item) {
+            enabledItems.forEach(function (item) {
                 used += state.progress.errors[item.code] || 0;
             });
             if (used > 0) {
@@ -746,13 +972,31 @@
             });
             grid.appendChild(btn);
         });
+        if (!shownGroups) {
+            var empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.style.gridColumn = '1 / -1';
+            empty.textContent = 'Нет выбранных нарушений';
+            content.appendChild(empty);
+            return;
+        }
         content.appendChild(grid);
     }
 
     function renderGroupList(content, group) {
         var list = document.createElement('div');
         list.className = 'error-list';
-        (group.items || []).forEach(function (item) {
+        var enabledItems = (group.items || []).filter(function (item) {
+            return isErrorEnabled(item.code);
+        });
+        if (!enabledItems.length) {
+            var empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'Нет выбранных нарушений';
+            content.appendChild(empty);
+            return;
+        }
+        enabledItems.forEach(function (item) {
             var count = state.progress.errors[item.code] || 0;
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -791,6 +1035,7 @@
         tokenInput.value = state.settings ? state.settings.token : '';
         chatInput.value = state.settings ? state.settings.chatId : '';
         errEl.textContent = '';
+        syncPickCheckboxes();
         modal.classList.add('visible');
         document.body.style.overflow = 'hidden';
     }
@@ -863,6 +1108,11 @@
             showToast('Настройки сохранены.', 'success', 2200);
         });
         document.getElementById('checkBtn').addEventListener('click', checkSettings);
+        document.getElementById('tasksAll').addEventListener('click', function () { setAllTasksEnabled(true); });
+        document.getElementById('tasksNone').addEventListener('click', function () { setAllTasksEnabled(false); });
+        document.getElementById('errorsAll').addEventListener('click', function () { setAllErrorsEnabled(true); });
+        document.getElementById('errorsNone').addEventListener('click', function () { setAllErrorsEnabled(false); });
+        buildPickLists();
         document.getElementById('resetBtn').addEventListener('click', function () {
             if (!window.confirm('Сбросить отметки заданий и счётчики ошибок?')) return;
             state.progress = { tasks: {}, errors: {} };

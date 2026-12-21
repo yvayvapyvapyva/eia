@@ -2,7 +2,7 @@
 #   /            — avtodrom
 #   /scep/       — scep
 #   /pad/        — PAD + viewer
-#   /tgbot/      — отправка ошибок ПДД с геометкой в Telegram
+#   /ekzlist/    — отправка ошибок ПДД с геометкой в Telegram
 name: Deploy eia to GitHub Pages
 
 on:
@@ -12,7 +12,7 @@ on:
       - 'avtodrom/deploy/**'
       - 'scep/build/**'
       - 'pad/deploy-2files/**'
-      - 'tgbot/**'
+      - 'ekzlist/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -45,11 +45,11 @@ jobs:
       - name: Prepare site
         run: |
           rm -rf _site
-          mkdir -p _site/avtodrom _site/scep _site/pad _site/tgbot
+          mkdir -p _site/avtodrom _site/scep _site/pad _site/ekzlist
           cp -R avtodrom/deploy/. _site/avtodrom/
           cp -R scep/build/. _site/scep/
           cp -R pad/deploy-2files/. _site/pad/
-          cp -R tgbot/. _site/tgbot/
+          cp -R ekzlist/. _site/ekzlist/
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v4
