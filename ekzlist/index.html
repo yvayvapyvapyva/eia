@@ -402,7 +402,14 @@
         .report-del:active { transform: scale(0.94); background: rgba(255,69,58,0.22); }
         .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
         .report-meta { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
-        .report-link { color: #7cc4ff; text-decoration: underline; }
+        .show-on-map-btn {
+            width: 100%; min-height: 44px; margin-top: 8px; padding: 0 12px;
+            border-radius: 11px; border: 1px solid rgba(42,171,238,0.55);
+            background: rgba(42,171,238,0.14); color: #fff;
+            font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .show-on-map-btn:active { transform: scale(0.985); background: rgba(42,171,238,0.25); }
         .map-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
         .map-wrap { position: relative; width: 100%; height: calc(100dvh - 145px); min-height: 380px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #111; }
         .report-map { position: absolute; inset: 0; }
@@ -564,6 +571,7 @@
     var reportMapReady = null;
     var reportMapMarkers = [];
     var reportMapSelected = null;
+    var mapFocusIndex = null;
 
     function makeReportId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -901,10 +909,6 @@
         return 'Ошибка геолокации: ' + (err.message || 'неизвестная ошибка');
     }
 
-    function yandexMapsUrl(latitude, longitude) {
-        return 'https://yandex.ru/maps/?pt=' + longitude.toFixed(6) + ',' + latitude.toFixed(6) + '&z=17&l=map';
-    }
-
     function withGeoPoint(callback) {
         if (state.busy) return;
         if (!navigator.geolocation) {
@@ -1011,6 +1015,11 @@
                 }
                 renderReportMap();
                 updateMapControls();
+                if (mapFocusIndex != null) {
+                    var focusIndex = mapFocusIndex;
+                    mapFocusIndex = null;
+                    focusMapPoint(focusIndex);
+                }
             }).catch(function (err) {
                 showToast('Не удалось открыть карту: ' + (err.message || 'ошибка'), 'error', 5000);
             });
@@ -1120,21 +1129,21 @@
                 : report.task;
             card.appendChild(title);
 
-            var meta = document.createElement('div');
-            meta.className = 'report-meta';
-            var text = '📍 ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
             if (report.heading != null && isFinite(report.heading)) {
-                text += ' · 🧭 ' + Math.round(report.heading) + '°';
+                var meta = document.createElement('div');
+                meta.className = 'report-meta';
+                meta.textContent = '🧭 ' + Math.round(report.heading) + '°';
+                card.appendChild(meta);
             }
-            meta.appendChild(document.createTextNode(text + ' · '));
-            var link = document.createElement('a');
-            link.className = 'report-link';
-            link.href = yandexMapsUrl(Number(report.lat), Number(report.lon));
-            link.target = '_blank';
-            link.rel = 'noopener';
-            link.textContent = 'открыть в яндекс картах';
-            meta.appendChild(link);
-            card.appendChild(meta);
+
+            var mapBtn = document.createElement('button');
+            mapBtn.type = 'button';
+            mapBtn.className = 'show-on-map-btn';
+            mapBtn.textContent = '🗺 Показать на карте';
+            mapBtn.addEventListener('click', function () {
+                openMapAt(index);
+            });
+            card.appendChild(mapBtn);
 
             list.appendChild(card);
         });
@@ -1442,19 +1451,11 @@
             day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
         }));
         if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
-        metaText += ' · ' + Number(report.lat).toFixed(6) + ', ' + Number(report.lon).toFixed(6);
         if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
 
         var meta = document.createElement('div');
         meta.className = 'map-info-meta';
-        meta.appendChild(document.createTextNode(metaText + ' · '));
-        var link = document.createElement('a');
-        link.className = 'report-link';
-        link.href = yandexMapsUrl(Number(report.lat), Number(report.lon));
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = 'открыть в яндекс картах';
-        meta.appendChild(link);
+        meta.textContent = metaText;
         info.appendChild(meta);
     }
 
@@ -1490,6 +1491,22 @@
             maxZoom: 18,
             duration: 0
         });
+    }
+
+    function focusMapPoint(index) {
+        var reports = activeReports();
+        var report = reports[index];
+        if (!report || !reportMap) return;
+        selectMapReport(index);
+        reportMap.update({
+            location: { center: [Number(report.lon), Number(report.lat)], zoom: 18, duration: 0 }
+        });
+    }
+
+    function openMapAt(index) {
+        mapFocusIndex = index;
+        setScreen('map');
+        window.scrollTo(0, 0);
     }
 
     function renderReportMap() {
@@ -1574,6 +1591,7 @@
             window.scrollTo(0, 0);
         });
         document.getElementById('openMapBtn').addEventListener('click', function () {
+            mapFocusIndex = null;
             setScreen('map');
             window.scrollTo(0, 0);
         });
