@@ -987,7 +987,7 @@
         document.getElementById('mainScreen').hidden = state.screen !== 'main';
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
-        document.getElementById('reportBackBtn').hidden = state.screen === 'main';
+        document.getElementById('reportBackBtn').hidden = state.sharedReports ? !isMap : (state.screen === 'main');
         document.getElementById('resetBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
         document.getElementById('reportBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
         document.getElementById('settingsBtn').hidden = !!state.sharedReports;
@@ -1564,13 +1564,7 @@
         document.getElementById('reportBackBtn').addEventListener('click', function () {
             if (state.screen === 'map') {
                 setScreen('report');
-            } else {
-                if (state.sharedReports) {
-                    state.sharedReports = null;
-                    if (location.hash) {
-                        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-                    }
-                }
+            } else if (!state.sharedReports) {
                 setScreen('main');
             }
             window.scrollTo(0, 0);
