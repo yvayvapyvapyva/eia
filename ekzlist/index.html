@@ -1388,18 +1388,20 @@
                 throw new Error('карта недоступна без интернета');
             }
             return ymaps3.ready;
-        }).then(function () {
+        }).then(function (api) {
             var center = [43.9968, 56.3269];
             if (state.reports.length) center = [state.reports[0].lon, state.reports[0].lat];
-            reportMap = new ymaps3.YMap(document.getElementById('reportMap'), {
+            var YMap = api.YMap;
+            var YMapDefaultFeaturesLayer = api.YMapDefaultFeaturesLayer;
+            reportMap = new YMap(document.getElementById('reportMap'), {
                 location: { center: center, zoom: 17 },
                 zoomRounding: 'smooth',
                 zoomRange: { min: 0, max: 21 },
                 mode: 'raster',
-                projection: ymaps3.projections.sphericalMercator,
+                projection: api.projections.sphericalMercator,
                 behaviors: ['drag', 'scrollZoom', 'dblClick', 'pinchZoom', 'pinchRotate', 'mouseRotate']
             });
-            reportMap.addChild(new ymaps3.YMapDefaultFeaturesLayer({ zIndex: 100000 }));
+            reportMap.addChild(new YMapDefaultFeaturesLayer({ zIndex: 100000 }));
             return reportMap;
         }).catch(function (err) {
             reportMapReady = null;
