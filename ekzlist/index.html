@@ -342,11 +342,11 @@
         .map-back-btn:active { transform: scale(0.94); background: rgba(42,171,238,0.35); }
         .map-controls {
             position: absolute; top: calc(8px + var(--safe-top));
-            left: calc(60px + var(--safe-left)); right: calc(8px + var(--safe-right)); z-index: 10;
-            display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none;
+            right: calc(8px + var(--safe-right)); z-index: 10;
+            display: flex; gap: 6px; pointer-events: none;
         }
         .map-controls button {
-            min-height: 40px; padding: 0 12px; border-radius: 11px;
+            min-height: 44px; padding: 0 12px; border-radius: 11px;
             border: 1px solid rgba(255,255,255,0.18); background: rgba(15,15,15,0.82);
             color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
             touch-action: manipulation; pointer-events: auto; backdrop-filter: blur(6px);
@@ -467,8 +467,7 @@
         <div class="report-map" id="reportMap"></div>
         <button class="map-back-btn" id="mapBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
         <div class="map-controls">
-            <button type="button" id="mapSatBtn">Спутник</button>
-            <button type="button" id="mapHybridBtn">Гибрид</button>
+            <button type="button" id="mapModeBtn" aria-label="Переключить режим карты" title="Переключить режим карты">Спутник</button>
         </div>
         <div class="map-info" id="mapInfo" hidden></div>
         <div class="map-nav" id="mapNav" hidden>
@@ -1499,10 +1498,12 @@
 
     function updateMapControls() {
         var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
-        var satBtn = document.getElementById('mapSatBtn');
-        var hybridBtn = document.getElementById('mapHybridBtn');
-        if (satBtn) satBtn.classList.toggle('active', mode === 'sat');
-        if (hybridBtn) hybridBtn.classList.toggle('active', mode === 'hybrid');
+        var btn = document.getElementById('mapModeBtn');
+        if (!btn) return;
+        var hybrid = mode === 'hybrid';
+        btn.textContent = hybrid ? 'Гибрид' : 'Спутник';
+        btn.classList.toggle('active', hybrid);
+        btn.setAttribute('aria-label', 'Режим карты: ' + (hybrid ? 'гибрид' : 'спутник') + '. Переключить');
     }
 
     function clearReportMapMarkers() {
@@ -1720,12 +1721,11 @@
             window.scrollTo(0, 0);
         });
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
-        document.getElementById('mapSatBtn').addEventListener('click', function () {
-            if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('sat');
-            updateMapControls();
-        });
-        document.getElementById('mapHybridBtn').addEventListener('click', function () {
-            if (typeof window.padSetBaseLayer === 'function') window.padSetBaseLayer('hybrid');
+        document.getElementById('mapModeBtn').addEventListener('click', function () {
+            var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
+            if (typeof window.padSetBaseLayer === 'function') {
+                window.padSetBaseLayer(mode === 'hybrid' ? 'sat' : 'hybrid');
+            }
             updateMapControls();
         });
         document.getElementById('mapPrevBtn').addEventListener('click', function () { stepMapPoint(-1); });
