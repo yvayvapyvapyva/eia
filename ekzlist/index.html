@@ -586,9 +586,14 @@
 <script src="mapEngine.js?v=1"></script>
 <script src="errors.js"></script>
 <script src="tasks.js"></script>
+<script src="report-data.js?v=1"></script>
 <script>
 (function () {
     'use strict';
+    if (/^#report=/.test(location.hash || '')) {
+        location.replace('report.html' + location.hash);
+        return;
+    }
 
     var STORAGE_KEY = 'tgbot_geo_settings_v1';
     var REPORTS_KEY = 'tgbot_reports_v1';
@@ -1505,7 +1510,11 @@
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
-        var url = location.href.split('#')[0] + '#report=' + encodeReports(reports);
+        var baseUrl = new URL(location.href.split('#')[0]);
+        var dir = baseUrl.pathname.charAt(baseUrl.pathname.length - 1) === '/'
+            ? baseUrl.pathname
+            : baseUrl.pathname.replace(/[^/]*$/, '');
+        var url = baseUrl.origin + dir + 'report.html#report=' + encodeReports(reports);
         function fallback() {
             window.prompt('Скопируйте ссылку на отчёт:', url);
         }
