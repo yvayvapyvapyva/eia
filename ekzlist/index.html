@@ -18,7 +18,6 @@
             --muted: rgba(244,246,250,0.62);
             --accent: #30d158;
             --danger: #ff453a;
-            --warning: #ffd60a;
             --tg: #2aabee;
             --safe-top: env(safe-area-inset-top, 0px);
             --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -54,11 +53,6 @@
             display: flex; align-items: center; gap: 6px; margin-top: 1px;
             font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .dot {
-            width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
-            background: var(--danger); box-shadow: 0 0 0 3px rgba(255,69,58,0.16);
-        }
-        .dot.ok { background: var(--accent); box-shadow: 0 0 0 3px rgba(48,209,88,0.16); }
         .icon-btn {
             position: relative;
             flex: 0 0 auto; width: 46px; height: 46px; border-radius: 14px;
@@ -69,10 +63,7 @@
         }
         .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
         .icon-btn:disabled { opacity: 0.45; cursor: default; }
-        .icon-btn.send-ready {
-            background: rgba(42,171,238,0.20); border-color: var(--tg); color: #fff;
-        }
-        .send-badge {
+        .report-badge {
             position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px;
             padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
             font-size: 11px; font-weight: 800; line-height: 1; display: flex;
@@ -152,39 +143,6 @@
         }
 
         #errorsContent { display: block; }
-        .menu-grid {
-            flex: 1 1 0; min-height: 0;
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-auto-rows: minmax(52px, 1fr); gap: 7px; align-content: stretch;
-        }
-        .menu-btn {
-            --c: var(--warning);
-            width: 100%; max-width: 100%; min-width: 0; height: 100%;
-            position: relative; overflow: hidden;
-            min-height: 0; padding: 8px 28px 8px 14px;
-            border-radius: 14px; border: 1px solid var(--border);
-            background: var(--panel); text-align: left; cursor: pointer;
-            display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
-            transition: transform .12s ease, background .15s ease, border-color .15s ease;
-            touch-action: manipulation;
-        }
-        .menu-btn::before {
-            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-            background: var(--c); opacity: 0.9;
-        }
-        .menu-btn[data-points="7"] { --c: #ff453a; }
-        .menu-btn[data-points="4"] { --c: #ff9f0a; }
-        .menu-btn[data-points="3"] { --c: #ffd60a; }
-        .menu-btn[data-points="2"] { --c: #64d2ff; }
-        .menu-btn[data-points="1"] { --c: #30d158; }
-        .menu-btn:active { transform: scale(0.98); background: var(--panel2); border-color: rgba(42,171,238,0.55); }
-        .menu-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
-        .menu-points { font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
-        .menu-count { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-        .menu-arrow {
-            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-            font-size: 22px; line-height: 1; color: var(--muted);
-        }
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
@@ -215,9 +173,7 @@
             background: rgba(255,69,58,0.18); color: #ff8a82;
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
-        .menu-count.used { color: #ff8a82; }
-
-        body.busy .error-btn, body.busy .menu-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
+        body.busy .error-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
 
         .busy-bar {
             position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
@@ -270,47 +226,7 @@
             background: rgba(255,255,255,0.06); cursor: pointer; font-size: 19px; line-height: 1;
             touch-action: manipulation; flex: 0 0 auto;
         }
-        .field { margin-bottom: 12px; }
-        .label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
-        .input-wrap { position: relative; }
-        .input {
-            width: 100%; padding: 14px 15px; border-radius: 13px;
-            border: 1px solid var(--border); background: rgba(255,255,255,0.06);
-            color: var(--text); font-size: 16px; outline: none;
-            -webkit-user-select: text; user-select: text;
-        }
-        .input:focus { border-color: rgba(42,171,238,0.75); }
-        .input.with-btn { padding-right: 94px; }
-        .input-toggle {
-            position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-            height: 42px; padding: 0 12px; border-radius: 10px;
-            border: none; background: rgba(255,255,255,0.10); color: var(--text);
-            font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation;
-        }
-        .hint { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-        .sheet-error {
-            min-height: 18px; margin: 2px 0 10px; font-size: 13px; font-weight: 600;
-            color: #ff8a82; line-height: 1.35;
-        }
-        .sheet-actions { display: flex; gap: 8px; margin-top: 4px; }
-        .btn {
-            flex: 1 1 0; min-width: 0; height: 52px; border-radius: 14px; border: 1px solid var(--border);
-            background: rgba(255,255,255,0.07); font-size: 16px; font-weight: 800; cursor: pointer;
-            touch-action: manipulation;
-        }
-        .btn.primary { background: var(--tg); border-color: var(--tg); color: #fff; }
-        .btn:disabled { opacity: 0.55; }
-        .help {
-            margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
-            font-size: 12px; line-height: 1.5; color: var(--muted);
-        }
-        .help b { color: var(--text); }
-        .help code {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 11px; color: #cfe8ff; word-break: break-all;
-        }
         .pick-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-        .pick-section-title { margin-bottom: 8px; font-size: 13px; font-weight: 800; color: var(--muted); }
         .pick-details {
             margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px;
             background: rgba(255,255,255,0.03); overflow: hidden;
@@ -375,7 +291,6 @@
             touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 8px;
         }
         .share-report-btn:active { transform: scale(0.985); background: var(--panel2); }
-        .import-shared-btn { border-color: rgba(48,209,88,0.5); background: rgba(48,209,88,0.12); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .summary-chip {
             padding: 7px 10px; border-radius: 10px; background: var(--panel);
@@ -388,6 +303,7 @@
             padding: 10px 12px;
         }
         .report-card-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+        .shared-report-mode .report-card-head { min-height: 28px; }
         .report-time { font-size: 12px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .report-type {
             padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 800;
@@ -502,7 +418,7 @@
                 <path d="M14 3v5h5"></path>
                 <path d="M10 12h5M10 16h5"></path>
             </svg>
-            <span class="send-badge" id="reportCount" hidden></span>
+            <span class="report-badge" id="reportCount" hidden></span>
         </button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -620,7 +536,8 @@
                     r.task = String(r.task || '');
                 }
                 delete r.accuracy;
-                if (r.locationMessageId == null) r.locationMessageId = null;
+                delete r.stage;
+                delete r.locationMessageId;
                 return r;
             });
         } catch (e) {
@@ -714,9 +631,7 @@
                         lat: lat,
                         lon: lon,
                         heading: heading,
-                        timestamp: ts,
-                        stage: 0,
-                        locationMessageId: null
+                        timestamp: ts
                     });
                 } else {
                     out.push({
@@ -726,9 +641,7 @@
                         lat: lat,
                         lon: lon,
                         heading: heading,
-                        timestamp: ts,
-                        stage: 0,
-                        locationMessageId: null
+                        timestamp: ts
                     });
                 }
             });
@@ -891,12 +804,12 @@
         return n + ' баллов';
     }
 
-    function escapeHtml(value) {
-        return String(value || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+    function formatDateTime(timestamp) {
+        var d = new Date(timestamp || Date.now());
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleString('ru-RU', {
+            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
     }
 
     function showToast(text, type, duration) {
@@ -919,7 +832,6 @@
         } else {
             bar.classList.remove('visible');
         }
-        updateSendButton();
     }
 
     function geoErrorMessage(err) {
@@ -969,13 +881,11 @@
                 lat: point.lat,
                 lon: point.lon,
                 heading: point.heading,
-                timestamp: point.timestamp,
-                stage: 0,
-                locationMessageId: null
+                timestamp: point.timestamp
             });
             saveReports();
             renderErrors();
-            updateSendButton();
+            updateReportBadge();
         });
     }
 
@@ -988,17 +898,15 @@
                 lat: point.lat,
                 lon: point.lon,
                 heading: point.heading,
-                timestamp: point.timestamp,
-                stage: 0,
-                locationMessageId: null
+                timestamp: point.timestamp
             });
             saveReports();
             renderTasks();
-            updateSendButton();
+            updateReportBadge();
         });
     }
 
-    function updateSendButton() {
+    function updateReportBadge() {
         var reportCount = document.getElementById('reportCount');
         var count = state.reports.length;
         if (!reportCount) return;
@@ -1013,17 +921,13 @@
         document.getElementById('mainScreen').hidden = state.screen !== 'main';
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
-        document.getElementById('reportBackBtn').hidden = state.sharedReports ? !isMap : (state.screen === 'main');
+        document.getElementById('reportBackBtn').hidden = !!state.sharedReports || !isReport;
         document.getElementById('resetBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
         document.getElementById('reportBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
         document.getElementById('settingsBtn').hidden = !!state.sharedReports;
-        document.getElementById('headerTitle').textContent = isMap
-            ? 'Карта'
-            : (isReport ? (state.sharedReports ? 'Отчёт по ссылке' : 'Отчёт') : 'Экзамен ПДД');
+        document.getElementById('headerTitle').textContent = isReport ? 'Отчёт' : 'Экзамен ПДД';
         var subtitle = document.getElementById('headerSubtitle');
-        if (subtitle) subtitle.textContent = isMap
-            ? 'Точки отчёта'
-            : (isReport ? (state.sharedReports ? 'Просмотр отчёта' : 'Локальный отчёт') : 'Ошибки и задания');
+        if (subtitle) subtitle.textContent = isReport ? 'Локальный отчёт' : 'Ошибки и задания';
         document.body.classList.toggle('shared-report-mode', !!state.sharedReports);
         document.body.classList.toggle('map-fullscreen', isMap);
         var headerEl = document.querySelector('.header');
@@ -1046,7 +950,7 @@
                 showToast('Не удалось открыть карту: ' + (err.message || 'ошибка'), 'error', 5000);
             });
         }
-        updateSendButton();
+        updateReportBadge();
     }
 
     function deleteReport(index) {
@@ -1056,7 +960,7 @@
         saveReports();
         renderTasks();
         renderErrors();
-        updateSendButton();
+        updateReportBadge();
         renderReportScreen();
     }
 
@@ -1111,10 +1015,7 @@
 
             var time = document.createElement('span');
             time.className = 'report-time';
-            var d = new Date(report.timestamp || Date.now());
-            time.textContent = isNaN(d.getTime()) ? '' : d.toLocaleString('ru-RU', {
-                day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
-            });
+            time.textContent = formatDateTime(report.timestamp);
 
             var type = document.createElement('span');
             type.className = 'report-type ' + (report.type === 'error' ? 'error' : 'task');
@@ -1169,14 +1070,6 @@
 
             list.appendChild(card);
         });
-    }
-
-    function pluralErrors(n) {
-        var mod10 = n % 10;
-        var mod100 = n % 100;
-        if (mod10 === 1 && mod100 !== 11) return 'нарушение';
-        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'нарушения';
-        return 'нарушений';
     }
 
     function renderTasks() {
@@ -1332,11 +1225,7 @@
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
-        var baseUrl = new URL(location.href.split('#')[0]);
-        var dir = baseUrl.pathname.charAt(baseUrl.pathname.length - 1) === '/'
-            ? baseUrl.pathname
-            : baseUrl.pathname.replace(/[^/]*$/, '');
-        var url = baseUrl.origin + dir + '#report=' + encodeReports(reports);
+        var url = location.href.split('#')[0] + '#report=' + encodeReports(reports);
         function fallback() {
             window.prompt('Скопируйте ссылку на отчёт:', url);
         }
@@ -1347,29 +1236,6 @@
         } else {
             fallback();
         }
-    }
-
-    function importSharedReport() {
-        if (!state.sharedReports || !state.sharedReports.length) return;
-        var copies = state.sharedReports.map(function (r) {
-            var copy = Object.assign({}, r);
-            copy.id = makeReportId();
-            copy.stage = 0;
-            copy.locationMessageId = null;
-            return copy;
-        });
-        state.reports = state.reports.concat(copies);
-        saveReports();
-        state.sharedReports = null;
-        if (location.hash) {
-            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-        }
-        renderTasks();
-        renderErrors();
-        updateSendButton();
-        setScreen('report');
-        renderReportScreen();
-        showToast('Отчёт сохранён в локальные.', 'success', 2500);
     }
 
     function applySharedFromHash() {
@@ -1468,10 +1334,7 @@
             : 'Задание: ' + report.task);
         info.appendChild(title);
 
-        var d = new Date(report.timestamp || Date.now());
-        var metaText = (isNaN(d.getTime()) ? '' : d.toLocaleString('ru-RU', {
-            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
-        }));
+        var metaText = formatDateTime(report.timestamp);
         if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
         if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
 
@@ -1596,7 +1459,7 @@
             saveReports();
             renderTasks();
             renderErrors();
-            updateSendButton();
+            updateReportBadge();
             renderReportScreen();
             showToast('Локальные отчёты очищены.', 'success', 2200);
         });
@@ -1605,11 +1468,7 @@
             window.scrollTo(0, 0);
         });
         document.getElementById('reportBackBtn').addEventListener('click', function () {
-            if (state.screen === 'map') {
-                setScreen('report');
-            } else if (!state.sharedReports) {
-                setScreen('main');
-            }
+            setScreen('main');
             window.scrollTo(0, 0);
         });
         document.getElementById('mapBackBtn').addEventListener('click', function () {
