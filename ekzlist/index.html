@@ -34,7 +34,7 @@
             font-size: 16px; line-height: 1.35;
             padding-bottom: calc(16px + var(--safe-bottom));
         }
-        body.map-fullscreen { overflow: hidden; }
+        body.map-fullscreen, body.errors-fullscreen { overflow: hidden; }
         button, input { font: inherit; }
         button { color: inherit; }
         [hidden] { display: none !important; }
@@ -110,11 +110,6 @@
         }
         .error-tab:active { transform: scale(0.96); }
         .error-tab.empty { opacity: 0.45; }
-        .error-tab[data-points="7"].active { background: rgba(255,69,58,0.22); border-color: #ff453a; color: #fff; }
-        .error-tab[data-points="4"].active { background: rgba(255,159,10,0.22); border-color: #ff9f0a; color: #fff; }
-        .error-tab[data-points="3"].active { background: rgba(255,214,10,0.22); border-color: #ffd60a; color: #fff; }
-        .error-tab[data-points="2"].active { background: rgba(100,210,255,0.22); border-color: #64d2ff; color: #fff; }
-        .error-tab[data-points="1"].active { background: rgba(48,209,88,0.22); border-color: #30d158; color: #fff; }
 
         .tasks-grid {
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -142,7 +137,22 @@
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
 
-        #errorsContent { display: block; }
+        .errors-screen {
+            position: fixed; inset: 0; z-index: 95;
+            display: flex; flex-direction: column;
+            background: var(--bg);
+            padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+        }
+        .errors-screen-head {
+            flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+            padding: 8px 10px; border-bottom: 1px solid var(--border);
+            background: var(--panel);
+        }
+        .errors-screen-body {
+            flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 10px;
+        }
+        .errors-screen-inner { width: 100%; max-width: 640px; margin: 0 auto; }
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
@@ -422,7 +432,6 @@
             <div class="pane-title" id="errorsTitle">Ошибки</div>
         </div>
         <div class="error-tabs" id="errorTabs"></div>
-        <div id="errorsContent"></div>
     </section>
 </main>
 
@@ -444,6 +453,18 @@
         </div>
         <div class="map-info" id="mapInfo"><div class="map-info-hint">Нажмите на метку, чтобы увидеть подробности</div></div>
     </div>
+</section>
+
+<section class="errors-screen" id="errorsScreen" role="dialog" aria-modal="true" aria-labelledby="errorsScreenTitle" hidden>
+    <div class="errors-screen-head">
+        <button class="icon-btn back-btn" id="errorsBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
+        <div class="title-wrap">
+            <div class="title" id="errorsScreenTitle">Ошибки</div>
+            <div class="subtitle" id="errorsScreenSubtitle">Выберите нарушение</div>
+        </div>
+        <button class="icon-btn" id="errorsCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">✕</button>
+    </div>
+    <div class="errors-screen-body" id="errorsScreenBody"></div>
 </section>
 
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
@@ -477,12 +498,13 @@
 
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
-    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), points: null, screen: 'main', busy: false, toastTimer: null };
+    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'main', busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
     var reportMapSelected = null;
     var mapFocusIndex = null;
+    var activeErrorGroup = null;
 
     function makeReportId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -1185,30 +1207,10 @@
     }
 
     function renderErrors() {
-        var content = document.getElementById('errorsContent');
         var tabs = document.getElementById('errorTabs');
         var title = document.getElementById('errorsTitle');
-        content.innerHTML = '';
         tabs.innerHTML = '';
-        content.scrollTop = 0;
         var groups = window.TGBOT_ERROR_GROUPS || [];
-        var selected = null;
-        for (var i = 0; i < groups.length; i++) {
-            if (String(groups[i].points) === String(state.points)) {
-                selected = groups[i];
-                break;
-            }
-        }
-        if (!selected) {
-            for (var j = 0; j < groups.length; j++) {
-                if ((groups[j].items || []).some(function (item) { return isErrorEnabled(item.code); })) {
-                    selected = groups[j];
-                    break;
-                }
-            }
-            if (!selected) selected = groups[0] || null;
-            state.points = selected ? String(selected.points) : null;
-        }
         title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
         groups.forEach(function (group) {
             var enabledCount = (group.items || []).filter(function (item) {
@@ -1220,9 +1222,7 @@
             });
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'error-tab'
-                + (selected && String(selected.points) === String(group.points) ? ' active' : '')
-                + (enabledCount === 0 ? ' empty' : '');
+            btn.className = 'error-tab' + (enabledCount === 0 ? ' empty' : '');
             btn.dataset.points = String(group.points);
             btn.textContent = group.points + ' б.';
             if (madeCount > 0) {
@@ -1232,34 +1232,33 @@
                 btn.appendChild(count);
             }
             btn.addEventListener('click', function () {
-                state.points = String(group.points);
-                renderErrors();
+                openErrorsGroup(group);
             });
             tabs.appendChild(btn);
         });
-        if (!selected) {
-            var empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.textContent = 'Нет выбранных нарушений';
-            content.appendChild(empty);
-            return;
-        }
-        renderGroupList(content, selected);
+        if (activeErrorGroup) renderErrorsScreen();
     }
 
-    function renderGroupList(content, group) {
-        var list = document.createElement('div');
-        list.className = 'error-list';
-        var enabledItems = (group.items || []).filter(function (item) {
+    function renderErrorsScreen() {
+        var body = document.getElementById('errorsScreenBody');
+        if (!body) return;
+        body.innerHTML = '';
+        if (!activeErrorGroup) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'errors-screen-inner';
+        body.appendChild(wrap);
+        var enabledItems = (activeErrorGroup.items || []).filter(function (item) {
             return isErrorEnabled(item.code);
         });
         if (!enabledItems.length) {
             var empty = document.createElement('div');
             empty.className = 'empty-state';
             empty.textContent = 'Нет выбранных нарушений';
-            content.appendChild(empty);
+            wrap.appendChild(empty);
             return;
         }
+        var list = document.createElement('div');
+        list.className = 'error-list';
         enabledItems.forEach(function (item) {
             var count = errorCount(item.code);
             var btn = document.createElement('button');
@@ -1284,11 +1283,30 @@
                 btn.appendChild(badge);
             }
             btn.addEventListener('click', function () {
-                handleMistakeClick(group, item);
+                var group = activeErrorGroup;
+                closeErrorsGroup();
+                if (group) handleMistakeClick(group, item);
             });
             list.appendChild(btn);
         });
-        content.appendChild(list);
+        wrap.appendChild(list);
+    }
+
+    function openErrorsGroup(group) {
+        if (!group) return;
+        activeErrorGroup = group;
+        document.getElementById('errorsScreenTitle').textContent = 'Ошибки · ' + pluralPoints(Number(group.points) || 0);
+        renderErrorsScreen();
+        document.getElementById('errorsScreen').hidden = false;
+        document.body.classList.add('errors-fullscreen');
+        document.getElementById('errorsScreenBody').scrollTop = 0;
+    }
+
+    function closeErrorsGroup() {
+        var screen = document.getElementById('errorsScreen');
+        if (screen) screen.hidden = true;
+        document.body.classList.remove('errors-fullscreen');
+        activeErrorGroup = null;
     }
 
     function shareReport() {
@@ -1521,8 +1539,12 @@
             if (e.target === this) closeSettings();
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') closeSettings();
+            if (e.key !== 'Escape') return;
+            if (activeErrorGroup) closeErrorsGroup();
+            else closeSettings();
         });
+        document.getElementById('errorsBackBtn').addEventListener('click', closeErrorsGroup);
+        document.getElementById('errorsCloseBtn').addEventListener('click', closeErrorsGroup);
         buildPickLists();
         document.getElementById('resetBtn').addEventListener('click', function () {
             if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
