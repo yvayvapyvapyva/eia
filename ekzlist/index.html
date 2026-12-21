@@ -505,6 +505,7 @@
     var reportMapSelected = null;
     var mapFocusIndex = null;
     var activeErrorGroup = null;
+    var activeErrorCapture = null;
 
     function makeReportId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -933,6 +934,64 @@
         return 'Ошибка геолокации: ' + (err.message || 'неизвестная ошибка');
     }
 
+    function startGeoCapture() {
+        var capture = {
+            status: 'pending',
+            timestamp: Date.now(),
+            point: null,
+            error: null,
+            callbacks: []
+        };
+        if (!navigator.geolocation) {
+            capture.status = 'failed';
+            capture.error = 'Этот браузер не поддерживает геолокацию.';
+            return capture;
+        }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            var c = pos && pos.coords;
+            if (!c) {
+                capture.status = 'failed';
+                capture.error = 'Не удалось получить координаты.';
+            } else {
+                capture.status = 'ready';
+                capture.point = {
+                    lat: c.latitude,
+                    lon: c.longitude,
+                    heading: (c.heading != null && isFinite(c.heading)) ? Math.round(c.heading) : null,
+                    timestamp: capture.timestamp
+                };
+            }
+            settleGeoCapture(capture);
+        }, function (err) {
+            capture.status = 'failed';
+            capture.error = geoErrorMessage(err);
+            settleGeoCapture(capture);
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+        return capture;
+    }
+
+    function settleGeoCapture(capture) {
+        var callbacks = capture.callbacks;
+        capture.callbacks = [];
+        callbacks.forEach(function (cb) {
+            if (capture.status === 'ready') {
+                if (cb.ok) cb.ok(capture.point);
+            } else if (cb.fail) {
+                cb.fail(capture.error);
+            }
+        });
+    }
+
+    function whenGeoCaptured(capture, ok, fail) {
+        if (capture.status === 'ready') {
+            if (ok) ok(capture.point);
+        } else if (capture.status === 'failed') {
+            if (fail) fail(capture.error);
+        } else {
+            capture.callbacks.push({ ok: ok, fail: fail });
+        }
+    }
+
     function withGeoPoint(callback) {
         if (state.busy) return;
         if (!navigator.geolocation) {
@@ -961,22 +1020,39 @@
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
-    function handleMistakeClick(group, item) {
-        withGeoPoint(function (point) {
-            state.reports.push({
-                id: makeReportId(),
-                type: 'error',
-                code: item.code,
-                title: item.title,
-                points: group.points,
-                lat: point.lat,
-                lon: point.lon,
-                heading: point.heading,
-                timestamp: point.timestamp
-            });
-            saveReports();
-            renderErrors();
-            updateReportBadge();
+    function addMistakeReport(group, item, point) {
+        state.reports.push({
+            id: makeReportId(),
+            type: 'error',
+            code: item.code,
+            title: item.title,
+            points: group.points,
+            lat: point.lat,
+            lon: point.lon,
+            heading: point.heading,
+            timestamp: point.timestamp
+        });
+        saveReports();
+        renderErrors();
+        updateReportBadge();
+    }
+
+    function saveMistakeWithCapture(group, item, capture) {
+        if (capture.status === 'failed') {
+            showToast(capture.error || 'Не удалось определить геопозицию.', 'error', 5000);
+            return;
+        }
+        if (capture.status === 'ready') {
+            addMistakeReport(group, item, capture.point);
+            return;
+        }
+        setBusy(true, 'Определяю геопозицию…');
+        whenGeoCaptured(capture, function (point) {
+            setBusy(false);
+            addMistakeReport(group, item, point);
+        }, function (message) {
+            setBusy(false);
+            showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
         });
     }
 
@@ -1284,8 +1360,11 @@
             }
             btn.addEventListener('click', function () {
                 var group = activeErrorGroup;
+                var capture = activeErrorCapture;
                 closeErrorsGroup();
-                if (group) handleMistakeClick(group, item);
+                if (!group) return;
+                if (!capture) capture = startGeoCapture();
+                saveMistakeWithCapture(group, item, capture);
             });
             list.appendChild(btn);
         });
@@ -1293,9 +1372,20 @@
     }
 
     function openErrorsGroup(group) {
-        if (!group) return;
+        if (!group || state.busy) return;
+        var capture = startGeoCapture();
         activeErrorGroup = group;
+        activeErrorCapture = capture;
         document.getElementById('errorsScreenTitle').textContent = 'Ошибки · ' + pluralPoints(Number(group.points) || 0);
+        var subtitle = document.getElementById('errorsScreenSubtitle');
+        function syncSubtitle() {
+            if (activeErrorGroup !== group || activeErrorCapture !== capture) return;
+            if (capture.status === 'ready') subtitle.textContent = 'Выберите нарушение';
+            else if (capture.status === 'failed') subtitle.textContent = 'Геопозиция недоступна';
+            else subtitle.textContent = 'Определяю геопозицию…';
+        }
+        syncSubtitle();
+        if (capture.status === 'pending') whenGeoCaptured(capture, syncSubtitle, syncSubtitle);
         renderErrorsScreen();
         document.getElementById('errorsScreen').hidden = false;
         document.body.classList.add('errors-fullscreen');
@@ -1307,6 +1397,7 @@
         if (screen) screen.hidden = true;
         document.body.classList.remove('errors-fullscreen');
         activeErrorGroup = null;
+        activeErrorCapture = null;
     }
 
     function shareReport() {
