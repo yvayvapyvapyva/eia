@@ -42,8 +42,22 @@ https://yvayvapyvapyva.github.io/eia/ekzlist/
   только «Отчёт» и «Карта».
 - Ни базы данных, ни сервера нет — приложение полностью статическое.
 
+## Telegram Mini App
+
+1. Создайте бота в `@BotFather` и укажите в качестве Web App URL страницу
+   `https://<ваш-домен>/ekzlist/`.
+2. В `telegram-config.js` заполните `botUsername` (без `@`) и при необходимости
+   `appShortName`.
+3. Кнопка «Поделиться» будет формировать ссылку вида
+   `https://t.me/<bot>/<app>?startapp=<payload>` (или `https://t.me/<bot>?startapp=<payload>`
+   без `appShortName`). При открытии такой ссылки приложение читает
+   `start_param`/`tgWebAppStartParam` и открывает отчёт в режиме просмотра.
+4. Если payload длиннее 512 символов, используется обычная веб-ссылка
+   `#report=...`.
+
 ## Файлы
 
 - `index.html` — редактор заданий/ошибок, локальные отчёты и режим просмотра по ссылке.
+- `telegram-config.js` — username бота и short name для Telegram Mini App.
 - `mapEngine.js` — компактный движок карты на MapLibre с тайлами Яндекс.Карт.
 - `data.js` — список заданий и справочник ошибок экзаменационного листа с баллами.

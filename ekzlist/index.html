@@ -14,6 +14,33 @@
             } catch (e) {}
         })();
     </script>
+    <script>
+        (function () {
+            window.__ekzlistTelegramInit = function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa) return;
+                try {
+                    if (typeof wa.ready === 'function') wa.ready();
+                    if (typeof wa.expand === 'function') wa.expand();
+                    if (typeof wa.disableVerticalSwipes === 'function') wa.disableVerticalSwipes();
+                } catch (e) {}
+            };
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.__ekzlistTelegramInit();
+                return;
+            }
+            var s = document.createElement('script');
+            s.src = 'https://telegram.org/js/telegram-web-app.js';
+            s.async = true;
+            var timer = setTimeout(function () { s.src = ''; }, 5000);
+            s.onload = function () {
+                clearTimeout(timer);
+                window.__ekzlistTelegramInit();
+            };
+            s.onerror = function () { clearTimeout(timer); };
+            document.head.appendChild(s);
+        })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Ошибки ГИБДД — экзаменационный лист</title>
@@ -690,6 +717,7 @@
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=4"></script>
 <script src="data.js?v=3"></script>
+<script src="telegram-config.js"></script>
 <script>
 (function () {
     'use strict';
@@ -1853,12 +1881,49 @@
         saveMistakeWithCapture(group, item, capture);
     }
 
+    function getTelegramStartParam() {
+        var candidates = [];
+        try {
+            var wa = window.Telegram && window.Telegram.WebApp;
+            if (wa && wa.initDataUnsafe && wa.initDataUnsafe.start_param) {
+                candidates.push(String(wa.initDataUnsafe.start_param));
+            }
+        } catch (e) {}
+        [location.search, location.hash].forEach(function (part) {
+            if (!part) return;
+            part.slice(1).split('&').forEach(function (pair) {
+                var eq = pair.indexOf('=');
+                if (eq < 0) return;
+                if (pair.slice(0, eq) !== 'tgWebAppStartParam') return;
+                var value = pair.slice(eq + 1);
+                try { value = decodeURIComponent(value.replace(/\+/g, ' ')); } catch (e) {}
+                candidates.push(value);
+            });
+        });
+        for (var i = 0; i < candidates.length; i++) {
+            if (candidates[i]) return candidates[i];
+        }
+        return '';
+    }
+
+    function buildShareUrl(encoded) {
+        var cfg = window.EKZLIST_TELEGRAM || {};
+        var bot = String(cfg.botUsername || '').replace(/^@/, '').trim();
+        var app = String(cfg.appShortName || '').trim();
+        if (bot && encoded.length <= 512) {
+            var link = 'https://t.me/' + encodeURIComponent(bot);
+            if (app) link += '/' + encodeURIComponent(app);
+            return link + '?startapp=' + encoded;
+        }
+        return location.href.split('#')[0] + '#report=' + encoded;
+    }
+
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
         var url;
         try {
-            url = location.href.split('#')[0] + '#report=' + encodeReports(reports);
+            url = buildShareUrl(encodeReports(reports));
         } catch (e) {
             showToast('Не удалось сформировать ссылку на отчёт.', 'error');
             return;
@@ -1878,11 +1943,14 @@
     function applySharedFromHash() {
         var hash = location.hash || '';
         var match = /^#report=(.+)$/.exec(hash);
-        if (!match) return false;
-        var decoded = decodeReports(match[1]);
+        var payload = match ? match[1] : getTelegramStartParam();
+        if (!payload) return false;
+        var decoded = decodeReports(payload);
         if (!decoded || !decoded.length) {
-            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-            showToast('Не удалось открыть отчёт по ссылке.', 'error', 4500);
+            if (match) {
+                try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+                showToast('Не удалось открыть отчёт по ссылке.', 'error', 4500);
+            }
             return false;
         }
         state.sharedReports = decoded;
@@ -2098,6 +2166,7 @@
     }
 
     function init() {
+        if (typeof window.__ekzlistTelegramInit === 'function') window.__ekzlistTelegramInit();
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
