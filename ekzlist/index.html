@@ -156,9 +156,9 @@
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
-            width: 100%; max-width: 100%; min-width: 0; height: 62px;
+            width: 100%; max-width: 100%; min-width: 0; min-height: 62px;
             display: flex; align-items: center; gap: 10px;
-            padding: 10px 12px; text-align: left; cursor: pointer; overflow: hidden;
+            padding: 10px 12px; text-align: left; cursor: pointer;
             border-radius: 13px; border: 1px solid var(--border);
             background: var(--panel); color: var(--text);
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
@@ -173,8 +173,7 @@
         }
         .error-text {
             flex: 1 1 auto; min-width: 0;
-            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-            overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+            overflow-wrap: anywhere; word-break: break-word;
             font-size: 14px; font-weight: 600; line-height: 1.3;
         }
         .error-btn.used { border-color: rgba(255,69,58,0.48); background: rgba(255,69,58,0.07); }
