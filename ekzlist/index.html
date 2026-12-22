@@ -711,8 +711,7 @@
         try {
             var bytes = base64UrlToBytes(code);
             var reader = new ByteReader(bytes);
-            var version = reader.byte();
-            if (version !== 2 && version !== 3) return null;
+            if (reader.byte() !== 3) return null;
             var count = reader.varint();
             if (count < 1 || count > 2000) return null;
             var tasks = window.TGBOT_TASKS || [];
@@ -723,7 +722,6 @@
                 var ctrl = reader.byte();
                 var isTask = !!(ctrl & 0x80);
                 var itemIndex = ctrl & 0x7f;
-                if (version === 2 && reader.varint() > 360) return null;
                 var lat, lon, ts;
                 if (i === 0) {
                     lat = reader.int32();
