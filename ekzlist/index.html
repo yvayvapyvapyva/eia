@@ -388,6 +388,29 @@
         }
         .theme-btn:active { background: var(--surface-hover); }
         .theme-btn.active { background: var(--tg-soft); border-color: var(--tg-border); }
+        .setting-toggle {
+            display: flex; align-items: center; gap: 12px;
+            padding: 4px 14px 12px; cursor: pointer; touch-action: manipulation;
+            font-size: 14px; font-weight: 700; color: var(--text);
+        }
+        .setting-toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .setting-toggle-track {
+            position: relative; margin-left: auto; flex: 0 0 auto;
+            width: 46px; height: 28px; border-radius: 999px;
+            background: var(--panel2); border: 1px solid var(--border);
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .setting-toggle-track::after {
+            content: ''; position: absolute; left: 2px; top: 2px;
+            width: 22px; height: 22px; border-radius: 50%;
+            background: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform .15s ease, background .15s ease;
+        }
+        .setting-toggle input:checked + .setting-toggle-track { background: var(--tg); border-color: var(--tg); }
+        .setting-toggle input:checked + .setting-toggle-track::after { transform: translateX(18px); background: #fff; }
+        .setting-toggle input:focus-visible + .setting-toggle-track { outline: 2px solid var(--tg); outline-offset: 2px; }
+        .setting-toggle.disabled { opacity: 0.5; cursor: default; }
+        .setting-hint { padding: 0 14px 10px; font-size: 11px; line-height: 1.35; color: var(--muted); }
         .pick-list { padding: 0 6px 8px; }
         .pick-group-title {
             padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
@@ -586,6 +609,15 @@
                 <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Светлая</button>
             </div>
         </div>
+        <div class="pick-block">
+            <div class="pick-head">Экран</div>
+            <label class="setting-toggle" id="wakeLockRow" for="wakeLockToggle">
+                <span>Экран всегда включён</span>
+                <input type="checkbox" id="wakeLockToggle">
+                <span class="setting-toggle-track" aria-hidden="true"></span>
+            </label>
+            <div class="setting-hint" id="wakeLockHint" hidden>Браузер не поддерживает удержание экрана включённым</div>
+        </div>
         <div class="pick-block" id="tasksPick">
             <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
             <div class="pick-list" id="tasksPickList"></div>
@@ -665,6 +697,7 @@
     var REPORTS_KEY = 'tgbot_reports_v2';
     var ENABLED_KEY = 'tgbot_enabled_v2';
     var THEME_KEY = 'tgbot_theme_v1';
+    var WAKE_LOCK_KEY = 'tgbot_wakelock_v1';
     var ERROR_GROUPS_KEY = 'tgbot_error_groups_open_v1';
     var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', busy: false, toastTimer: null };
     var reportMap = null;
@@ -672,6 +705,9 @@
     var reportMapMarkers = [];
     var reportMapSelected = null;
     var mapFocusIndex = null;
+    var wakeLockEnabled = loadWakeLockEnabled();
+    var wakeLock = null;
+    var wakeLockPending = false;
 
     function makeReportId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -1119,6 +1155,67 @@
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+    }
+
+    function loadWakeLockEnabled() {
+        try { return localStorage.getItem(WAKE_LOCK_KEY) === '1'; } catch (e) { return false; }
+    }
+
+    function wakeLockSupported() {
+        return !!(navigator.wakeLock && typeof navigator.wakeLock.request === 'function');
+    }
+
+    function syncWakeLockToggle() {
+        var input = document.getElementById('wakeLockToggle');
+        var row = document.getElementById('wakeLockRow');
+        var hint = document.getElementById('wakeLockHint');
+        var supported = wakeLockSupported();
+        if (hint) hint.hidden = supported;
+        if (row) row.classList.toggle('disabled', !supported);
+        if (input) {
+            input.disabled = !supported;
+            input.checked = supported && wakeLockEnabled;
+        }
+    }
+
+    async function acquireWakeLock() {
+        if (!wakeLockEnabled || !wakeLockSupported()) return;
+        if (document.visibilityState !== 'visible') return;
+        if (wakeLock || wakeLockPending) return;
+        wakeLockPending = true;
+        try {
+            var lock = await navigator.wakeLock.request('screen');
+            if (!wakeLockEnabled || document.visibilityState !== 'visible') {
+                try { await lock.release(); } catch (e) {}
+                return;
+            }
+            wakeLock = lock;
+            lock.addEventListener('release', function () {
+                if (wakeLock === lock) wakeLock = null;
+            });
+        } catch (e) {
+        } finally {
+            wakeLockPending = false;
+        }
+    }
+
+    function releaseWakeLock() {
+        var lock = wakeLock;
+        wakeLock = null;
+        if (lock) {
+            try {
+                var p = lock.release();
+                if (p && typeof p.catch === 'function') p.catch(function () {});
+            } catch (e) {}
+        }
+    }
+
+    function setWakeLockEnabled(on) {
+        wakeLockEnabled = !!on;
+        try { localStorage.setItem(WAKE_LOCK_KEY, wakeLockEnabled ? '1' : '0'); } catch (e) {}
+        syncWakeLockToggle();
+        if (wakeLockEnabled) acquireWakeLock();
+        else releaseWakeLock();
     }
 
     function formatAccuracy(accuracy) {
@@ -2021,6 +2118,22 @@
             });
         });
         applyTheme(getSavedTheme());
+        var wakeInput = document.getElementById('wakeLockToggle');
+        if (wakeInput) {
+            wakeInput.addEventListener('change', function () {
+                setWakeLockEnabled(wakeInput.checked);
+            });
+        }
+        syncWakeLockToggle();
+        if (wakeLockEnabled) acquireWakeLock();
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) releaseWakeLock();
+            else if (wakeLockEnabled) acquireWakeLock();
+        });
+        document.addEventListener('pointerdown', function () {
+            if (wakeLockEnabled) acquireWakeLock();
+        }, { passive: true });
+        window.addEventListener('pagehide', releaseWakeLock);
         document.getElementById('resetBtn').addEventListener('click', function () {
             if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
             state.reports = [];
