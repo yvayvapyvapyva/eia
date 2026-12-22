@@ -63,10 +63,15 @@ https://eia.website.yandexcloud.net/ekzlist/
    `start_param`/`tgWebAppStartParam` и открывает отчёт в режиме просмотра.
 5. Если payload длиннее 512 символов, используется обычная веб-ссылка
    `#report=...`.
+6. При запуске внутри Telegram отправляется отчёт о запуске в общий воркер
+   `eia-api` (`POST /v1/ekzlist/launch`) — настройки в `config.js`, логика в
+   `report.js`.
 
 ## Файлы
 
 - `index.html` — редактор заданий/ошибок, локальные отчёты и режим просмотра по ссылке.
 - `telegram-config.js` — username бота и short name для Telegram Mini App.
+- `config.js` — настройки общего API для отчёта о запуске.
+- `report.js` — отправка отчёта о запуске Mini App в воркер.
 - `mapEngine.js` — компактный движок карты на MapLibre с тайлами Яндекс.Карт.
 - `data.js` — список заданий и справочник ошибок экзаменационного листа с баллами.
