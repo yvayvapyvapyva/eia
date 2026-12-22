@@ -126,7 +126,7 @@
         body.pill-visible { padding-bottom: calc(94px + var(--safe-bottom)); }
         body.pill-visible .busy-bar { bottom: calc(88px + var(--safe-bottom)); }
         body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
-        body.map-fullscreen, body.errors-fullscreen { overflow: hidden; }
+        body.map-fullscreen { overflow: hidden; }
         button, input { font: inherit; }
         button { color: inherit; }
         [hidden] { display: none !important; }
@@ -211,26 +211,31 @@
             font-size: 12px; font-weight: 800; text-transform: uppercase;
             letter-spacing: 0.5px; color: var(--muted);
         }
-        .error-tabs {
-            flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 5px; margin-bottom: 8px;
+        .error-groups { display: flex; flex-direction: column; gap: 8px; }
+        .error-group {
+            border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
+            overflow: hidden;
         }
-        .error-tab {
-            position: relative; width: 100%;
-            min-width: 0; height: 48px; padding: 0 2px; border-radius: 13px;
-            border: 1px solid var(--border); background: var(--panel); color: var(--muted);
-            font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer;
-            touch-action: manipulation; transition: all .15s ease;
-            display: flex; align-items: center; justify-content: center; gap: 4px; line-height: 1.1;
+        .error-group-head {
+            min-height: 52px; padding: 12px 14px; cursor: pointer; user-select: none;
+            display: flex; align-items: center; gap: 8px; list-style: none;
+            font-size: 14px; font-weight: 800; color: var(--text);
+            touch-action: manipulation;
         }
-        .error-tab-count {
-            flex: 0 0 auto; padding: 2px 5px; border-radius: 999px;
-            background: var(--danger-soft); color: var(--danger-text); font-size: 10px; font-weight: 800;
-            line-height: 1.15; display: flex; align-items: center; justify-content: center;
-            pointer-events: none;
+        .error-group-head:active { background: var(--surface-hover); }
+        .error-group-head::-webkit-details-marker { display: none; }
+        .error-group-head::after {
+            content: '›'; margin-left: auto; font-size: 22px; line-height: 1;
+            color: var(--muted); transform: rotate(0deg); transition: transform .15s ease;
         }
-        .error-tab:active { transform: scale(0.96); }
-        .error-tab.empty { opacity: 0.45; }
+        .error-group[open] .error-group-head::after { transform: rotate(90deg); }
+        .error-group-count {
+            flex: 0 0 auto; padding: 2px 6px; border-radius: 999px;
+            background: var(--danger-soft); color: var(--danger-text);
+            font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+        }
+        .error-group-list { padding: 0 8px 10px; }
+        .error-group-empty { padding: 0 14px 14px; color: var(--muted); font-size: 13px; }
 
         .tasks-grid {
             display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -258,34 +263,17 @@
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
 
-        .errors-screen {
-            position: fixed; inset: 0; z-index: 95;
-            display: flex; flex-direction: column;
-            background: var(--bg);
-            padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
-        }
-        .errors-screen-head {
-            flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-            padding: 8px 10px; border-bottom: 1px solid var(--border);
-            background: var(--panel);
-        }
-        .errors-screen-body {
-            flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
-            padding: 10px;
-        }
-        .errors-screen-inner { width: 100%; max-width: 640px; margin: 0 auto; }
-
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
             width: 100%; max-width: 100%; min-width: 0; min-height: 62px;
             display: flex; align-items: center; gap: 10px;
             padding: 10px 12px; text-align: left; cursor: pointer;
             border-radius: 13px; border: 1px solid var(--border);
-            background: var(--panel); color: var(--text);
+            background: var(--panel2); color: var(--text);
             transition: transform .12s ease, background .15s ease, border-color .15s ease;
             touch-action: manipulation;
         }
-        .error-btn:active { transform: scale(0.985); background: var(--panel2); border-color: var(--tg-border); }
+        .error-btn:active { transform: scale(0.985); background: var(--panel); border-color: var(--tg-border); }
         .error-code {
             flex: 0 0 auto; min-width: 48px; padding: 3px 6px; border-radius: 8px;
             background: var(--surface-soft); border: 1px solid var(--border);
@@ -516,7 +504,7 @@
         <div class="pane-head">
             <div class="pane-title" id="errorsTitle">Ошибки</div>
         </div>
-        <div class="error-tabs" id="errorTabs"></div>
+        <div class="error-groups" id="errorGroups"></div>
     </section>
 </main>
 
@@ -568,18 +556,6 @@
     </div>
 </section>
 
-<section class="errors-screen" id="errorsScreen" role="dialog" aria-modal="true" aria-labelledby="errorsScreenTitle" hidden>
-    <div class="errors-screen-head">
-        <button class="icon-btn back-btn" id="errorsBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
-        <div class="title-wrap">
-            <div class="title" id="errorsScreenTitle">Ошибки</div>
-            <div class="subtitle" id="errorsScreenSubtitle">Выберите нарушение</div>
-        </div>
-        <button class="icon-btn" id="errorsCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">✕</button>
-    </div>
-    <div class="errors-screen-body" id="errorsScreenBody"></div>
-</section>
-
 <nav class="bottom-pill" id="bottomPill" aria-label="Навигация">
     <button type="button" class="pill-btn" data-screen="errors" aria-label="Ошибки" title="Ошибки">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 20h18L12 4z"></path><path d="M12 10v4"></path><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"></circle></svg>
@@ -623,8 +599,6 @@
     var reportMapMarkers = [];
     var reportMapSelected = null;
     var mapFocusIndex = null;
-    var activeErrorGroup = null;
-    var activeErrorCapture = null;
 
     function makeReportId() {
         return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
@@ -1454,121 +1428,88 @@
     }
 
     function renderErrors() {
-        var tabs = document.getElementById('errorTabs');
+        var container = document.getElementById('errorGroups');
         var title = document.getElementById('errorsTitle');
-        tabs.innerHTML = '';
+        if (!container || !title) return;
+        var openGroups = {};
+        container.querySelectorAll('details.error-group[open]').forEach(function (details) {
+            openGroups[details.dataset.points] = true;
+        });
+        container.innerHTML = '';
         var groups = window.TGBOT_ERROR_GROUPS || [];
         title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
         groups.forEach(function (group) {
-            var enabledCount = (group.items || []).filter(function (item) {
-                return isErrorEnabled(item.code);
-            }).length;
+            var details = document.createElement('details');
+            details.className = 'error-group';
+            details.dataset.points = String(group.points);
+            if (openGroups[String(group.points)]) details.open = true;
+
             var madeCount = 0;
             (group.items || []).forEach(function (item) {
                 madeCount += errorCount(item.code);
             });
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'error-tab' + (enabledCount === 0 ? ' empty' : '');
-            btn.dataset.points = String(group.points);
-            btn.textContent = group.points + ' б.';
+            var summary = document.createElement('summary');
+            summary.className = 'error-group-head';
+            var label = document.createElement('span');
+            label.textContent = pluralPoints(Number(group.points) || 0);
+            summary.appendChild(label);
             if (madeCount > 0) {
-                var count = document.createElement('span');
-                count.className = 'error-tab-count';
-                count.textContent = '×' + (madeCount > 99 ? '99+' : madeCount);
-                btn.appendChild(count);
+                var groupCount = document.createElement('span');
+                groupCount.className = 'error-group-count';
+                groupCount.textContent = '×' + (madeCount > 99 ? '99+' : madeCount);
+                summary.appendChild(groupCount);
             }
-            btn.addEventListener('click', function () {
-                openErrorsGroup(group);
+            details.appendChild(summary);
+
+            var enabledItems = (group.items || []).filter(function (item) {
+                return isErrorEnabled(item.code);
             });
-            tabs.appendChild(btn);
+            if (!enabledItems.length) {
+                var empty = document.createElement('div');
+                empty.className = 'error-group-empty';
+                empty.textContent = 'Нет выбранных нарушений';
+                details.appendChild(empty);
+            } else {
+                var list = document.createElement('div');
+                list.className = 'error-list error-group-list';
+                enabledItems.forEach(function (item) {
+                    var count = errorCount(item.code);
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'error-btn' + (count > 0 ? ' used' : '');
+                    btn.dataset.code = item.code;
+
+                    var code = document.createElement('span');
+                    code.className = 'error-code';
+                    code.textContent = item.code;
+
+                    var text = document.createElement('span');
+                    text.className = 'error-text';
+                    text.textContent = item.title;
+
+                    btn.appendChild(code);
+                    btn.appendChild(text);
+                    if (count > 0) {
+                        var badge = document.createElement('span');
+                        badge.className = 'error-count';
+                        badge.textContent = '×' + count;
+                        btn.appendChild(badge);
+                    }
+                    btn.addEventListener('click', function () {
+                        handleErrorSelect(group, item);
+                    });
+                    list.appendChild(btn);
+                });
+                details.appendChild(list);
+            }
+            container.appendChild(details);
         });
-        if (activeErrorGroup) renderErrorsScreen();
     }
 
-    function renderErrorsScreen() {
-        var body = document.getElementById('errorsScreenBody');
-        if (!body) return;
-        body.innerHTML = '';
-        if (!activeErrorGroup) return;
-        var wrap = document.createElement('div');
-        wrap.className = 'errors-screen-inner';
-        body.appendChild(wrap);
-        var enabledItems = (activeErrorGroup.items || []).filter(function (item) {
-            return isErrorEnabled(item.code);
-        });
-        if (!enabledItems.length) {
-            var empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.textContent = 'Нет выбранных нарушений';
-            wrap.appendChild(empty);
-            return;
-        }
-        var list = document.createElement('div');
-        list.className = 'error-list';
-        enabledItems.forEach(function (item) {
-            var count = errorCount(item.code);
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'error-btn' + (count > 0 ? ' used' : '');
-            btn.dataset.code = item.code;
-
-            var code = document.createElement('span');
-            code.className = 'error-code';
-            code.textContent = item.code;
-
-            var text = document.createElement('span');
-            text.className = 'error-text';
-            text.textContent = item.title;
-
-            btn.appendChild(code);
-            btn.appendChild(text);
-            if (count > 0) {
-                var badge = document.createElement('span');
-                badge.className = 'error-count';
-                badge.textContent = '×' + count;
-                btn.appendChild(badge);
-            }
-            btn.addEventListener('click', function () {
-                var group = activeErrorGroup;
-                var capture = activeErrorCapture;
-                closeErrorsGroup();
-                if (!group) return;
-                if (!capture) capture = startGeoCapture();
-                saveMistakeWithCapture(group, item, capture);
-            });
-            list.appendChild(btn);
-        });
-        wrap.appendChild(list);
-    }
-
-    function openErrorsGroup(group) {
-        if (!group || state.busy) return;
+    function handleErrorSelect(group, item) {
+        if (state.busy) return;
         var capture = startGeoCapture();
-        activeErrorGroup = group;
-        activeErrorCapture = capture;
-        document.getElementById('errorsScreenTitle').textContent = 'Ошибки · ' + pluralPoints(Number(group.points) || 0);
-        var subtitle = document.getElementById('errorsScreenSubtitle');
-        function syncSubtitle() {
-            if (activeErrorGroup !== group || activeErrorCapture !== capture) return;
-            if (capture.status === 'ready') subtitle.textContent = 'Выберите нарушение';
-            else if (capture.status === 'failed') subtitle.textContent = 'Геопозиция недоступна';
-            else subtitle.textContent = 'Определяю геопозицию…';
-        }
-        syncSubtitle();
-        if (capture.status === 'pending') whenGeoCaptured(capture, syncSubtitle, syncSubtitle);
-        renderErrorsScreen();
-        document.getElementById('errorsScreen').hidden = false;
-        document.body.classList.add('errors-fullscreen');
-        document.getElementById('errorsScreenBody').scrollTop = 0;
-    }
-
-    function closeErrorsGroup() {
-        var screen = document.getElementById('errorsScreen');
-        if (screen) screen.hidden = true;
-        document.body.classList.remove('errors-fullscreen');
-        activeErrorGroup = null;
-        activeErrorCapture = null;
+        saveMistakeWithCapture(group, item, capture);
     }
 
     function shareReport() {
@@ -1804,11 +1745,6 @@
     }
 
     function init() {
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && activeErrorGroup) closeErrorsGroup();
-        });
-        document.getElementById('errorsBackBtn').addEventListener('click', closeErrorsGroup);
-        document.getElementById('errorsCloseBtn').addEventListener('click', closeErrorsGroup);
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
