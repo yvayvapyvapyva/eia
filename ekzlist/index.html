@@ -138,23 +138,23 @@
             backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border);
         }
-        .header-row { display: flex; align-items: center; gap: 8px; }
-        .title-wrap { flex: 1; min-width: 0; }
-        .title { font-size: 17px; font-weight: 800; letter-spacing: 0.2px; }
-        .subtitle {
-            display: flex; align-items: center; gap: 6px; margin-top: 1px;
-            font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .icon-btn {
-            position: relative;
-            flex: 0 0 auto; width: 46px; height: 46px; border-radius: 14px;
-            border: 1px solid var(--border); background: var(--panel);
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; touch-action: manipulation;
+        .header-row { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; }
+        .header-action {
+            display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 3px; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+            border-radius: 14px; cursor: pointer; touch-action: manipulation;
+            font-weight: 800; line-height: 1.1;
             transition: transform .15s ease, background .15s ease;
         }
-        .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
-        .icon-btn:disabled { opacity: 0.45; cursor: default; }
+        .header-action:active { transform: scale(0.95); background: var(--panel2); }
+        .header-action svg { display: block; flex: 0 0 auto; }
+        .header-action span { white-space: nowrap; }
+        .header-reset { min-width: 68px; min-height: 58px; padding: 7px 12px; border-radius: 16px; }
+        .header-reset svg { width: 22px; height: 22px; }
+        .header-reset span { font-size: 11px; }
+        .header-share { min-width: 56px; min-height: 50px; padding: 5px 9px; border-radius: 14px; color: var(--muted); }
+        .header-share svg { width: 18px; height: 18px; }
+        .header-share span { font-size: 9px; }
         .pill-badge {
             position: absolute; top: 3px; left: 50%; transform: translateX(7px);
             min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
@@ -162,7 +162,6 @@
             line-height: 1; display: flex; align-items: center; justify-content: center;
             box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
         }
-        .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
 
         .bottom-pill {
             position: fixed; left: 0; right: 0; margin: 0 auto;
@@ -367,13 +366,6 @@
         body.shared-report-mode .report-screen { padding-top: calc(10px + var(--safe-top)); }
         body.shared-report-mode .bottom-pill { width: min(260px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
-        .share-report-btn {
-            width: 100%; min-height: 48px; margin-bottom: 10px; padding: 0 14px;
-            border-radius: 14px; border: 1px solid var(--border); background: var(--panel);
-            color: var(--text); font-size: 14px; font-weight: 800; cursor: pointer;
-            touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .share-report-btn:active { transform: scale(0.985); background: var(--panel2); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .summary-chip {
             padding: 7px 10px; border-radius: 10px; background: var(--panel);
@@ -486,15 +478,21 @@
 <body>
 <header class="header">
     <div class="header-row">
-        <div class="title-wrap">
-            <div class="title" id="headerTitle">Экзамен ПДД</div>
-            <div class="subtitle" id="headerSubtitle">Ошибки</div>
-        </div>
-        <button class="icon-btn" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="header-action header-share" id="shareReportBtn" type="button" aria-label="Поделиться отчётом" title="Поделиться отчётом">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path>
+            </svg>
+            <span>Поделиться</span>
+        </button>
+        <button class="header-action header-reset" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7"></path>
                 <path d="M3 4v5h5"></path>
             </svg>
+            <span>Сброс</span>
         </button>
     </div>
 </header>
@@ -536,7 +534,6 @@
 </main>
 
 <section class="report-screen" id="reportScreen" hidden>
-    <button class="share-report-btn" id="shareReportBtn" type="button">🔗 Поделиться отчётом</button>
     <div class="report-summary" id="reportSummary"></div>
     <div class="report-list" id="reportList"></div>
 </section>
@@ -1245,14 +1242,6 @@
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
         document.getElementById('resetBtn').hidden = shared || !isReport;
-        document.getElementById('headerTitle').textContent = 'Экзамен ПДД';
-        var subtitle = document.getElementById('headerSubtitle');
-        if (subtitle) {
-            subtitle.textContent = isErrors ? 'Ошибки'
-                : (isTasks ? 'Задания'
-                    : (isReport ? 'Отчёт'
-                        : (isSettings ? 'Настройки' : '')));
-        }
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
         document.body.classList.toggle('settings-mode', isSettings);
