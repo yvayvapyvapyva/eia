@@ -310,16 +310,6 @@
         .stats-count.error { background: var(--danger-soft); color: var(--danger-text); }
         .stats-count.task { background: var(--accent-badge); color: var(--accent); }
         .stats-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
-        .stats-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-        .stats-cat {
-            display: flex; flex-direction: column; align-items: center; gap: 1px;
-            padding: 7px 3px; border: 1px solid var(--border); border-radius: 10px;
-            background: var(--panel2); text-align: center;
-        }
-        .stats-cat-points { font-size: 16px; font-weight: 800; line-height: 1.1; color: var(--text); }
-        .stats-cat-label { font-size: 9px; font-weight: 600; color: var(--muted); }
-        .stats-cat-count { font-size: 11px; font-weight: 800; color: var(--danger-text); }
-        .stats-cat-count.zero { color: var(--muted); }
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
@@ -1499,7 +1489,6 @@
         body.appendChild(inner);
 
         var reports = activeReports();
-        var groups = window.TGBOT_ERROR_GROUPS || [];
         var errors = errorCatalog();
         var tasks = taskCatalog();
         var errorCounts = {};
@@ -1540,8 +1529,7 @@
         [
             ['Ошибки', totalErrors],
             ['Баллы', totalPoints],
-            ['Задания', totalTasks],
-            ['Уникальные', errorItems.length]
+            ['Задания', totalTasks]
         ].forEach(function (pair) {
             var chip = document.createElement('span');
             chip.className = 'summary-chip';
@@ -1552,38 +1540,6 @@
             chips.appendChild(chip);
         });
         inner.appendChild(chips);
-
-        var catSection = document.createElement('div');
-        catSection.className = 'stats-section';
-        var catTitle = document.createElement('div');
-        catTitle.className = 'stats-section-title';
-        catTitle.textContent = 'По категориям баллов';
-        catSection.appendChild(catTitle);
-        var cats = document.createElement('div');
-        cats.className = 'stats-cats';
-        groups.forEach(function (group) {
-            var count = 0;
-            (group.items || []).forEach(function (item) {
-                count += errorCounts[item.code] || 0;
-            });
-            var cell = document.createElement('div');
-            cell.className = 'stats-cat';
-            var pts = document.createElement('div');
-            pts.className = 'stats-cat-points';
-            pts.textContent = String(group.points);
-            var label = document.createElement('div');
-            label.className = 'stats-cat-label';
-            label.textContent = 'б.';
-            var cnt = document.createElement('div');
-            cnt.className = 'stats-cat-count' + (count === 0 ? ' zero' : '');
-            cnt.textContent = '×' + (count > 99 ? '99+' : count);
-            cell.appendChild(pts);
-            cell.appendChild(label);
-            cell.appendChild(cnt);
-            cats.appendChild(cell);
-        });
-        catSection.appendChild(cats);
-        inner.appendChild(catSection);
 
         function addListSection(title, items, type, emptyText) {
             var section = document.createElement('div');
