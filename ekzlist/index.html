@@ -367,8 +367,11 @@
         .report-list { display: flex; flex-direction: column; gap: 8px; }
         .report-card {
             border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
-            padding: 10px;
+            padding: 10px; cursor: pointer;
+            transition: background .15s ease, transform .12s ease;
         }
+        .report-card:active { background: var(--panel2); transform: scale(0.99); }
+        .report-card:focus-visible { outline: 2px solid var(--tg); outline-offset: 2px; }
         .report-card-head { display: flex; align-items: center; gap: 3px; min-height: 44px; }
         .shared-report-mode .report-card-head { min-height: 34px; }
         .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -380,14 +383,6 @@
         .report-type.task { background: var(--accent-badge); color: var(--accent); }
         .report-points { margin-left: 0; font-size: 11px; font-weight: 800; color: var(--danger-text); white-space: nowrap; }
         .shared-report-mode .report-points { margin-left: auto; }
-        .report-map-btn {
-            flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border-radius: 9px;
-            border: 1px solid var(--tg-border); background: var(--tg-soft-2);
-            color: var(--tg-button-text); cursor: pointer; touch-action: manipulation;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .report-map-btn svg { width: 17px; height: 17px; display: block; }
-        .report-map-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
         .report-del {
@@ -1342,17 +1337,6 @@
             head.appendChild(time);
             head.appendChild(type);
 
-            var mapBtn = document.createElement('button');
-            mapBtn.type = 'button';
-            mapBtn.className = 'report-map-btn';
-            mapBtn.setAttribute('aria-label', 'Показать на карте');
-            mapBtn.title = 'Показать на карте';
-            mapBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>';
-            mapBtn.addEventListener('click', function () {
-                openMapAt(index);
-            });
-            head.appendChild(mapBtn);
-
             var accuracyText = formatAccuracy(report.accuracy);
             if (accuracyText) {
                 var acc = document.createElement('span');
@@ -1375,7 +1359,8 @@
                 del.setAttribute('aria-label', 'Удалить запись');
                 del.title = 'Удалить';
                 del.textContent = '×';
-                del.addEventListener('click', function () {
+                del.addEventListener('click', function (e) {
+                    e.stopPropagation();
                     deleteReport(index);
                 });
                 head.appendChild(del);
@@ -1388,6 +1373,20 @@
                 ? report.code + '. ' + report.title
                 : report.task;
             card.appendChild(title);
+
+            card.tabIndex = 0;
+            card.setAttribute('role', 'button');
+            card.setAttribute('aria-label', 'Открыть точку на карте');
+            card.addEventListener('click', function () {
+                openMapAt(index);
+            });
+            card.addEventListener('keydown', function (e) {
+                if (e.target !== card) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openMapAt(index);
+                }
+            });
 
             list.appendChild(card);
         });
