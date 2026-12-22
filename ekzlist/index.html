@@ -16,15 +16,66 @@
     </script>
     <script>
         (function () {
+            window.__ekzlistTelegramHeaderColor = function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa || typeof wa.setHeaderColor !== 'function') return;
+                try {
+                    wa.setHeaderColor(document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f4f8' : '#0f1115');
+                } catch (e) {}
+            };
+            window.__ekzlistTelegramInsets = function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa) return;
+                var top = 0;
+                var bottom = 0;
+                var cs = wa.contentSafeAreaInset;
+                var sa = wa.safeAreaInset;
+                if (cs) {
+                    if (typeof cs.top === 'number') top = Math.max(top, cs.top);
+                    if (typeof cs.bottom === 'number') bottom = Math.max(bottom, cs.bottom);
+                }
+                if (sa) {
+                    if (typeof sa.top === 'number') top = Math.max(top, sa.top);
+                    if (typeof sa.bottom === 'number') bottom = Math.max(bottom, sa.bottom);
+                }
+                document.documentElement.style.setProperty('--tg-top', Math.max(0, top) + 'px');
+                document.documentElement.style.setProperty('--tg-bottom', Math.max(0, bottom) + 'px');
+            };
+            window.__ekzlistTelegramRequestFullscreen = function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa || typeof wa.requestFullscreen !== 'function' || wa.isFullscreen) return;
+                try {
+                    var result = wa.requestFullscreen();
+                    if (result && typeof result.catch === 'function') result.catch(function () {});
+                } catch (e) {}
+            };
             window.__ekzlistTelegramInit = function () {
                 var wa = window.Telegram && window.Telegram.WebApp;
                 if (!wa) return;
+                if (window.__ekzlistTelegramInitDone) return;
+                window.__ekzlistTelegramInitDone = true;
                 try {
                     if (typeof wa.ready === 'function') wa.ready();
                     if (typeof wa.expand === 'function') wa.expand();
                     if (typeof wa.disableVerticalSwipes === 'function') wa.disableVerticalSwipes();
+                    window.__ekzlistTelegramHeaderColor();
+                    window.__ekzlistTelegramInsets();
+                    window.__ekzlistTelegramRequestFullscreen();
+                    if (typeof wa.onEvent === 'function') {
+                        ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed'].forEach(function (eventName) {
+                            wa.onEvent(eventName, function () {
+                                window.__ekzlistTelegramInsets();
+                                window.__ekzlistTelegramHeaderColor();
+                            });
+                        });
+                    }
                 } catch (e) {}
             };
+            document.addEventListener('click', function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa || wa.isFullscreen) return;
+                window.__ekzlistTelegramRequestFullscreen();
+            }, { once: true });
             if (window.Telegram && window.Telegram.WebApp) {
                 window.__ekzlistTelegramInit();
                 return;
@@ -90,8 +141,10 @@
             --map-info-text: #fff;
             --map-info-muted: rgba(244,246,250,0.62);
             --map-nav-bg: rgba(15,15,15,0.88);
-            --safe-top: env(safe-area-inset-top, 0px);
-            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --tg-top: 0px;
+            --tg-bottom: 0px;
+            --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-top));
+            --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-bottom));
             --safe-left: env(safe-area-inset-left, 0px);
             --safe-right: env(safe-area-inset-right, 0px);
         }
@@ -1178,6 +1231,9 @@
         try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f4f8' : '#0f1115');
+        if (typeof window.__ekzlistTelegramHeaderColor === 'function') {
+            window.__ekzlistTelegramHeaderColor();
+        }
         document.querySelectorAll('.theme-btn').forEach(function (btn) {
             var active = btn.dataset.themeChoice === theme;
             btn.classList.toggle('active', active);
