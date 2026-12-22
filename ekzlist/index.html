@@ -687,6 +687,12 @@
         out.push(value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255);
     }
 
+    function pushString(out, value) {
+        var bytes = new TextEncoder().encode(String(value || ''));
+        pushVarint(out, bytes.length);
+        for (var i = 0; i < bytes.length; i++) out.push(bytes[i]);
+    }
+
     function zigzag(value) {
         return value >= 0 ? value * 2 : -value * 2 - 1;
     }
@@ -742,6 +748,13 @@
         this.pos += 4;
         return (this.bytes[p] | (this.bytes[p + 1] << 8) | (this.bytes[p + 2] << 16) | (this.bytes[p + 3] << 24)) >>> 0;
     };
+    ByteReader.prototype.string = function () {
+        var length = this.varint();
+        if (length > this.bytes.length - this.pos) throw new Error('EOF');
+        var part = this.bytes.slice(this.pos, this.pos + length);
+        this.pos += length;
+        return new TextDecoder().decode(part);
+    };
 
     function encodeReports(reports) {
         var tasks = window.TGBOT_TASKS || [];
@@ -757,12 +770,21 @@
         reports.forEach(function (r, index) {
             var isTask = r.type !== 'error';
             var itemIndex = isTask ? taskIndex[r.task] : errorIndex[r.code];
-            if (itemIndex == null || itemIndex > 127) throw new Error('Unknown report item');
+            if (itemIndex == null || itemIndex > 126) itemIndex = 127;
             var lat = Math.round(Number(r.lat) * 1e5);
             var lon = Math.round(Number(r.lon) * 1e5);
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
 
             out.push((isTask ? 0x80 : 0) | itemIndex);
+            if (itemIndex === 127) {
+                if (isTask) {
+                    pushString(out, r.task);
+                } else {
+                    pushString(out, r.code);
+                    pushVarint(out, Math.max(0, Number(r.points) || 0));
+                    pushString(out, r.title);
+                }
+            }
             if (index === 0) {
                 pushInt32LE(out, lat);
                 pushInt32LE(out, lon);
@@ -794,6 +816,20 @@
                 var ctrl = reader.byte();
                 var isTask = !!(ctrl & 0x80);
                 var itemIndex = ctrl & 0x7f;
+                var taskName = null;
+                var errorCode = null;
+                var errorTitle = null;
+                var errorPoints = 0;
+                if (itemIndex === 127) {
+                    if (isTask) {
+                        taskName = reader.string();
+                    } else {
+                        errorCode = reader.string();
+                        errorPoints = reader.varint();
+                        if (errorPoints > 10000) return null;
+                        errorTitle = reader.string();
+                    }
+                }
                 var lat, lon, ts;
                 if (i === 0) {
                     lat = reader.int32();
@@ -812,18 +848,35 @@
                 var lonDeg = lon / 1e5;
                 var timestamp = ts * 1000;
                 if (isTask) {
-                    if (itemIndex >= tasks.length) return null;
+                    var task = itemIndex === 127 ? taskName : tasks[itemIndex];
+                    if (itemIndex !== 127 && itemIndex >= tasks.length) return null;
                     out.push({
                         id: makeReportId(),
                         type: 'task',
-                        task: tasks[itemIndex],
+                        task: task,
                         lat: latDeg,
                         lon: lonDeg,
                         timestamp: timestamp
                     });
                 } else {
-                    if (itemIndex >= errors.length) return null;
-                    var item = errors[itemIndex];
+                    var item = null;
+                    if (itemIndex === 127) {
+                        var catalogItem = null;
+                        for (var j = 0; j < errors.length; j++) {
+                            if (errors[j].code === errorCode) {
+                                catalogItem = errors[j];
+                                break;
+                            }
+                        }
+                        item = {
+                            code: errorCode || '',
+                            title: errorTitle || (catalogItem ? catalogItem.title : ('Ошибка ' + (errorCode || ''))),
+                            points: errorPoints || (catalogItem ? catalogItem.points : 0)
+                        };
+                    } else {
+                        if (itemIndex >= errors.length) return null;
+                        item = errors[itemIndex];
+                    }
                     out.push({
                         id: makeReportId(),
                         type: 'error',
