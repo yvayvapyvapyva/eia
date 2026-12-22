@@ -361,7 +361,6 @@
             border: 1px dashed var(--border); border-radius: 12px;
         }
         .report-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
-        body.shared-report-mode .report-screen { padding-top: calc(10px + var(--safe-top)); }
         body.shared-report-mode .bottom-pill { width: min(260px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -1265,7 +1264,7 @@
         document.body.classList.toggle('settings-mode', isSettings);
         document.body.classList.add('pill-visible');
         var headerEl = document.querySelector('.header');
-        if (headerEl) headerEl.hidden = !isReport || shared;
+        if (headerEl) headerEl.hidden = !isReport;
         updatePill();
         if (isErrors) renderErrors();
         if (isReport) renderReportScreen();
@@ -1311,7 +1310,7 @@
         if (!summary || !list) return;
         var reports = activeReports();
         var shareBtn = document.getElementById('shareReportBtn');
-        if (shareBtn) shareBtn.hidden = reports.length === 0 || !!state.sharedReports;
+        if (shareBtn) shareBtn.hidden = reports.length === 0;
         summary.innerHTML = '';
         list.innerHTML = '';
         var tasks = 0;
