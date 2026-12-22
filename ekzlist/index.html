@@ -254,8 +254,9 @@
         .task-btn.done { border-color: var(--accent-border); background: var(--accent-soft); }
         .task-text { flex: 1 1 auto; min-width: 0; }
         .task-mark {
-            flex: 0 0 auto; margin-left: 4px; color: var(--accent);
-            font-size: 12px; font-weight: 800; white-space: nowrap;
+            flex: 0 0 auto; margin-left: 4px; padding: 2px 6px; border-radius: 999px;
+            background: var(--accent-soft); color: var(--accent);
+            font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap;
         }
 
         .errors-screen {
@@ -1435,7 +1436,7 @@
             if (count > 0) {
                 var mark = document.createElement('span');
                 mark.className = 'task-mark';
-                mark.textContent = count > 1 ? '✓ ' + count : '✓';
+                mark.textContent = '×' + (count > 99 ? '99+' : count);
                 btn.appendChild(mark);
             }
             btn.addEventListener('click', function () {
