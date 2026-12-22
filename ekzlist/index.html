@@ -483,7 +483,16 @@
             color: var(--map-info-text); font-size: 13px; line-height: 1.35;
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
         }
-        .map-info-title { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+        .map-info-title { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; font-weight: 800; }
+        .map-info-title-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+        .map-info-badge {
+            flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 800; line-height: 1;
+            color: #fff; margin-top: -1px;
+        }
+        .map-info-badge.error { background: #ff453a; }
+        .map-info-badge.task { background: #30d158; color: #08140b; }
         .map-info-meta { margin-top: 4px; color: var(--map-info-muted); font-size: 12px; }
         .map-info-close { float: right; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--map-control-border); background: var(--surface-soft); color: var(--map-info-text); font-size: 17px; line-height: 1; cursor: pointer; }
         .map-nav {
@@ -1862,10 +1871,18 @@
 
         var title = document.createElement('div');
         title.className = 'map-info-title';
-        var prefix = (index != null ? '#' + (index + 1) + ' · ' : '');
-        title.textContent = prefix + (report.type === 'error'
+        if (index != null) {
+            var badge = document.createElement('span');
+            badge.className = 'map-info-badge ' + (report.type === 'error' ? 'error' : 'task');
+            badge.textContent = String(index + 1);
+            title.appendChild(badge);
+        }
+        var titleText = document.createElement('span');
+        titleText.className = 'map-info-title-text';
+        titleText.textContent = report.type === 'error'
             ? report.code + '. ' + report.title
-            : 'Задание: ' + report.code + '. ' + report.title);
+            : 'Задание: ' + report.code + '. ' + report.title;
+        title.appendChild(titleText);
         info.appendChild(title);
 
         var metaText = formatDateTime(report.timestamp);
