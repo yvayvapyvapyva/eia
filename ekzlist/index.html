@@ -1249,7 +1249,7 @@
         document.getElementById('settingsScreen').hidden = !isSettings;
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
-        document.getElementById('resetBtn').hidden = shared;
+        document.getElementById('resetBtn').hidden = shared || !isReport;
         document.getElementById('headerTitle').textContent = 'Экзамен ПДД';
         var subtitle = document.getElementById('headerSubtitle');
         if (subtitle) {
