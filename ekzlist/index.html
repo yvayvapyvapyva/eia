@@ -381,8 +381,11 @@
         }
         .report-type.error { background: var(--danger-soft); color: var(--danger-text); }
         .report-type.task { background: var(--accent-badge); color: var(--accent); }
-        .report-points { margin-left: 0; font-size: 11px; font-weight: 800; color: var(--danger-text); white-space: nowrap; }
-        .shared-report-mode .report-points { margin-left: auto; }
+        .report-points {
+            margin-left: 0; padding: 2px 6px; border-radius: 999px;
+            background: var(--danger-soft); color: var(--danger-text);
+            font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+        }
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
         .report-del {
@@ -1337,19 +1340,19 @@
             head.appendChild(time);
             head.appendChild(type);
 
+            if (report.type === 'error') {
+                var pts = document.createElement('span');
+                pts.className = 'report-points';
+                pts.textContent = pluralPoints(Number(report.points) || 0);
+                head.appendChild(pts);
+            }
+
             var accuracyText = formatAccuracy(report.accuracy);
             if (accuracyText) {
                 var acc = document.createElement('span');
                 acc.className = 'report-accuracy' + (Number(report.accuracy) > 30 ? ' warning' : '');
                 acc.textContent = accuracyText;
                 head.appendChild(acc);
-            }
-
-            if (report.type === 'error') {
-                var pts = document.createElement('span');
-                pts.className = 'report-points';
-                pts.textContent = pluralPoints(Number(report.points) || 0);
-                head.appendChild(pts);
             }
 
             if (!state.sharedReports) {
