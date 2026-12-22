@@ -257,11 +257,6 @@
             flex: 0 0 auto; margin-left: 4px; color: var(--accent);
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
-        .task-total {
-            padding: 2px 6px; border-radius: 999px;
-            background: var(--accent-soft); color: var(--accent);
-            font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap;
-        }
 
         .errors-screen {
             position: fixed; inset: 0; z-index: 95;
@@ -527,10 +522,7 @@
 
 <main class="split" id="tasksTabScreen" hidden>
     <section class="pane tasks-pane">
-        <div class="pane-head">
-            <div class="pane-title">Задания</div>
-            <span class="task-total" id="tasksTotal" hidden></span>
-        </div>
+        <div class="pane-head"><div class="pane-title">Задания</div></div>
         <div class="tasks-grid" id="tasksGrid"></div>
     </section>
 </main>
@@ -1421,15 +1413,6 @@
     function renderTasks() {
         var grid = document.getElementById('tasksGrid');
         if (!grid) return;
-        var tasksTotal = document.getElementById('tasksTotal');
-        if (tasksTotal) {
-            var completed = 0;
-            state.reports.forEach(function (r) {
-                if (r.type === 'task') completed += 1;
-            });
-            tasksTotal.hidden = completed === 0;
-            tasksTotal.textContent = '×' + (completed > 99 ? '99+' : completed);
-        }
         grid.innerHTML = '';
         var tasks = (window.TGBOT_TASKS || []).filter(isTaskEnabled);
         if (!tasks.length) {
