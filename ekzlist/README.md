@@ -65,7 +65,8 @@ https://eia.website.yandexcloud.net/ekzlist/
    `#report=...`.
 6. При запуске внутри Telegram отправляется отчёт о запуске в общий воркер
    `eia-api` (`POST /v1/ekzlist/launch`) — настройки в `config.js`, логика в
-   `report.js`.
+   `report.js`. Если Mini App запущен с параметром `startapp`, в отчёт
+   добавляется ссылка на отчёт с этим параметром.
 
 ## Файлы
 

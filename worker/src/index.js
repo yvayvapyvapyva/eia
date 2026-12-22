@@ -249,6 +249,8 @@ function normalizeMeta(src) {
     const x = typeof v === "number" ? v : Number(v);
     return Number.isFinite(x) && x >= min && x <= max ? x : null;
   };
+  let startLink = s(src.startLink, 800);
+  if (startLink && !/^https:\/\/t\.me\//.test(startLink)) startLink = "";
   return {
     platform: s(src.platform, 20),
     version: s(src.version, 20),
@@ -267,6 +269,7 @@ function normalizeMeta(src) {
     lat: n(src.lat, -90, 90),
     lon: n(src.lon, -180, 180),
     accuracy: n(src.accuracy, 0, 100000),
+    startLink: startLink,
   };
 }
 
@@ -310,6 +313,10 @@ function buildReportText(project, user, meta, request, access) {
   const lines = [icon + " " + title + ": " + userPart];
 
   if (meta.mode && !isViewer) lines.push("mode: " + escapeHtml(meta.mode));
+  if (meta.startLink) {
+    const link = escapeHtml(meta.startLink);
+    lines.push("ссылка: <a href=\"" + link + "\">" + link + "</a>");
+  }
   if (meta.sceneId) {
     const scene = meta.sceneName ? meta.sceneName + " (" + meta.sceneId + ")" : meta.sceneId;
     const source = meta.source ? " · " + meta.source : "";

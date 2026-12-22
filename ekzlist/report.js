@@ -19,6 +19,42 @@
         return null;
     }
 
+    function getTelegramStartParam() {
+        var candidates = [];
+        try {
+            var wa = window.Telegram && window.Telegram.WebApp;
+            if (wa && wa.initDataUnsafe && wa.initDataUnsafe.start_param) {
+                candidates.push(String(wa.initDataUnsafe.start_param));
+            }
+        } catch (e) {}
+        [location.search, location.hash].forEach(function (part) {
+            if (!part) return;
+            part.slice(1).split('&').forEach(function (pair) {
+                var eq = pair.indexOf('=');
+                if (eq < 0) return;
+                if (pair.slice(0, eq) !== 'tgWebAppStartParam') return;
+                var value = pair.slice(eq + 1);
+                try { value = decodeURIComponent(value.replace(/\+/g, ' ')); } catch (e) {}
+                candidates.push(value);
+            });
+        });
+        for (var i = 0; i < candidates.length; i++) {
+            if (candidates[i]) return candidates[i];
+        }
+        return '';
+    }
+
+    function buildStartLink(startParam) {
+        if (!startParam) return '';
+        var cfg = window.EKZLIST_TELEGRAM || {};
+        var bot = String(cfg.botUsername || '').replace(/^@/, '').trim();
+        var app = String(cfg.appShortName || '').trim();
+        if (!bot) return '';
+        var link = 'https://t.me/' + encodeURIComponent(bot);
+        if (app) link += '/' + encodeURIComponent(app);
+        return link + '?startapp=' + startParam;
+    }
+
     function buildReportMeta() {
         try {
             var wa = window.Telegram && window.Telegram.WebApp;
@@ -33,7 +69,8 @@
                 screen: (screen && screen.width && screen.height) ? screen.width + 'x' + screen.height : '',
                 language: navigator.language || '',
                 device: deviceFromUA(navigator.userAgent || '') || '',
-                tz: tz
+                tz: tz,
+                startLink: buildStartLink(getTelegramStartParam())
             };
         } catch (e) {
             return null;
