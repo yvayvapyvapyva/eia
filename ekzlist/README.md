@@ -14,6 +14,12 @@
 https://yvayvapyvapyva.github.io/eia/ekzlist/
 ```
 
+Зеркало в Yandex Object Storage:
+
+```text
+https://eia.website.yandexcloud.net/ekzlist/
+```
+
 ## Работа
 
 - При первом нажатии на ошибку или задание разрешите доступ к геолокации.

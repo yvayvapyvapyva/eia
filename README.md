@@ -100,6 +100,7 @@ https://yvayvapyvapyva.github.io/eia/avtodrom/        — avtodrom
 https://yvayvapyvapyva.github.io/eia/scep/            — scep
 https://yvayvapyvapyva.github.io/eia/pad/             — PAD
 https://yvayvapyvapyva.github.io/eia/pad/viewer.html  — viewer
+https://yvayvapyvapyva.github.io/eia/ekzlist/         — ekzlist
 ```
 
 Все пути внутри `deploy` относительные (`vendor/...`, `auto/...`, `video/...`),
@@ -113,6 +114,10 @@ https://yvayvapyvapyva.github.io/eia/pad/viewer.html  — viewer
 ```bash
 yc storage s3 cp --recursive avtodrom/deploy/   s3://eia/avtodrom/
 yc storage s3 cp --recursive scep/build/        s3://eia/scep/
+yc storage s3 cp ekzlist/index.html             s3://eia/ekzlist/index.html
+yc storage s3 cp ekzlist/mapEngine.js           s3://eia/ekzlist/mapEngine.js
+yc storage s3 cp ekzlist/data.js                s3://eia/ekzlist/data.js
+yc storage s3 cp ekzlist/telegram-config.js     s3://eia/ekzlist/telegram-config.js
 ```
 
 Для PAD не заливайте весь `pad/deploy-2files/` каждый раз: в нём 452 файла,
@@ -132,6 +137,7 @@ https://eia.website.yandexcloud.net/avtodrom/        — avtodrom
 https://eia.website.yandexcloud.net/scep/            — scep
 https://eia.website.yandexcloud.net/pad/             — PAD
 https://eia.website.yandexcloud.net/pad/viewer.html  — viewer
+https://eia.website.yandexcloud.net/ekzlist/         — ekzlist
 ```
 
 Корень бакета намеренно без `index.html` и отдаёт 404.
