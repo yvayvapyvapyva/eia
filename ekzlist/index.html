@@ -367,35 +367,37 @@
         .report-list { display: flex; flex-direction: column; gap: 8px; }
         .report-card {
             border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
-            padding: 10px 12px;
+            padding: 10px;
         }
-        .report-card-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-        .shared-report-mode .report-card-head { min-height: 28px; }
-        .report-time { font-size: 12px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .report-card-head { display: flex; align-items: center; gap: 3px; min-height: 44px; }
+        .shared-report-mode .report-card-head { min-height: 34px; }
+        .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .report-type {
-            padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 800;
-            text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap;
+            padding: 2px 5px; border-radius: 6px; font-size: 9px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap;
         }
         .report-type.error { background: var(--danger-soft); color: var(--danger-text); }
         .report-type.task { background: var(--accent-badge); color: var(--accent); }
-        .report-points { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--danger-text); white-space: nowrap; }
+        .report-points { margin-left: 0; font-size: 11px; font-weight: 800; color: var(--danger-text); white-space: nowrap; }
+        .shared-report-mode .report-points { margin-left: auto; }
+        .report-map-btn {
+            flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border-radius: 9px;
+            border: 1px solid var(--tg-border); background: var(--tg-soft-2);
+            color: var(--tg-button-text); cursor: pointer; touch-action: manipulation;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .report-map-btn svg { width: 17px; height: 17px; display: block; }
+        .report-map-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
+        .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+        .report-accuracy.warning { color: var(--danger-text); }
         .report-del {
-            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: auto;
             border: 1px solid var(--danger-border); background: var(--danger-soft-2);
             color: var(--danger-text); font-size: 22px; line-height: 1; cursor: pointer;
             touch-action: manipulation;
         }
         .report-del:active { transform: scale(0.94); background: var(--danger-soft); }
         .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
-        .report-meta { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
-        .show-on-map-btn {
-            width: fit-content; max-width: 100%; min-height: 38px; margin-top: 7px; padding: 0 11px;
-            border-radius: 10px; border: 1px solid var(--tg-border);
-            background: var(--tg-soft-2); color: var(--tg-button-text);
-            font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation;
-            display: flex; align-items: center; justify-content: center; gap: 6px;
-        }
-        .show-on-map-btn:active { transform: scale(0.985); background: var(--tg-soft-active); }
         .map-screen {
             position: fixed; inset: 0; z-index: 90;
             width: 100%; height: 100vh; height: 100dvh;
@@ -1340,6 +1342,25 @@
             head.appendChild(time);
             head.appendChild(type);
 
+            var mapBtn = document.createElement('button');
+            mapBtn.type = 'button';
+            mapBtn.className = 'report-map-btn';
+            mapBtn.setAttribute('aria-label', 'Показать на карте');
+            mapBtn.title = 'Показать на карте';
+            mapBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>';
+            mapBtn.addEventListener('click', function () {
+                openMapAt(index);
+            });
+            head.appendChild(mapBtn);
+
+            var accuracyText = formatAccuracy(report.accuracy);
+            if (accuracyText) {
+                var acc = document.createElement('span');
+                acc.className = 'report-accuracy' + (Number(report.accuracy) > 30 ? ' warning' : '');
+                acc.textContent = accuracyText;
+                head.appendChild(acc);
+            }
+
             if (report.type === 'error') {
                 var pts = document.createElement('span');
                 pts.className = 'report-points';
@@ -1367,23 +1388,6 @@
                 ? report.code + '. ' + report.title
                 : report.task;
             card.appendChild(title);
-
-            var accuracyText = formatAccuracy(report.accuracy);
-            if (accuracyText) {
-                var meta = document.createElement('div');
-                meta.className = 'report-meta';
-                meta.textContent = accuracyText;
-                card.appendChild(meta);
-            }
-
-            var mapBtn = document.createElement('button');
-            mapBtn.type = 'button';
-            mapBtn.className = 'show-on-map-btn';
-            mapBtn.textContent = '🗺 Показать на карте';
-            mapBtn.addEventListener('click', function () {
-                openMapAt(index);
-            });
-            card.appendChild(mapBtn);
 
             list.appendChild(card);
         });
