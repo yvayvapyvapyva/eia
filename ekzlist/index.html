@@ -377,15 +377,8 @@
         }
         .report-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
         body.shared-report-mode .report-screen { padding-top: calc(10px + var(--safe-top)); }
+        body.shared-report-mode .bottom-pill { width: min(260px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
-        .open-map-btn {
-            width: 100%; min-height: 52px; margin-bottom: 10px; padding: 0 14px;
-            border-radius: 14px; border: 1px solid var(--tg-border);
-            background: var(--tg-soft); color: var(--tg-button-text);
-            font-size: 15px; font-weight: 800; cursor: pointer; touch-action: manipulation;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .open-map-btn:active { transform: scale(0.985); background: var(--tg-soft-active); }
         .share-report-btn {
             width: 100%; min-height: 48px; margin-bottom: 10px; padding: 0 14px;
             border-radius: 14px; border: 1px solid var(--border); background: var(--panel);
@@ -438,17 +431,6 @@
         }
         .map-wrap { position: relative; width: 100%; height: 100%; border-radius: 0; overflow: hidden; border: none; background: #111; }
         .report-map { position: absolute; inset: 0; }
-        .map-back-btn {
-            position: absolute; z-index: 12;
-            top: calc(8px + var(--safe-top)); left: calc(8px + var(--safe-left));
-            width: 44px; height: 44px; padding: 0 0 3px; border-radius: 13px;
-            border: 1px solid var(--map-control-border); background: var(--map-control-bg);
-            color: var(--map-control-text); font-size: 28px; font-weight: 500; line-height: 1;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; touch-action: manipulation;
-            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-        }
-        .map-back-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
         .map-controls {
             position: absolute; top: calc(8px + var(--safe-top));
             right: calc(8px + var(--safe-right)); z-index: 10;
@@ -566,7 +548,6 @@
 </main>
 
 <section class="report-screen" id="reportScreen" hidden>
-    <button class="open-map-btn" id="openMapBtn" type="button">🗺 Показать все точки на карте</button>
     <button class="share-report-btn" id="shareReportBtn" type="button">🔗 Поделиться отчётом</button>
     <div class="report-summary" id="reportSummary"></div>
     <div class="report-list" id="reportList"></div>
@@ -575,7 +556,6 @@
 <section class="map-screen" id="mapScreen" hidden>
     <div class="map-wrap">
         <div class="report-map" id="reportMap"></div>
-        <button class="map-back-btn" id="mapBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
         <div class="map-controls">
             <button type="button" id="mapModeBtn" aria-label="Переключить режим карты" title="Переключить режим карты">Спутник</button>
         </div>
@@ -1236,7 +1216,7 @@
 
     function updateReportBadge() {
         var reportCount = document.getElementById('reportCount');
-        var count = state.reports.length;
+        var count = activeReports().length;
         if (!reportCount) return;
         reportCount.hidden = count === 0;
         reportCount.textContent = count > 99 ? '99+' : String(count);
@@ -1245,9 +1225,11 @@
     function updatePill() {
         var shared = !!state.sharedReports;
         var pill = document.getElementById('bottomPill');
-        if (pill) pill.hidden = shared;
+        if (pill) pill.hidden = false;
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
-            btn.classList.toggle('active', !shared && btn.dataset.screen === state.screen);
+            var allowed = !shared || btn.dataset.screen === 'report' || btn.dataset.screen === 'map';
+            btn.hidden = !allowed;
+            btn.classList.toggle('active', allowed && btn.dataset.screen === state.screen);
         });
     }
 
@@ -1279,10 +1261,9 @@
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
         document.body.classList.toggle('settings-mode', isSettings);
-        document.body.classList.toggle('pill-visible', !shared);
+        document.body.classList.add('pill-visible');
         var headerEl = document.querySelector('.header');
         if (headerEl) headerEl.hidden = isMap || shared || isSettings;
-        document.getElementById('mapBackBtn').hidden = !isMap || !shared;
         updatePill();
         if (isErrors) renderErrors();
         if (isReport) renderReportScreen();
@@ -1327,9 +1308,7 @@
         var list = document.getElementById('reportList');
         if (!summary || !list) return;
         var reports = activeReports();
-        var mapBtn = document.getElementById('openMapBtn');
         var shareBtn = document.getElementById('shareReportBtn');
-        if (mapBtn) mapBtn.hidden = reports.length === 0 || !state.sharedReports;
         if (shareBtn) shareBtn.hidden = reports.length === 0 || !!state.sharedReports;
         summary.innerHTML = '';
         list.innerHTML = '';
@@ -1832,7 +1811,7 @@
         document.getElementById('errorsCloseBtn').addEventListener('click', closeErrorsGroup);
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                if (state.sharedReports) return;
+                if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
                 var target = btn.dataset.screen;
                 if (target === state.screen) {
                     window.scrollTo(0, 0);
@@ -1859,15 +1838,6 @@
             updateReportBadge();
             renderReportScreen();
             showToast('Локальные отчёты очищены.', 'success', 2200);
-        });
-        document.getElementById('mapBackBtn').addEventListener('click', function () {
-            setScreen('report');
-            window.scrollTo(0, 0);
-        });
-        document.getElementById('openMapBtn').addEventListener('click', function () {
-            mapFocusIndex = null;
-            setScreen('map');
-            window.scrollTo(0, 0);
         });
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
         document.getElementById('mapModeBtn').addEventListener('click', function () {
