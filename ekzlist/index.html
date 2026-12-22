@@ -279,6 +279,7 @@
         }
         .report-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
         body.shared-report-mode .report-screen { padding-top: calc(10px + var(--safe-top)); }
+        body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .open-map-btn {
             width: 100%; min-height: 52px; margin-bottom: 10px; padding: 0 14px;
             border-radius: 14px; border: 1px solid rgba(42,171,238,0.65);
@@ -1148,9 +1149,10 @@
         }
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
+        document.body.classList.toggle('settings-mode', isSettings);
         document.body.classList.toggle('pill-visible', !shared);
         var headerEl = document.querySelector('.header');
-        if (headerEl) headerEl.hidden = isMap || shared;
+        if (headerEl) headerEl.hidden = isMap || shared || isSettings;
         document.getElementById('mapBackBtn').hidden = !isMap || !shared;
         updatePill();
         if (isErrors) renderErrors();
