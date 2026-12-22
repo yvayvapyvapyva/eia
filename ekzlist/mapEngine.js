@@ -11,7 +11,7 @@
     const YANDEX_MERC_E = 0.0818191908426;
     const MAX_ZOOM = 21;
     const BASE_LAYER_KEY = 'ekzlistBaseLayer';
-    const BASE_LAYER_MODES = ['sat', 'hybrid'];
+    const BASE_LAYER_MODES = ['sat', 'hybrid', 'map'];
 
     let protocolRegistered = false;
     let baseLayerMode = 'sat';
@@ -46,7 +46,7 @@
     }
 
     async function buildYandexTile(params, abortController) {
-        const m = /yandexsat:\/\/(sat|skl)\/(\d+)\/(\d+)\/(\d+)/.exec((params && params.url) || '');
+        const m = /yandexsat:\/\/(sat|skl|map)\/(\d+)\/(\d+)\/(\d+)/.exec((params && params.url) || '');
         if (!m) throw new Error('Некорректный URL тайла Яндекса');
         const layer = m[1];
         const z = +m[2], x = +m[3], y = +m[4];
@@ -118,11 +118,19 @@
                     tileSize: 256,
                     minzoom: 0,
                     maxzoom: MAX_ZOOM
+                },
+                'ekzlist-map': {
+                    type: 'raster',
+                    tiles: ['yandexsat://map/{z}/{x}/{y}'],
+                    tileSize: 256,
+                    minzoom: 0,
+                    maxzoom: MAX_ZOOM
                 }
             },
             layers: [
                 { id: 'ekzlist-sat', type: 'raster', source: 'ekzlist-sat', paint: { 'raster-resampling': 'linear' } },
-                { id: 'ekzlist-skl', type: 'raster', source: 'ekzlist-skl', layout: { visibility: 'none' }, paint: { 'raster-resampling': 'linear' } }
+                { id: 'ekzlist-skl', type: 'raster', source: 'ekzlist-skl', layout: { visibility: 'none' }, paint: { 'raster-resampling': 'linear' } },
+                { id: 'ekzlist-map', type: 'raster', source: 'ekzlist-map', layout: { visibility: 'none' }, paint: { 'raster-resampling': 'linear' } }
             ]
         };
     }
@@ -143,8 +151,9 @@
     function applyBaseLayer(map, mode) {
         if (!map) return;
         const visibility = {
-            'ekzlist-sat': 'visible',
-            'ekzlist-skl': mode === 'hybrid' ? 'visible' : 'none'
+            'ekzlist-sat': (mode === 'sat' || mode === 'hybrid') ? 'visible' : 'none',
+            'ekzlist-skl': mode === 'hybrid' ? 'visible' : 'none',
+            'ekzlist-map': mode === 'map' ? 'visible' : 'none'
         };
         Object.keys(visibility).forEach(function (id) {
             try {

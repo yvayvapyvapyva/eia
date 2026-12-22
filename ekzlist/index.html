@@ -576,7 +576,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="mapEngine.js?v=2"></script>
+<script src="mapEngine.js?v=3"></script>
 <script src="data.js"></script>
 <script>
 (function () {
@@ -1597,10 +1597,12 @@
         var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
         var btn = document.getElementById('mapModeBtn');
         if (!btn) return;
-        var hybrid = mode === 'hybrid';
-        btn.textContent = hybrid ? 'Гибрид' : 'Спутник';
-        btn.classList.toggle('active', hybrid);
-        btn.setAttribute('aria-label', 'Режим карты: ' + (hybrid ? 'гибрид' : 'спутник') + '. Переключить');
+        var labels = { sat: 'Спутник', hybrid: 'Гибрид', map: 'Схема' };
+        var names = { sat: 'спутник', hybrid: 'гибрид', map: 'схема' };
+        if (!labels[mode]) mode = 'sat';
+        btn.textContent = labels[mode];
+        btn.classList.toggle('active', mode !== 'sat');
+        btn.setAttribute('aria-label', 'Режим карты: ' + names[mode] + '. Переключить');
     }
 
     function clearReportMapMarkers() {
@@ -1790,8 +1792,9 @@
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
         document.getElementById('mapModeBtn').addEventListener('click', function () {
             var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
+            var next = mode === 'sat' ? 'hybrid' : (mode === 'hybrid' ? 'map' : 'sat');
             if (typeof window.padSetBaseLayer === 'function') {
-                window.padSetBaseLayer(mode === 'hybrid' ? 'sat' : 'hybrid');
+                window.padSetBaseLayer(next);
             }
             updateMapControls();
         });
