@@ -34,6 +34,9 @@
             font-size: 16px; line-height: 1.35;
             padding-bottom: calc(16px + var(--safe-bottom));
         }
+        body.pill-visible { padding-bottom: calc(94px + var(--safe-bottom)); }
+        body.pill-visible .busy-bar { bottom: calc(88px + var(--safe-bottom)); }
+        body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
         body.map-fullscreen, body.errors-fullscreen { overflow: hidden; }
         button, input { font: inherit; }
         button { color: inherit; }
@@ -63,14 +66,43 @@
         }
         .icon-btn:active { transform: scale(0.94); background: var(--panel2); }
         .icon-btn:disabled { opacity: 0.45; cursor: default; }
-        .report-badge {
-            position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px;
-            padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
-            font-size: 11px; font-weight: 800; line-height: 1; display: flex;
-            align-items: center; justify-content: center;
-            box-shadow: 0 0 0 2px var(--bg); pointer-events: none;
+        .pill-badge {
+            position: absolute; top: 3px; left: 50%; transform: translateX(7px);
+            min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+            background: var(--danger); color: #fff; font-size: 10px; font-weight: 800;
+            line-height: 1; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 0 2px rgba(18,18,20,0.75); pointer-events: none;
         }
         .back-btn { font-size: 26px; font-weight: 500; line-height: 1; padding-bottom: 3px; }
+
+        .bottom-pill {
+            position: fixed; left: 0; right: 0; margin: 0 auto;
+            bottom: calc(12px + var(--safe-bottom));
+            z-index: 92;
+            display: flex; align-items: center; gap: 2px;
+            width: min(420px, calc(100vw - 20px)); height: 60px; padding: 5px;
+            background: rgba(18,18,20,0.72);
+            border: 0.5px solid rgba(255,255,255,0.14);
+            border-radius: 30px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+            backdrop-filter: blur(24px) saturate(1.25);
+            -webkit-backdrop-filter: blur(24px) saturate(1.25);
+            touch-action: manipulation;
+        }
+        .pill-btn {
+            position: relative; flex: 1 1 0; min-width: 0; height: 50px;
+            border: none; border-radius: 25px; background: transparent; color: #fff;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 2px; padding: 0 2px; cursor: pointer; touch-action: manipulation;
+            font-size: 10px; font-weight: 600; line-height: 1.1;
+        }
+        .pill-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+        .pill-btn .pill-label {
+            display: block; max-width: 100%; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap;
+        }
+        .pill-btn:active { background: rgba(255,255,255,0.10); }
+        .pill-btn.active { background: rgba(255,255,255,0.12); color: #fff; }
 
         .split {
             width: 100%; max-width: 640px; margin: 0 auto;
@@ -79,7 +111,7 @@
             display: flex; flex-direction: column;
             padding: 8px 10px;
         }
-        .tasks-pane { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
+        .tasks-pane { padding-bottom: 9px; }
         .errors-pane { padding-bottom: calc(8px + var(--safe-bottom)); }
         .pane-head {
             flex: 0 0 auto;
@@ -382,6 +414,8 @@
             font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
             backdrop-filter: blur(6px);
         }
+        body.pill-visible .map-nav { bottom: calc(82px + var(--safe-bottom)); }
+        body.pill-visible .map-info { bottom: calc(136px + var(--safe-bottom)); }
         .map-marker { position: absolute; top: 0; left: 0; width: 44px; height: 44px; cursor: pointer; will-change: transform; }
         .map-marker.selected { z-index: 2; }
         .map-pin {
@@ -405,10 +439,9 @@
 <body>
 <header class="header">
     <div class="header-row">
-        <button class="icon-btn back-btn" id="reportBackBtn" type="button" aria-label="Назад" title="Назад" hidden>‹</button>
         <div class="title-wrap">
             <div class="title" id="headerTitle">Экзамен ПДД</div>
-            <div class="subtitle" id="headerSubtitle">Ошибки и задания</div>
+            <div class="subtitle" id="headerSubtitle">Ошибки</div>
         </div>
         <button class="icon-btn" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -416,33 +449,22 @@
                 <path d="M3 4v5h5"></path>
             </svg>
         </button>
-        <button class="icon-btn" id="reportBtn" type="button" aria-label="Отчёт" title="Отчёт">
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M7 3h7l4 4v14H7z"></path>
-                <path d="M14 3v5h5"></path>
-                <path d="M10 12h5M10 16h5"></path>
-            </svg>
-            <span class="report-badge" id="reportCount" hidden></span>
-        </button>
-        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки" title="Настройки">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.6.64 1.04 1.26 1.04H21a2 2 0 1 1 0 4h-.09c-.62 0-1.12.45-1.26 1.04z"></path>
-            </svg>
-        </button>
     </div>
 </header>
 
-<main class="split" id="mainScreen">
-    <section class="pane tasks-pane">
-        <div class="pane-head"><div class="pane-title">Задания</div></div>
-        <div class="tasks-grid" id="tasksGrid"></div>
-    </section>
+<main class="split" id="errorsTabScreen">
     <section class="pane errors-pane" id="errorsPane">
         <div class="pane-head">
             <div class="pane-title" id="errorsTitle">Ошибки</div>
         </div>
         <div class="error-tabs" id="errorTabs"></div>
+    </section>
+</main>
+
+<main class="split" id="tasksTabScreen" hidden>
+    <section class="pane tasks-pane">
+        <div class="pane-head"><div class="pane-title">Задания</div></div>
+        <div class="tasks-grid" id="tasksGrid"></div>
     </section>
 </main>
 
@@ -481,6 +503,30 @@
     <div class="errors-screen-body" id="errorsScreenBody"></div>
 </section>
 
+<nav class="bottom-pill" id="bottomPill" aria-label="Навигация">
+    <button type="button" class="pill-btn" data-screen="errors" aria-label="Ошибки" title="Ошибки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 20h18L12 4z"></path><path d="M12 10v4"></path><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"></circle></svg>
+        <span class="pill-label">Ошибки</span>
+    </button>
+    <button type="button" class="pill-btn" data-screen="tasks" aria-label="Задания" title="Задания">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>
+        <span class="pill-label">Задания</span>
+    </button>
+    <button type="button" class="pill-btn" data-screen="report" aria-label="Отчёт" title="Отчёт">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5"></path><path d="M10 12h5M10 16h5"></path></svg>
+        <span class="pill-label">Отчёт</span>
+        <span class="pill-badge" id="reportCount" hidden></span>
+    </button>
+    <button type="button" class="pill-btn" data-screen="map" aria-label="Карта" title="Карта">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+        <span class="pill-label">Карта</span>
+    </button>
+    <button type="button" class="pill-btn" id="pillSettings" aria-label="Настройки" title="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>
+        <span class="pill-label">Настройки</span>
+    </button>
+</nav>
+
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
 <div class="toast" id="toast"></div>
 
@@ -512,7 +558,7 @@
 
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
-    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'main', busy: false, toastTimer: null };
+    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
@@ -1096,24 +1142,43 @@
         reportCount.textContent = count > 99 ? '99+' : String(count);
     }
 
+    function updatePill() {
+        var shared = !!state.sharedReports;
+        var pill = document.getElementById('bottomPill');
+        if (pill) pill.hidden = shared;
+        document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
+            btn.classList.toggle('active', !shared && btn.dataset.screen === state.screen);
+        });
+    }
+
     function setScreen(screen) {
-        state.screen = screen === 'report' || screen === 'map' ? screen : 'main';
-        var isReport = state.screen === 'report';
-        var isMap = state.screen === 'map';
-        document.getElementById('mainScreen').hidden = state.screen !== 'main';
+        if (screen !== 'errors' && screen !== 'tasks' && screen !== 'report' && screen !== 'map') {
+            screen = 'errors';
+        }
+        state.screen = screen;
+        var isErrors = screen === 'errors';
+        var isTasks = screen === 'tasks';
+        var isReport = screen === 'report';
+        var isMap = screen === 'map';
+        var shared = !!state.sharedReports;
+        document.getElementById('errorsTabScreen').hidden = !isErrors;
+        document.getElementById('tasksTabScreen').hidden = !isTasks;
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
-        document.getElementById('reportBackBtn').hidden = !!state.sharedReports || !isReport;
-        document.getElementById('resetBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
-        document.getElementById('reportBtn').hidden = state.screen !== 'main' || !!state.sharedReports;
-        document.getElementById('settingsBtn').hidden = !!state.sharedReports;
-        document.getElementById('headerTitle').textContent = isReport ? 'Отчёт' : 'Экзамен ПДД';
+        document.getElementById('resetBtn').hidden = shared;
+        document.getElementById('headerTitle').textContent = 'Экзамен ПДД';
         var subtitle = document.getElementById('headerSubtitle');
-        if (subtitle) subtitle.textContent = isReport ? 'Локальный отчёт' : 'Ошибки и задания';
-        document.body.classList.toggle('shared-report-mode', !!state.sharedReports);
+        if (subtitle) {
+            subtitle.textContent = isErrors ? 'Ошибки' : (isTasks ? 'Задания' : (isReport ? 'Отчёт' : ''));
+        }
+        document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
+        document.body.classList.toggle('pill-visible', !shared);
         var headerEl = document.querySelector('.header');
-        if (headerEl) headerEl.hidden = isMap || !!state.sharedReports;
+        if (headerEl) headerEl.hidden = isMap || shared;
+        document.getElementById('mapBackBtn').hidden = !isMap || !shared;
+        updatePill();
+        if (isErrors) renderErrors();
         if (isReport) renderReportScreen();
         if (isMap) {
             ensureReportMap().then(function () {
@@ -1157,7 +1222,7 @@
         var reports = activeReports();
         var mapBtn = document.getElementById('openMapBtn');
         var shareBtn = document.getElementById('shareReportBtn');
-        if (mapBtn) mapBtn.hidden = reports.length === 0;
+        if (mapBtn) mapBtn.hidden = reports.length === 0 || !state.sharedReports;
         if (shareBtn) shareBtn.hidden = reports.length === 0 || !!state.sharedReports;
         summary.innerHTML = '';
         list.innerHTML = '';
@@ -1602,8 +1667,9 @@
             reportMap.update({ location: { center: [west, south], zoom: 18, duration: 0 } });
             return;
         }
+        var bottomPadding = document.body.classList.contains('pill-visible') ? 280 : 220;
         reportMap.fitBounds([[west, south], [east, north]], {
-            padding: { top: 64, right: 40, bottom: 220, left: 40 },
+            padding: { top: 64, right: 40, bottom: bottomPadding, left: 40 },
             maxZoom: 18,
             duration: 0
         });
@@ -1656,15 +1722,17 @@
         syncPickCheckboxes();
         modal.classList.add('visible');
         document.body.style.overflow = 'hidden';
+        document.getElementById('pillSettings').classList.add('active');
     }
 
     function closeSettings() {
         document.getElementById('settingsModal').classList.remove('visible');
         document.body.style.overflow = '';
+        document.getElementById('pillSettings').classList.remove('active');
     }
 
     function init() {
-        document.getElementById('settingsBtn').addEventListener('click', openSettings);
+        document.getElementById('pillSettings').addEventListener('click', openSettings);
         document.getElementById('settingsClose').addEventListener('click', closeSettings);
         document.getElementById('settingsModal').addEventListener('click', function (e) {
             if (e.target === this) closeSettings();
@@ -1676,6 +1744,19 @@
         });
         document.getElementById('errorsBackBtn').addEventListener('click', closeErrorsGroup);
         document.getElementById('errorsCloseBtn').addEventListener('click', closeErrorsGroup);
+        document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (state.sharedReports) return;
+                var target = btn.dataset.screen;
+                if (target === state.screen) {
+                    window.scrollTo(0, 0);
+                    return;
+                }
+                if (target === 'map') mapFocusIndex = null;
+                setScreen(target);
+                window.scrollTo(0, 0);
+            });
+        });
         buildPickLists();
         document.getElementById('resetBtn').addEventListener('click', function () {
             if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
@@ -1686,14 +1767,6 @@
             updateReportBadge();
             renderReportScreen();
             showToast('Локальные отчёты очищены.', 'success', 2200);
-        });
-        document.getElementById('reportBtn').addEventListener('click', function () {
-            setScreen('report');
-            window.scrollTo(0, 0);
-        });
-        document.getElementById('reportBackBtn').addEventListener('click', function () {
-            setScreen('main');
-            window.scrollTo(0, 0);
         });
         document.getElementById('mapBackBtn').addEventListener('click', function () {
             setScreen('report');
@@ -1717,7 +1790,7 @@
         window.addEventListener('padbaselayerchange', updateMapControls);
         renderTasks();
         renderErrors();
-        setScreen('main');
+        setScreen('errors');
         applySharedFromHash();
     }
 
