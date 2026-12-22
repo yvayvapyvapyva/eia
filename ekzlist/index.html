@@ -686,7 +686,7 @@
         tasks.forEach(function (name, index) { taskIndex[name] = index; });
         errors.forEach(function (item, index) { errorIndex[item.code] = index; });
 
-        var out = [3];
+        var out = [2];
         pushVarint(out, reports.length);
         var prevLat = 0, prevLon = 0, prevTs = 0;
         reports.forEach(function (r, index) {
@@ -695,14 +695,12 @@
             if (itemIndex == null || itemIndex > 127) throw new Error('Unknown report item');
             var heading = (r.heading != null && isFinite(r.heading)) ? Math.round(Number(r.heading)) : null;
             if (heading != null) heading = ((heading % 360) + 360) % 360;
-            var accuracy = (r.accuracy != null && isFinite(r.accuracy)) ? Math.max(0, Math.round(Number(r.accuracy))) : null;
             var lat = Math.round(Number(r.lat) * 1e5);
             var lon = Math.round(Number(r.lon) * 1e5);
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
 
             out.push((isTask ? 0x80 : 0) | itemIndex);
             pushVarint(out, heading == null ? 0 : heading + 1);
-            pushVarint(out, accuracy == null ? 0 : accuracy + 1);
             if (index === 0) {
                 pushInt32LE(out, lat);
                 pushInt32LE(out, lon);
@@ -723,7 +721,7 @@
         try {
             var bytes = base64UrlToBytes(code);
             var reader = new ByteReader(bytes);
-            if (reader.byte() !== 3) return null;
+            if (reader.byte() !== 2) return null;
             var count = reader.varint();
             if (count < 1 || count > 2000) return null;
             var tasks = window.TGBOT_TASKS || [];
@@ -737,9 +735,6 @@
                 var headingCode = reader.varint();
                 if (headingCode > 360) return null;
                 var heading = headingCode === 0 ? null : headingCode - 1;
-                var accuracyCode = reader.varint();
-                if (accuracyCode > 100000) return null;
-                var accuracy = accuracyCode === 0 ? null : accuracyCode - 1;
                 var lat, lon, ts;
                 if (i === 0) {
                     lat = reader.int32();
@@ -766,7 +761,6 @@
                         lat: latDeg,
                         lon: lonDeg,
                         heading: heading,
-                        accuracy: accuracy,
                         timestamp: timestamp
                     });
                 } else {
@@ -781,7 +775,6 @@
                         lat: latDeg,
                         lon: lonDeg,
                         heading: heading,
-                        accuracy: accuracy,
                         timestamp: timestamp
                     });
                 }
@@ -1574,8 +1567,6 @@
         var metaText = formatDateTime(report.timestamp);
         if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
         if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
-        var accuracyText = formatAccuracy(report.accuracy);
-        if (accuracyText) metaText += ' · ' + accuracyText;
 
         var meta = document.createElement('div');
         meta.className = 'map-info-meta';
