@@ -385,14 +385,6 @@
         }
         .map-marker { position: absolute; top: 0; left: 0; width: 44px; height: 44px; cursor: pointer; will-change: transform; }
         .map-marker.selected { z-index: 2; }
-        .map-arrow {
-            position: absolute; left: 50%; top: 50%; width: 0; height: 0;
-            transform: rotate(var(--heading, 0deg)); pointer-events: none;
-        }
-        .map-arrow svg {
-            position: absolute; left: -6px; top: -27px; width: 12px; height: 14px;
-            display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7));
-        }
         .map-pin {
             position: absolute; left: 50%; top: 50%;
             transform: translate(-50%, -50%);
@@ -558,6 +550,7 @@
                 r.accuracy = (r.accuracy != null && isFinite(Number(r.accuracy)))
                     ? Math.max(0, Math.round(Number(r.accuracy)))
                     : null;
+                delete r.heading;
                 delete r.stage;
                 delete r.locationMessageId;
                 return r;
@@ -686,21 +679,18 @@
         tasks.forEach(function (name, index) { taskIndex[name] = index; });
         errors.forEach(function (item, index) { errorIndex[item.code] = index; });
 
-        var out = [2];
+        var out = [3];
         pushVarint(out, reports.length);
         var prevLat = 0, prevLon = 0, prevTs = 0;
         reports.forEach(function (r, index) {
             var isTask = r.type !== 'error';
             var itemIndex = isTask ? taskIndex[r.task] : errorIndex[r.code];
             if (itemIndex == null || itemIndex > 127) throw new Error('Unknown report item');
-            var heading = (r.heading != null && isFinite(r.heading)) ? Math.round(Number(r.heading)) : null;
-            if (heading != null) heading = ((heading % 360) + 360) % 360;
             var lat = Math.round(Number(r.lat) * 1e5);
             var lon = Math.round(Number(r.lon) * 1e5);
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
 
             out.push((isTask ? 0x80 : 0) | itemIndex);
-            pushVarint(out, heading == null ? 0 : heading + 1);
             if (index === 0) {
                 pushInt32LE(out, lat);
                 pushInt32LE(out, lon);
@@ -721,7 +711,8 @@
         try {
             var bytes = base64UrlToBytes(code);
             var reader = new ByteReader(bytes);
-            if (reader.byte() !== 2) return null;
+            var version = reader.byte();
+            if (version !== 2 && version !== 3) return null;
             var count = reader.varint();
             if (count < 1 || count > 2000) return null;
             var tasks = window.TGBOT_TASKS || [];
@@ -732,9 +723,7 @@
                 var ctrl = reader.byte();
                 var isTask = !!(ctrl & 0x80);
                 var itemIndex = ctrl & 0x7f;
-                var headingCode = reader.varint();
-                if (headingCode > 360) return null;
-                var heading = headingCode === 0 ? null : headingCode - 1;
+                if (version === 2 && reader.varint() > 360) return null;
                 var lat, lon, ts;
                 if (i === 0) {
                     lat = reader.int32();
@@ -760,7 +749,6 @@
                         task: tasks[itemIndex],
                         lat: latDeg,
                         lon: lonDeg,
-                        heading: heading,
                         timestamp: timestamp
                     });
                 } else {
@@ -774,7 +762,6 @@
                         points: item.points,
                         lat: latDeg,
                         lon: lonDeg,
-                        heading: heading,
                         timestamp: timestamp
                     });
                 }
@@ -988,7 +975,6 @@
                 capture.point = {
                     lat: c.latitude,
                     lon: c.longitude,
-                    heading: (c.heading != null && isFinite(c.heading)) ? Math.round(c.heading) : null,
                     accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.max(0, Math.round(c.accuracy)) : null,
                     timestamp: capture.timestamp
                 };
@@ -1041,7 +1027,6 @@
             var point = {
                 lat: c.latitude,
                 lon: c.longitude,
-                heading: (c.heading != null && isFinite(c.heading)) ? Math.round(c.heading) : null,
                 accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.max(0, Math.round(c.accuracy)) : null,
                 timestamp: (pos.timestamp != null && isFinite(pos.timestamp)) ? Math.round(pos.timestamp) : Date.now()
             };
@@ -1062,7 +1047,6 @@
             points: group.points,
             lat: point.lat,
             lon: point.lon,
-            heading: point.heading,
             accuracy: point.accuracy,
             timestamp: point.timestamp
         });
@@ -1098,7 +1082,6 @@
                 task: task,
                 lat: point.lat,
                 lon: point.lon,
-                heading: point.heading,
                 accuracy: point.accuracy,
                 timestamp: point.timestamp
             });
@@ -1258,16 +1241,11 @@
                 : report.task;
             card.appendChild(title);
 
-            var metaParts = [];
-            if (report.heading != null && isFinite(report.heading)) {
-                metaParts.push('🧭 ' + Math.round(report.heading) + '°');
-            }
             var accuracyText = formatAccuracy(report.accuracy);
-            if (accuracyText) metaParts.push(accuracyText);
-            if (metaParts.length) {
+            if (accuracyText) {
                 var meta = document.createElement('div');
                 meta.className = 'report-meta';
-                meta.textContent = metaParts.join(' · ');
+                meta.textContent = accuracyText;
                 card.appendChild(meta);
             }
 
@@ -1566,7 +1544,6 @@
 
         var metaText = formatDateTime(report.timestamp);
         if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
-        if (report.heading != null && isFinite(report.heading)) metaText += ' · 🧭 ' + Math.round(report.heading) + '°';
 
         var meta = document.createElement('div');
         meta.className = 'map-info-meta';
@@ -1655,16 +1632,8 @@
         if (!reportMap) return;
         clearReportMapMarkers();
         activeReports().forEach(function (report, index) {
-            var hasHeading = report.heading != null && isFinite(report.heading);
             var el = document.createElement('div');
             el.className = 'map-marker';
-            if (hasHeading) {
-                var arrow = document.createElement('span');
-                arrow.className = 'map-arrow';
-                arrow.style.setProperty('--heading', Number(report.heading) + 'deg');
-                arrow.innerHTML = '<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 0 12 14 6 11 0 14Z" fill="#fff"/></svg>';
-                el.appendChild(arrow);
-            }
             var pin = document.createElement('div');
             pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
             pin.textContent = String(index + 1);
