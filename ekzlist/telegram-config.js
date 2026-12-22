@@ -2,6 +2,6 @@
 // Укажите username бота (без @) и short name Mini App из @BotFather.
 // Если botUsername пустой, кнопка «Поделиться» копирует обычную веб-ссылку.
 window.EKZLIST_TELEGRAM = {
-    botUsername: '',
-    appShortName: ''
+    botUsername: 'E_ia_bot',
+    appShortName: 'rezhekz'
 };
