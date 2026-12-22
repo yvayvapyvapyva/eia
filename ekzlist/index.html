@@ -55,8 +55,8 @@
             --tg-soft-active: rgba(42,171,238,0.28);
             --tg-border: rgba(42,171,238,0.65);
             --tg-button-text: #fff;
-            --map-control-bg: rgba(15,15,15,0.82);
-            --map-control-border: rgba(255,255,255,0.18);
+            --map-control-bg: rgba(18,18,20,0.52);
+            --map-control-border: rgba(255,255,255,0.14);
             --map-control-text: #fff;
             --map-info-bg: rgba(15,15,15,0.92);
             --map-info-border: rgba(255,255,255,0.16);
@@ -104,8 +104,8 @@
             --tg-soft-active: rgba(26,143,209,0.20);
             --tg-border: rgba(26,143,209,0.5);
             --tg-button-text: #0b5f8a;
-            --map-control-bg: rgba(255,255,255,0.90);
-            --map-control-border: rgba(15,23,42,0.16);
+            --map-control-bg: rgba(255,255,255,0.62);
+            --map-control-border: rgba(15,23,42,0.12);
             --map-control-text: #111827;
             --map-info-bg: rgba(255,255,255,0.95);
             --map-info-border: rgba(15,23,42,0.14);
@@ -413,11 +413,12 @@
         }
         .map-controls button {
             width: 44px; height: 44px; padding: 0; border-radius: 13px;
-            border: 1px solid var(--map-control-border); background: var(--map-control-bg);
-            color: var(--map-control-text); cursor: pointer;
+            border: 0.5px solid var(--map-control-border); background: var(--map-control-bg);
+            box-shadow: var(--pill-shadow); color: var(--map-control-text); cursor: pointer;
             display: flex; align-items: center; justify-content: center;
-            touch-action: manipulation; pointer-events: auto; backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            touch-action: manipulation; pointer-events: auto;
+            backdrop-filter: blur(34px) saturate(1.4);
+            -webkit-backdrop-filter: blur(34px) saturate(1.4);
         }
         .map-controls button svg { width: 22px; height: 22px; display: block; }
         .map-controls button:active { transform: scale(0.95); }
