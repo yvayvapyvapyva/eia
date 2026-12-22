@@ -593,6 +593,7 @@
     var REPORTS_KEY = 'tgbot_reports_v1';
     var ENABLED_KEY = 'tgbot_enabled_v1';
     var THEME_KEY = 'tgbot_theme_v1';
+    var ERROR_GROUPS_KEY = 'tgbot_error_groups_open_v1';
     var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
@@ -847,6 +848,26 @@
         } catch (e) {
             return null;
         }
+    }
+
+    function loadOpenErrorGroups() {
+        var result = {};
+        try {
+            var arr = JSON.parse(localStorage.getItem(ERROR_GROUPS_KEY) || '[]');
+            if (Array.isArray(arr)) {
+                arr.forEach(function (points) { result[String(points)] = true; });
+            }
+        } catch (e) {}
+        return result;
+    }
+
+    function saveOpenErrorGroups(container) {
+        if (!container) return;
+        var open = [];
+        container.querySelectorAll('details.error-group[open]').forEach(function (details) {
+            open.push(String(details.dataset.points));
+        });
+        try { localStorage.setItem(ERROR_GROUPS_KEY, JSON.stringify(open)); } catch (e) {}
     }
 
     function loadEnabled() {
@@ -1431,10 +1452,14 @@
         var container = document.getElementById('errorGroups');
         var title = document.getElementById('errorsTitle');
         if (!container || !title) return;
-        var openGroups = {};
-        container.querySelectorAll('details.error-group[open]').forEach(function (details) {
-            openGroups[details.dataset.points] = true;
-        });
+        var openGroups = loadOpenErrorGroups();
+        var existing = container.querySelectorAll('details.error-group');
+        if (existing.length) {
+            openGroups = {};
+            existing.forEach(function (details) {
+                if (details.open) openGroups[details.dataset.points] = true;
+            });
+        }
         container.innerHTML = '';
         var groups = window.TGBOT_ERROR_GROUPS || [];
         title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
@@ -1443,6 +1468,9 @@
             details.className = 'error-group';
             details.dataset.points = String(group.points);
             if (openGroups[String(group.points)]) details.open = true;
+            details.addEventListener('toggle', function () {
+                saveOpenErrorGroups(container);
+            });
 
             var madeCount = 0;
             (group.items || []).forEach(function (item) {
@@ -1504,6 +1532,7 @@
             }
             container.appendChild(details);
         });
+        saveOpenErrorGroups(container);
     }
 
     function handleErrorSelect(group, item) {
