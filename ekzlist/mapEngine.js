@@ -190,6 +190,8 @@
             this._marker = new maplibregl.Marker({
                 element: this._element,
                 anchor: 'center',
+                rotationAlignment: 'viewport',
+                pitchAlignment: 'viewport',
                 subpixelPositioning: true
             }).setLngLat(this._coords).addTo(engine._map);
         }
@@ -234,7 +236,7 @@
 
             if (this._map.boxZoom) this._map.boxZoom.disable();
             if (this._map.keyboard) this._map.keyboard.disable();
-            if (this._map.touchZoomRotate) this._map.touchZoomRotate.disableRotation();
+            if (this._map.touchZoomRotate) this._map.touchZoomRotate.enableRotation();
 
             currentMap = this;
             this._children = [];
