@@ -247,27 +247,6 @@
         .toast.success { border-color: rgba(48,209,88,0.55); }
         .toast.error { border-color: rgba(255,69,58,0.6); }
 
-        .modal-backdrop {
-            position: fixed; inset: 0; z-index: 100; display: none;
-            background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-            align-items: flex-end; justify-content: center;
-        }
-        .modal-backdrop.visible { display: flex; }
-        .sheet {
-            width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
-            background: #151920; border-radius: 22px 22px 0 0;
-            border-top: 1px solid var(--border);
-            padding: 14px 16px calc(18px + var(--safe-bottom));
-            box-shadow: 0 -12px 50px rgba(0,0,0,0.55);
-        }
-        .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-        .sheet-title { flex: 1; font-size: 18px; font-weight: 800; }
-        .sheet-close {
-            width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
-            background: rgba(255,255,255,0.06); cursor: pointer; font-size: 19px; line-height: 1;
-            touch-action: manipulation; flex: 0 0 auto;
-        }
-        .pick-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
         .pick-block {
             margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px;
             background: rgba(255,255,255,0.03); overflow: hidden;
@@ -430,10 +409,6 @@
         .map-pin.error { background: #ff453a; }
         .map-pin.task { background: #30d158; color: #08140b; }
         .map-marker.selected .map-pin { box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 4px 14px rgba(0,0,0,0.6); }
-        @media (min-width: 560px) {
-            .modal-backdrop { align-items: center; }
-            .sheet { border-radius: 22px; border: 1px solid var(--border); padding-bottom: 18px; }
-        }
     </style>
 </head>
 <body>
@@ -465,6 +440,20 @@
     <section class="pane tasks-pane">
         <div class="pane-head"><div class="pane-title">Задания</div></div>
         <div class="tasks-grid" id="tasksGrid"></div>
+    </section>
+</main>
+
+<main class="split" id="settingsScreen" hidden>
+    <section class="pane settings-pane">
+        <div class="pane-head"><div class="pane-title">Отображаемые пункты</div></div>
+        <div class="pick-block" id="tasksPick">
+            <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
+            <div class="pick-list" id="tasksPickList"></div>
+        </div>
+        <div class="pick-block" id="errorsPick">
+            <div class="pick-head"><span id="errorsPickSummary">Ошибки</span></div>
+            <div class="pick-list" id="errorsPickList"></div>
+        </div>
     </section>
 </main>
 
@@ -521,7 +510,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
         <span class="pill-label">Карта</span>
     </button>
-    <button type="button" class="pill-btn" id="pillSettings" aria-label="Настройки" title="Настройки">
+    <button type="button" class="pill-btn" data-screen="settings" aria-label="Настройки" title="Настройки">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>
         <span class="pill-label">Настройки</span>
     </button>
@@ -529,25 +518,6 @@
 
 <div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
 <div class="toast" id="toast"></div>
-
-<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="sheet">
-        <div class="sheet-head">
-            <div class="sheet-title" id="settingsTitle">Отображаемые пункты</div>
-            <button class="sheet-close" id="settingsClose" type="button" aria-label="Закрыть">✕</button>
-        </div>
-        <div class="pick-section" style="margin-top:0;padding-top:0;border-top:none;">
-            <div class="pick-block" id="tasksPick">
-                <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
-                <div class="pick-list" id="tasksPickList"></div>
-            </div>
-            <div class="pick-block" id="errorsPick">
-                <div class="pick-head"><span id="errorsPickSummary">Ошибки</span></div>
-                <div class="pick-list" id="errorsPickList"></div>
-            </div>
-        </div>
-    </div>
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=2"></script>
@@ -1152,7 +1122,7 @@
     }
 
     function setScreen(screen) {
-        if (screen !== 'errors' && screen !== 'tasks' && screen !== 'report' && screen !== 'map') {
+        if (screen !== 'errors' && screen !== 'tasks' && screen !== 'report' && screen !== 'map' && screen !== 'settings') {
             screen = 'errors';
         }
         state.screen = screen;
@@ -1160,16 +1130,21 @@
         var isTasks = screen === 'tasks';
         var isReport = screen === 'report';
         var isMap = screen === 'map';
+        var isSettings = screen === 'settings';
         var shared = !!state.sharedReports;
         document.getElementById('errorsTabScreen').hidden = !isErrors;
         document.getElementById('tasksTabScreen').hidden = !isTasks;
+        document.getElementById('settingsScreen').hidden = !isSettings;
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
         document.getElementById('resetBtn').hidden = shared;
         document.getElementById('headerTitle').textContent = 'Экзамен ПДД';
         var subtitle = document.getElementById('headerSubtitle');
         if (subtitle) {
-            subtitle.textContent = isErrors ? 'Ошибки' : (isTasks ? 'Задания' : (isReport ? 'Отчёт' : ''));
+            subtitle.textContent = isErrors ? 'Ошибки'
+                : (isTasks ? 'Задания'
+                    : (isReport ? 'Отчёт'
+                        : (isSettings ? 'Настройки' : '')));
         }
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
@@ -1180,6 +1155,7 @@
         updatePill();
         if (isErrors) renderErrors();
         if (isReport) renderReportScreen();
+        if (isSettings) syncPickCheckboxes();
         if (isMap) {
             ensureReportMap().then(function () {
                 if (state.screen !== 'map') return;
@@ -1717,30 +1693,9 @@
         fitReportMap();
     }
 
-    function openSettings() {
-        var modal = document.getElementById('settingsModal');
-        syncPickCheckboxes();
-        modal.classList.add('visible');
-        document.body.style.overflow = 'hidden';
-        document.getElementById('pillSettings').classList.add('active');
-    }
-
-    function closeSettings() {
-        document.getElementById('settingsModal').classList.remove('visible');
-        document.body.style.overflow = '';
-        document.getElementById('pillSettings').classList.remove('active');
-    }
-
     function init() {
-        document.getElementById('pillSettings').addEventListener('click', openSettings);
-        document.getElementById('settingsClose').addEventListener('click', closeSettings);
-        document.getElementById('settingsModal').addEventListener('click', function (e) {
-            if (e.target === this) closeSettings();
-        });
         document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Escape') return;
-            if (activeErrorGroup) closeErrorsGroup();
-            else closeSettings();
+            if (e.key === 'Escape' && activeErrorGroup) closeErrorsGroup();
         });
         document.getElementById('errorsBackBtn').addEventListener('click', closeErrorsGroup);
         document.getElementById('errorsCloseBtn').addEventListener('click', closeErrorsGroup);
