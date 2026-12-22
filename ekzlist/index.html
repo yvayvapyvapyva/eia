@@ -764,7 +764,7 @@
         tasks.forEach(function (name, index) { taskIndex[name] = index; });
         errors.forEach(function (item, index) { errorIndex[item.code] = index; });
 
-        var out = [3];
+        var out = [4];
         pushVarint(out, reports.length);
         var prevLat = 0, prevLon = 0, prevTs = 0;
         reports.forEach(function (r, index) {
@@ -805,7 +805,7 @@
         try {
             var bytes = base64UrlToBytes(code);
             var reader = new ByteReader(bytes);
-            if (reader.byte() !== 3) return null;
+            if (reader.byte() !== 4) return null;
             var count = reader.varint();
             if (count < 1 || count > 2000) return null;
             var tasks = window.TGBOT_TASKS || [];
