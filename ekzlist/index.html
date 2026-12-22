@@ -494,7 +494,6 @@
         .map-info-badge.error { background: #ff453a; }
         .map-info-badge.task { background: #30d158; color: #08140b; }
         .map-info-meta { margin-top: 4px; color: var(--map-info-muted); font-size: 12px; }
-        .map-info-close { float: right; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--map-control-border); background: var(--surface-soft); color: var(--map-info-text); font-size: 17px; line-height: 1; cursor: pointer; }
         .map-nav {
             position: absolute; left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right));
             bottom: calc(8px + var(--safe-bottom)); z-index: 11;
@@ -1818,6 +1817,11 @@
                 behaviors: ['drag', 'scrollZoom', 'dblClick', 'pinchZoom']
             });
             reportMap.addChild(new YMapDefaultFeaturesLayer({ zIndex: 100000 }));
+            reportMap._map.on('click', function (e) {
+                var target = e && e.originalEvent && e.originalEvent.target;
+                if (target && target.closest && target.closest('.maplibregl-marker')) return;
+                clearMapSelection();
+            });
             return reportMap;
         }).catch(function (err) {
             reportMapReady = null;
@@ -1856,18 +1860,6 @@
             return;
         }
         info.hidden = false;
-        var close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'map-info-close';
-        close.setAttribute('aria-label', 'Закрыть');
-        close.textContent = '×';
-        close.addEventListener('click', function () {
-            reportMapSelected = null;
-            reportMapMarkers.forEach(function (entry) { entry.el.classList.remove('selected'); });
-            renderMapInfo(null);
-            updateMapNav();
-        });
-        info.appendChild(close);
 
         var title = document.createElement('div');
         title.className = 'map-info-title';
@@ -1892,6 +1884,16 @@
         meta.className = 'map-info-meta';
         meta.textContent = metaText;
         info.appendChild(meta);
+    }
+
+    function clearMapSelection() {
+        if (reportMapSelected == null) return;
+        reportMapSelected = null;
+        reportMapMarkers.forEach(function (entry) {
+            entry.el.classList.remove('selected');
+        });
+        renderMapInfo(null);
+        updateMapNav();
     }
 
     function selectMapReport(index) {
