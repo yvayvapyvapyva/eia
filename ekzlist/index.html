@@ -245,6 +245,12 @@
         }
         .task-btn:active { transform: scale(0.98); background: var(--panel2); border-color: var(--accent-border); }
         .task-btn.done { border-color: var(--accent-border); background: var(--accent-soft); }
+        .task-code {
+            flex: 0 0 auto; min-width: 40px; padding: 3px 6px; border-radius: 8px;
+            background: var(--surface-soft); border: 1px solid var(--border);
+            color: var(--muted); font-size: 12px; font-weight: 800; text-align: center;
+            font-variant-numeric: tabular-nums; line-height: 1.3;
+        }
         .task-text {
             flex: 1 1 auto; min-width: 0;
             overflow-wrap: anywhere; word-break: break-word;
@@ -578,13 +584,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=3"></script>
-<script src="data.js?v=2"></script>
+<script src="data.js?v=3"></script>
 <script>
 (function () {
     'use strict';
 
-    var REPORTS_KEY = 'tgbot_reports_v1';
-    var ENABLED_KEY = 'tgbot_enabled_v1';
+    var REPORTS_KEY = 'tgbot_reports_v2';
+    var ENABLED_KEY = 'tgbot_enabled_v2';
     var THEME_KEY = 'tgbot_theme_v1';
     var ERROR_GROUPS_KEY = 'tgbot_error_groups_open_v1';
     var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', busy: false, toastTimer: null };
@@ -606,23 +612,25 @@
             if (!Array.isArray(arr)) return [];
             return arr.filter(function (r) {
                 return r && (r.type === 'error' || r.type === 'task')
+                    && r.code && r.title
                     && isFinite(Number(r.lat)) && isFinite(Number(r.lon));
             }).map(function (r) {
                 r.lat = Number(r.lat);
                 r.lon = Number(r.lon);
                 if (!r.id) r.id = makeReportId();
                 if (!r.timestamp) r.timestamp = Date.now();
+                r.code = String(r.code);
+                r.title = String(r.title);
                 if (r.type === 'error') {
                     r.points = Number(r.points) || 0;
-                    r.title = String(r.title || '');
-                    r.code = String(r.code || '');
                 } else {
-                    r.task = String(r.task || '');
+                    delete r.points;
                 }
                 r.accuracy = (r.accuracy != null && isFinite(Number(r.accuracy)))
                     ? Math.max(0, Math.round(Number(r.accuracy)))
                     : null;
                 delete r.heading;
+                delete r.task;
                 delete r.stage;
                 delete r.locationMessageId;
                 return r;
@@ -638,10 +646,10 @@
         } catch (e) {}
     }
 
-    function taskCount(task) {
+    function taskCount(code) {
         var count = 0;
         state.reports.forEach(function (r) {
-            if (r.type === 'task' && r.task === task) count += 1;
+            if (r.type === 'task' && r.code === code) count += 1;
         });
         return count;
     }
@@ -668,6 +676,14 @@
         return list;
     }
 
+    function taskCatalog() {
+        return (window.TGBOT_TASKS || []).filter(function (task) {
+            return task && task.code && task.title;
+        }).map(function (task) {
+            return { code: String(task.code), title: String(task.title) };
+        });
+    }
+
     function pushVarint(out, value) {
         value = Math.max(0, Math.floor(value));
         do {
@@ -685,12 +701,6 @@
 
     function pushUint32LE(out, value) {
         out.push(value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255);
-    }
-
-    function pushString(out, value) {
-        var bytes = new TextEncoder().encode(String(value || ''));
-        pushVarint(out, bytes.length);
-        for (var i = 0; i < bytes.length; i++) out.push(bytes[i]);
     }
 
     function zigzag(value) {
@@ -748,43 +758,26 @@
         this.pos += 4;
         return (this.bytes[p] | (this.bytes[p + 1] << 8) | (this.bytes[p + 2] << 16) | (this.bytes[p + 3] << 24)) >>> 0;
     };
-    ByteReader.prototype.string = function () {
-        var length = this.varint();
-        if (length > this.bytes.length - this.pos) throw new Error('EOF');
-        var part = this.bytes.slice(this.pos, this.pos + length);
-        this.pos += length;
-        return new TextDecoder().decode(part);
-    };
-
     function encodeReports(reports) {
-        var tasks = window.TGBOT_TASKS || [];
+        var tasks = taskCatalog();
         var errors = errorCatalog();
         var taskIndex = {};
         var errorIndex = {};
-        tasks.forEach(function (name, index) { taskIndex[name] = index; });
+        tasks.forEach(function (task, index) { taskIndex[task.code] = index; });
         errors.forEach(function (item, index) { errorIndex[item.code] = index; });
 
-        var out = [4];
+        var out = [5];
         pushVarint(out, reports.length);
         var prevLat = 0, prevLon = 0, prevTs = 0;
         reports.forEach(function (r, index) {
             var isTask = r.type !== 'error';
-            var itemIndex = isTask ? taskIndex[r.task] : errorIndex[r.code];
-            if (itemIndex == null || itemIndex > 126) itemIndex = 127;
+            var itemIndex = isTask ? taskIndex[r.code] : errorIndex[r.code];
+            if (itemIndex == null || itemIndex > 127) throw new Error('Unknown report item');
             var lat = Math.round(Number(r.lat) * 1e5);
             var lon = Math.round(Number(r.lon) * 1e5);
             var ts = Math.floor(Number(r.timestamp || Date.now()) / 1000);
 
             out.push((isTask ? 0x80 : 0) | itemIndex);
-            if (itemIndex === 127) {
-                if (isTask) {
-                    pushString(out, r.task);
-                } else {
-                    pushString(out, r.code);
-                    pushVarint(out, Math.max(0, Number(r.points) || 0));
-                    pushString(out, r.title);
-                }
-            }
             if (index === 0) {
                 pushInt32LE(out, lat);
                 pushInt32LE(out, lon);
@@ -805,10 +798,10 @@
         try {
             var bytes = base64UrlToBytes(code);
             var reader = new ByteReader(bytes);
-            if (reader.byte() !== 4) return null;
+            if (reader.byte() !== 5) return null;
             var count = reader.varint();
             if (count < 1 || count > 2000) return null;
-            var tasks = window.TGBOT_TASKS || [];
+            var tasks = taskCatalog();
             var errors = errorCatalog();
             var out = [];
             var prevLat = 0, prevLon = 0, prevTs = 0;
@@ -816,20 +809,6 @@
                 var ctrl = reader.byte();
                 var isTask = !!(ctrl & 0x80);
                 var itemIndex = ctrl & 0x7f;
-                var taskName = null;
-                var errorCode = null;
-                var errorTitle = null;
-                var errorPoints = 0;
-                if (itemIndex === 127) {
-                    if (isTask) {
-                        taskName = reader.string();
-                    } else {
-                        errorCode = reader.string();
-                        errorPoints = reader.varint();
-                        if (errorPoints > 10000) return null;
-                        errorTitle = reader.string();
-                    }
-                }
                 var lat, lon, ts;
                 if (i === 0) {
                     lat = reader.int32();
@@ -848,35 +827,20 @@
                 var lonDeg = lon / 1e5;
                 var timestamp = ts * 1000;
                 if (isTask) {
-                    var task = itemIndex === 127 ? taskName : tasks[itemIndex];
-                    if (itemIndex !== 127 && itemIndex >= tasks.length) return null;
+                    if (itemIndex >= tasks.length) return null;
+                    var task = tasks[itemIndex];
                     out.push({
                         id: makeReportId(),
                         type: 'task',
-                        task: task,
+                        code: task.code,
+                        title: task.title,
                         lat: latDeg,
                         lon: lonDeg,
                         timestamp: timestamp
                     });
                 } else {
-                    var item = null;
-                    if (itemIndex === 127) {
-                        var catalogItem = null;
-                        for (var j = 0; j < errors.length; j++) {
-                            if (errors[j].code === errorCode) {
-                                catalogItem = errors[j];
-                                break;
-                            }
-                        }
-                        item = {
-                            code: errorCode || '',
-                            title: errorTitle || (catalogItem ? catalogItem.title : ('Ошибка ' + (errorCode || ''))),
-                            points: errorPoints || (catalogItem ? catalogItem.points : 0)
-                        };
-                    } else {
-                        if (itemIndex >= errors.length) return null;
-                        item = errors[itemIndex];
-                    }
+                    if (itemIndex >= errors.length) return null;
+                    var item = errors[itemIndex];
                     out.push({
                         id: makeReportId(),
                         type: 'error',
@@ -942,8 +906,8 @@
         } catch (e) {}
     }
 
-    function isTaskEnabled(task) {
-        return state.enabled.tasks[task] !== false;
+    function isTaskEnabled(code) {
+        return state.enabled.tasks[code] !== false;
     }
 
     function isErrorEnabled(code) {
@@ -951,8 +915,8 @@
     }
 
     function syncPickSummary() {
-        var allTasks = window.TGBOT_TASKS || [];
-        var tasksOn = allTasks.filter(isTaskEnabled).length;
+        var allTasks = taskCatalog();
+        var tasksOn = allTasks.filter(function (task) { return isTaskEnabled(task.code); }).length;
         var tasksSummary = document.getElementById('tasksPickSummary');
         if (tasksSummary) tasksSummary.textContent = 'Задания · ' + tasksOn + ' из ' + allTasks.length;
 
@@ -989,21 +953,25 @@
         var tasksList = document.getElementById('tasksPickList');
         if (tasksList) {
             tasksList.innerHTML = '';
-            (window.TGBOT_TASKS || []).forEach(function (task) {
+            taskCatalog().forEach(function (task) {
                 var row = document.createElement('label');
                 row.className = 'pick-row';
                 var input = document.createElement('input');
                 input.type = 'checkbox';
-                input.dataset.key = task;
-                input.checked = isTaskEnabled(task);
+                input.dataset.key = task.code;
+                input.checked = isTaskEnabled(task.code);
                 input.addEventListener('change', function () {
-                    state.enabled.tasks[task] = input.checked;
+                    state.enabled.tasks[task.code] = input.checked;
                     applyEnabledChange();
                 });
+                var code = document.createElement('span');
+                code.className = 'pick-code';
+                code.textContent = task.code;
                 var label = document.createElement('span');
                 label.className = 'pick-label';
-                label.textContent = task;
+                label.textContent = task.title;
                 row.appendChild(input);
+                row.appendChild(code);
                 row.appendChild(label);
                 tasksList.appendChild(row);
             });
@@ -1243,7 +1211,8 @@
             state.reports.push({
                 id: makeReportId(),
                 type: 'task',
-                task: task,
+                code: task.code,
+                title: task.title,
                 lat: point.lat,
                 lon: point.lon,
                 accuracy: point.accuracy,
@@ -1425,9 +1394,7 @@
 
             var title = document.createElement('div');
             title.className = 'report-title';
-            title.textContent = report.type === 'error'
-                ? report.code + '. ' + report.title
-                : report.task;
+            title.textContent = report.code + '. ' + report.title;
             card.appendChild(title);
 
             card.tabIndex = 0;
@@ -1452,7 +1419,7 @@
         var grid = document.getElementById('tasksGrid');
         if (!grid) return;
         grid.innerHTML = '';
-        var tasks = (window.TGBOT_TASKS || []).filter(isTaskEnabled);
+        var tasks = taskCatalog().filter(function (task) { return isTaskEnabled(task.code); });
         if (!tasks.length) {
             var empty = document.createElement('div');
             empty.className = 'empty-state';
@@ -1461,14 +1428,18 @@
             return;
         }
         tasks.forEach(function (task) {
-            var count = taskCount(task);
+            var count = taskCount(task.code);
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'task-btn' + (count > 0 ? ' done' : '');
-            btn.dataset.task = task;
+            btn.dataset.task = task.code;
+            var code = document.createElement('span');
+            code.className = 'task-code';
+            code.textContent = task.code;
             var label = document.createElement('span');
             label.className = 'task-text';
-            label.textContent = task;
+            label.textContent = task.title;
+            btn.appendChild(code);
             btn.appendChild(label);
             if (count > 0) {
                 var mark = document.createElement('span');
@@ -1701,7 +1672,7 @@
         var prefix = (index != null ? '#' + (index + 1) + ' · ' : '');
         title.textContent = prefix + (report.type === 'error'
             ? report.code + '. ' + report.title
-            : 'Задание: ' + report.task);
+            : 'Задание: ' + report.code + '. ' + report.title);
         info.appendChild(title);
 
         var metaText = formatDateTime(report.timestamp);
