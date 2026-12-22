@@ -126,7 +126,7 @@
         body.pill-visible { padding-bottom: calc(94px + var(--safe-bottom)); }
         body.pill-visible .busy-bar { bottom: calc(88px + var(--safe-bottom)); }
         body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
-        body.map-fullscreen { overflow: hidden; }
+        body.map-fullscreen, body.stats-fullscreen { overflow: hidden; }
         button, input { font: inherit; }
         button { color: inherit; }
         [hidden] { display: none !important; }
@@ -259,6 +259,67 @@
             flex: 0 0 auto; align-self: center; color: var(--accent);
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
+
+        .stats-screen {
+            position: fixed; inset: 0; z-index: 95;
+            display: flex; flex-direction: column;
+            background: var(--bg);
+            padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+        }
+        .stats-head {
+            flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+            padding: 8px 10px; border-bottom: 1px solid var(--border);
+            background: var(--panel);
+        }
+        .stats-back-btn {
+            width: 44px; height: 44px; padding: 0 0 3px; border-radius: 13px;
+            border: 1px solid var(--border); background: var(--panel2);
+            color: var(--text); font-size: 26px; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation; flex: 0 0 auto;
+        }
+        .stats-back-btn:active { transform: scale(0.94); }
+        .stats-title { flex: 1; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); }
+        .stats-head-spacer { width: 44px; flex: 0 0 auto; }
+        .stats-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px; }
+        .stats-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+        .stats-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .stats-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); padding: 10px 12px; }
+        .stats-section-title {
+            font-size: 12px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.5px; color: var(--muted); margin-bottom: 6px;
+        }
+        .stats-empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+        .stats-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+        .stats-row + .stats-row { border-top: 1px solid var(--border); }
+        .stats-rank { flex: 0 0 auto; width: 20px; text-align: right; font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+        .stats-code {
+            flex: 0 0 auto; min-width: 42px; padding: 2px 6px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface-soft);
+            color: var(--muted); font-size: 11px; font-weight: 800; text-align: center;
+            font-variant-numeric: tabular-nums; line-height: 1.3;
+        }
+        .stats-code.error { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
+        .stats-code.task { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+        .stats-name { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+        .stats-metrics { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+        .stats-count {
+            padding: 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 800;
+            line-height: 1.15; white-space: nowrap;
+        }
+        .stats-count.error { background: var(--danger-soft); color: var(--danger-text); }
+        .stats-count.task { background: var(--accent-badge); color: var(--accent); }
+        .stats-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
+        .stats-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+        .stats-cat {
+            display: flex; flex-direction: column; align-items: center; gap: 1px;
+            padding: 7px 3px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--panel2); text-align: center;
+        }
+        .stats-cat-points { font-size: 16px; font-weight: 800; line-height: 1.1; color: var(--text); }
+        .stats-cat-label { font-size: 9px; font-weight: 600; color: var(--muted); }
+        .stats-cat-count { font-size: 11px; font-weight: 800; color: var(--danger-text); }
+        .stats-cat-count.zero { color: var(--muted); }
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
         .error-btn {
@@ -477,6 +538,12 @@
 <body>
 <header class="header">
     <div class="header-row">
+        <button class="header-action header-stats" id="statsBtn" type="button" aria-label="Сводка" title="Сводка">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20V11M10 20V5M16 20v-5M22 20H2"></path>
+            </svg>
+            <span>Сводка</span>
+        </button>
         <button class="header-action header-share" id="shareReportBtn" type="button" aria-label="Поделиться отчётом" title="Поделиться отчётом">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3"></circle>
@@ -552,6 +619,15 @@
             <button type="button" id="mapNextBtn">Вперёд ›</button>
         </div>
     </div>
+</section>
+
+<section class="stats-screen" id="statsScreen" role="dialog" aria-modal="true" aria-labelledby="statsTitle" hidden>
+    <div class="stats-head">
+        <button class="stats-back-btn" id="statsBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
+        <div class="stats-title" id="statsTitle">Сводка</div>
+        <div class="stats-head-spacer"></div>
+    </div>
+    <div class="stats-body" id="statsBody"></div>
 </section>
 
 <nav class="bottom-pill" id="bottomPill" aria-label="Навигация">
@@ -1414,6 +1490,168 @@
         });
     }
 
+    function renderStats() {
+        var body = document.getElementById('statsBody');
+        if (!body) return;
+        body.innerHTML = '';
+        var inner = document.createElement('div');
+        inner.className = 'stats-inner';
+        body.appendChild(inner);
+
+        var reports = activeReports();
+        var groups = window.TGBOT_ERROR_GROUPS || [];
+        var errors = errorCatalog();
+        var tasks = taskCatalog();
+        var errorCounts = {};
+        var taskCounts = {};
+        var totalErrors = 0;
+        var totalTasks = 0;
+        var totalPoints = 0;
+
+        reports.forEach(function (r) {
+            if (r.type === 'error') {
+                totalErrors += 1;
+                totalPoints += Number(r.points) || 0;
+                errorCounts[r.code] = (errorCounts[r.code] || 0) + 1;
+            } else if (r.type === 'task') {
+                totalTasks += 1;
+                taskCounts[r.code] = (taskCounts[r.code] || 0) + 1;
+            }
+        });
+
+        var errorItems = errors.filter(function (item) {
+            return !!errorCounts[item.code];
+        }).map(function (item) {
+            return { code: item.code, title: item.title, points: item.points, count: errorCounts[item.code] };
+        }).sort(function (a, b) {
+            return b.count - a.count || b.points - a.points || a.code.localeCompare(b.code, 'ru', { numeric: true });
+        });
+
+        var taskItems = tasks.filter(function (item) {
+            return !!taskCounts[item.code];
+        }).map(function (item) {
+            return { code: item.code, title: item.title, count: taskCounts[item.code] };
+        }).sort(function (a, b) {
+            return b.count - a.count || a.code.localeCompare(b.code, 'ru', { numeric: true });
+        });
+
+        var chips = document.createElement('div');
+        chips.className = 'stats-chips';
+        [
+            ['Ошибки', totalErrors],
+            ['Баллы', totalPoints],
+            ['Задания', totalTasks],
+            ['Уникальные', errorItems.length]
+        ].forEach(function (pair) {
+            var chip = document.createElement('span');
+            chip.className = 'summary-chip';
+            chip.appendChild(document.createTextNode(pair[0] + ': '));
+            var b = document.createElement('b');
+            b.textContent = String(pair[1]);
+            chip.appendChild(b);
+            chips.appendChild(chip);
+        });
+        inner.appendChild(chips);
+
+        var catSection = document.createElement('div');
+        catSection.className = 'stats-section';
+        var catTitle = document.createElement('div');
+        catTitle.className = 'stats-section-title';
+        catTitle.textContent = 'По категориям баллов';
+        catSection.appendChild(catTitle);
+        var cats = document.createElement('div');
+        cats.className = 'stats-cats';
+        groups.forEach(function (group) {
+            var count = 0;
+            (group.items || []).forEach(function (item) {
+                count += errorCounts[item.code] || 0;
+            });
+            var cell = document.createElement('div');
+            cell.className = 'stats-cat';
+            var pts = document.createElement('div');
+            pts.className = 'stats-cat-points';
+            pts.textContent = String(group.points);
+            var label = document.createElement('div');
+            label.className = 'stats-cat-label';
+            label.textContent = 'б.';
+            var cnt = document.createElement('div');
+            cnt.className = 'stats-cat-count' + (count === 0 ? ' zero' : '');
+            cnt.textContent = '×' + (count > 99 ? '99+' : count);
+            cell.appendChild(pts);
+            cell.appendChild(label);
+            cell.appendChild(cnt);
+            cats.appendChild(cell);
+        });
+        catSection.appendChild(cats);
+        inner.appendChild(catSection);
+
+        function addListSection(title, items, type, emptyText) {
+            var section = document.createElement('div');
+            section.className = 'stats-section';
+            var heading = document.createElement('div');
+            heading.className = 'stats-section-title';
+            heading.textContent = title;
+            section.appendChild(heading);
+            if (!items.length) {
+                var empty = document.createElement('div');
+                empty.className = 'stats-empty';
+                empty.textContent = emptyText;
+                section.appendChild(empty);
+            } else {
+                items.forEach(function (item, index) {
+                    var row = document.createElement('div');
+                    row.className = 'stats-row';
+
+                    var rank = document.createElement('span');
+                    rank.className = 'stats-rank';
+                    rank.textContent = String(index + 1);
+                    row.appendChild(rank);
+
+                    var code = document.createElement('span');
+                    code.className = 'stats-code ' + type;
+                    code.textContent = item.code;
+                    row.appendChild(code);
+
+                    var name = document.createElement('span');
+                    name.className = 'stats-name';
+                    name.textContent = item.title;
+                    row.appendChild(name);
+
+                    var metrics = document.createElement('span');
+                    metrics.className = 'stats-metrics';
+                    var count = document.createElement('span');
+                    count.className = 'stats-count ' + type;
+                    count.textContent = '×' + (item.count > 99 ? '99+' : item.count);
+                    metrics.appendChild(count);
+                    if (type === 'error') {
+                        var sub = document.createElement('span');
+                        sub.className = 'stats-sub';
+                        sub.textContent = pluralPoints(item.count * item.points);
+                        metrics.appendChild(sub);
+                    }
+                    row.appendChild(metrics);
+                    section.appendChild(row);
+                });
+            }
+            inner.appendChild(section);
+        }
+
+        addListSection('Нарушения по частоте', errorItems, 'error', 'Нарушений нет');
+        addListSection('Задания по частоте', taskItems, 'task', 'Заданий нет');
+    }
+
+    function openStats() {
+        renderStats();
+        document.getElementById('statsScreen').hidden = false;
+        document.body.classList.add('stats-fullscreen');
+        document.getElementById('statsBody').scrollTop = 0;
+    }
+
+    function closeStats() {
+        document.getElementById('statsScreen').hidden = true;
+        document.body.classList.remove('stats-fullscreen');
+    }
+
     function renderTasks() {
         var grid = document.getElementById('tasksGrid');
         if (!grid) return;
@@ -1817,6 +2055,11 @@
             updateReportBadge();
             renderReportScreen();
             showToast('Локальные отчёты очищены.', 'success', 2200);
+        });
+        document.getElementById('statsBtn').addEventListener('click', openStats);
+        document.getElementById('statsBackBtn').addEventListener('click', closeStats);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('statsScreen').hidden) closeStats();
         });
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
         document.getElementById('mapModeBtn').addEventListener('click', function () {
