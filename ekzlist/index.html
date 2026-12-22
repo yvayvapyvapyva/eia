@@ -412,12 +412,14 @@
             display: flex; gap: 6px; pointer-events: none;
         }
         .map-controls button {
-            min-height: 44px; padding: 0 12px; border-radius: 11px;
+            width: 44px; height: 44px; padding: 0; border-radius: 13px;
             border: 1px solid var(--map-control-border); background: var(--map-control-bg);
-            color: var(--map-control-text); font-size: 13px; font-weight: 800; cursor: pointer;
+            color: var(--map-control-text); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
             touch-action: manipulation; pointer-events: auto; backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
         }
+        .map-controls button svg { width: 22px; height: 22px; display: block; }
         .map-controls button.active { background: var(--tg); border-color: var(--tg); color: #fff; }
         .map-controls button:active { transform: scale(0.95); }
         .map-info {
@@ -537,7 +539,9 @@
     <div class="map-wrap">
         <div class="report-map" id="reportMap"></div>
         <div class="map-controls">
-            <button type="button" id="mapModeBtn" aria-label="Переключить режим карты" title="Переключить режим карты">Спутник</button>
+            <button type="button" id="mapModeBtn" aria-label="Переключить режим карты" title="Переключить режим карты">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6-11-6zm0 2.35L19.3 8 12 11.65 4.7 8 12 4.35zM1 12l11 6 11-6-2.2-1.2L12 15.55 3.2 10.8 1 12zm0 4 11 6 11-6-2.2-1.2L12 19.55 3.2 14.8 1 16z"></path></svg>
+            </button>
         </div>
         <div class="map-info" id="mapInfo" hidden></div>
         <div class="map-nav" id="mapNav" hidden>
@@ -1597,12 +1601,12 @@
         var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
         var btn = document.getElementById('mapModeBtn');
         if (!btn) return;
-        var labels = { sat: 'Спутник', hybrid: 'Гибрид', map: 'Схема' };
         var names = { sat: 'спутник', hybrid: 'гибрид', map: 'схема' };
-        if (!labels[mode]) mode = 'sat';
-        btn.textContent = labels[mode];
+        if (!names[mode]) mode = 'sat';
         btn.classList.toggle('active', mode !== 'sat');
-        btn.setAttribute('aria-label', 'Режим карты: ' + names[mode] + '. Переключить');
+        var label = 'Режим карты: ' + names[mode] + '. Переключить';
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
     }
 
     function clearReportMapMarkers() {
