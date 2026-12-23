@@ -6,12 +6,19 @@
     <meta name="theme-color" content="#0f1115">
     <script>
         (function () {
+            var pref = 'system';
             try {
-                var theme = localStorage.getItem('tgbot_theme_v1') === 'light' ? 'light' : 'dark';
-                document.documentElement.setAttribute('data-theme', theme);
-                var meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f4f8' : '#0f1115');
+                var saved = localStorage.getItem('tgbot_theme_v1');
+                if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
             } catch (e) {}
+            var light = pref === 'light';
+            if (pref === 'system') {
+                try { light = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); } catch (e) {}
+            }
+            var theme = light ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f4f8' : '#0f1115');
         })();
     </script>
     <script>
@@ -796,8 +803,9 @@
         <div class="pick-block">
             <div class="pick-head">Тема</div>
             <div class="theme-switch" role="group" aria-label="Тема оформления">
-                <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="true">Тёмная</button>
+                <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Тёмная</button>
                 <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Светлая</button>
+                <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">Системная</button>
             </div>
         </div>
         <div class="pick-block">
@@ -1343,23 +1351,35 @@
 
     function getSavedTheme() {
         try {
-            return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+            var saved = localStorage.getItem(THEME_KEY);
+            if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+            return 'system';
         } catch (e) {
-            return 'dark';
+            return 'system';
         }
     }
 
-    function applyTheme(theme) {
-        theme = theme === 'light' ? 'light' : 'dark';
+    function resolveTheme(pref) {
+        if (pref === 'light') return 'light';
+        if (pref === 'dark') return 'dark';
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+        } catch (e) {}
+        return 'dark';
+    }
+
+    function applyTheme(pref) {
+        if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+        var theme = resolveTheme(pref);
         document.documentElement.setAttribute('data-theme', theme);
-        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+        try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f4f8' : '#0f1115');
         if (typeof window.__ekzlistTelegramHeaderColor === 'function') {
             window.__ekzlistTelegramHeaderColor();
         }
         document.querySelectorAll('.theme-btn').forEach(function (btn) {
-            var active = btn.dataset.themeChoice === theme;
+            var active = btn.dataset.themeChoice === pref;
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
@@ -2579,6 +2599,16 @@
             });
         });
         applyTheme(getSavedTheme());
+        try {
+            var themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+            if (themeMedia) {
+                var onSystemThemeChange = function () {
+                    if (getSavedTheme() === 'system') applyTheme('system');
+                };
+                if (typeof themeMedia.addEventListener === 'function') themeMedia.addEventListener('change', onSystemThemeChange);
+                else if (typeof themeMedia.addListener === 'function') themeMedia.addListener(onSystemThemeChange);
+            }
+        } catch (e) {}
         var wakeInput = document.getElementById('wakeLockToggle');
         if (wakeInput) {
             wakeInput.addEventListener('change', function () {
