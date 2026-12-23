@@ -456,13 +456,16 @@
         }
         body.busy .error-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
         .error-btn, .task-btn { position: relative; }
-        .error-btn.is-pending, .task-btn.is-pending { border-color: var(--tg); background: var(--tg-soft-2); }
+        .error-btn.is-pending { border-color: var(--danger); background: var(--danger-soft-2); }
+        .task-btn.is-pending { border-color: var(--accent); background: var(--accent-soft); }
         body.busy .error-btn.is-pending, body.busy .task-btn.is-pending { opacity: 1; }
         .action-spinner {
             flex: 0 0 auto; width: 16px; height: 16px; margin-left: 4px;
             border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--tg);
             animation: spin .8s linear infinite;
         }
+        .error-btn .action-spinner { border-top-color: var(--danger); }
+        .task-btn .action-spinner { border-top-color: var(--accent); }
         @keyframes actionSuccess {
             0% { box-shadow: 0 0 0 0 rgba(48,209,88,0.55); }
             45% { box-shadow: 0 0 0 6px rgba(48,209,88,0.16); }
@@ -1553,7 +1556,7 @@
         }
     }
 
-    var MIN_PENDING_MS = 650;
+    var MIN_PENDING_MS = 500;
 
     function addMistakeReport(group, item, point) {
         state.reports.push({
