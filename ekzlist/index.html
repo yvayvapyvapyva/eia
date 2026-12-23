@@ -676,22 +676,23 @@
         }
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
+        .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
         .report-del {
-            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: auto;
+            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: 0;
             border: 1px solid var(--danger-border); background: var(--danger-soft-2);
             color: var(--danger-text); font-size: 22px; line-height: 1; cursor: pointer;
             touch-action: manipulation;
         }
         .report-del:active { transform: scale(0.94); background: var(--danger-soft); }
-        .report-actions { display: flex; gap: 8px; margin-top: 8px; }
         .report-edit {
-            min-height: 36px; padding: 0 12px; border-radius: 10px;
+            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
             border: 1px solid var(--tg-border); background: var(--tg-soft);
-            color: var(--tg-button-text); font-size: 12px; font-weight: 800;
-            cursor: pointer; touch-action: manipulation;
+            color: var(--tg-button-text); cursor: pointer; touch-action: manipulation;
+            display: flex; align-items: center; justify-content: center;
             transition: transform .12s ease, background .15s ease;
         }
-        .report-edit:active { transform: scale(0.97); background: var(--tg-soft-active); }
+        .report-edit:active { transform: scale(0.94); background: var(--tg-soft-active); }
+        .report-edit svg { width: 20px; height: 20px; display: block; }
         .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
         .map-screen {
             position: fixed; inset: 0; z-index: 90;
@@ -2070,6 +2071,21 @@
             }
 
             if (!state.sharedReports) {
+                var actions = document.createElement('div');
+                actions.className = 'report-card-actions';
+
+                var edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'report-edit';
+                edit.setAttribute('aria-label', 'Уточнить метку на карте');
+                edit.title = 'Уточнить метку на карте';
+                edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>';
+                edit.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    openMapAt(index, true);
+                });
+                actions.appendChild(edit);
+
                 var del = document.createElement('button');
                 del.type = 'button';
                 del.className = 'report-del';
@@ -2080,7 +2096,8 @@
                     e.stopPropagation();
                     deleteReport(index);
                 });
-                head.appendChild(del);
+                actions.appendChild(del);
+                head.appendChild(actions);
             }
             card.appendChild(head);
 
@@ -2088,23 +2105,6 @@
             title.className = 'report-title';
             title.textContent = report.code + '. ' + report.title;
             card.appendChild(title);
-
-            if (!state.sharedReports) {
-                var actions = document.createElement('div');
-                actions.className = 'report-actions';
-                var edit = document.createElement('button');
-                edit.type = 'button';
-                edit.className = 'report-edit';
-                edit.setAttribute('aria-label', 'Уточнить метку на карте');
-                edit.title = 'Уточнить метку на карте';
-                edit.textContent = 'Уточнить метку';
-                edit.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    openMapAt(index, true);
-                });
-                actions.appendChild(edit);
-                card.appendChild(actions);
-            }
 
             card.tabIndex = 0;
             card.setAttribute('role', 'button');
