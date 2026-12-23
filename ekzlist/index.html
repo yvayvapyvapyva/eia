@@ -251,20 +251,56 @@
             -webkit-backdrop-filter: blur(34px) saturate(1.4);
             touch-action: manipulation;
         }
+        .pill-indicator {
+            position: absolute; left: 0; top: 5px; z-index: 0;
+            width: 0; height: 50px; border-radius: 25px;
+            background: var(--pill-active-bg);
+            opacity: 0; pointer-events: none;
+            transform: translate3d(0, 0, 0);
+            transition: transform .36s cubic-bezier(.22,.9,.3,1.18),
+                        width .36s cubic-bezier(.22,.9,.3,1.18),
+                        opacity .18s ease;
+            will-change: transform, width;
+        }
+        .pill-indicator.no-anim { transition: none !important; }
         .pill-btn {
-            position: relative; flex: 1 1 0; min-width: 0; height: 50px;
+            position: relative; z-index: 1; flex: 1 1 0; min-width: 0; height: 50px;
             border: none; border-radius: 25px; background: transparent; color: var(--pill-btn-color);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: 2px; padding: 0 2px; cursor: pointer; touch-action: manipulation;
             font-size: 10px; font-weight: 600; line-height: 1.1;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .32s cubic-bezier(.2,.9,.25,1.35), color .2s ease;
         }
-        .pill-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+        .pill-btn svg {
+            width: 20px; height: 20px; flex: 0 0 auto;
+            transition: transform .32s cubic-bezier(.2,.9,.25,1.35);
+        }
         .pill-btn .pill-label {
             display: block; max-width: 100%; overflow: hidden;
             text-overflow: ellipsis; white-space: nowrap;
+            transition: opacity .2s ease;
         }
-        .pill-btn:active { background: var(--pill-active-bg); }
-        .pill-btn.active { background: var(--pill-active-bg); color: var(--pill-active-color); }
+        .pill-btn:active { transform: scale(0.93); transition-duration: .07s; transition-timing-function: ease-out; }
+        .pill-btn:active svg { transform: scale(0.88); transition-duration: .07s; transition-timing-function: ease-out; }
+        .pill-btn.active { color: var(--pill-active-color); }
+        .pill-btn.active .pill-label { font-weight: 700; }
+        @keyframes pillBtnPop {
+            0% { transform: scale(0.93); }
+            55% { transform: scale(1.045); }
+            100% { transform: scale(1); }
+        }
+        @keyframes pillIconPop {
+            0% { transform: scale(0.86); }
+            55% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .pill-btn.pop { animation: pillBtnPop .34s cubic-bezier(.2,.9,.25,1.15); }
+        .pill-btn.pop svg { animation: pillIconPop .4s cubic-bezier(.2,.9,.25,1.25); }
+        @media (prefers-reduced-motion: reduce) {
+            .pill-indicator, .pill-btn, .pill-btn svg { transition: none !important; animation: none !important; }
+            .pill-btn:active, .pill-btn:active svg { transform: none; }
+        }
 
         .split {
             width: 100%; max-width: 640px; margin: 0 auto;
@@ -776,6 +812,7 @@
 </section>
 
 <nav class="bottom-pill" id="bottomPill" aria-label="Навигация">
+    <span class="pill-indicator" id="pillIndicator" aria-hidden="true"></span>
     <button type="button" class="pill-btn" data-screen="errors" aria-label="Ошибки" title="Ошибки">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 20h18L12 4z"></path><path d="M12 10v4"></path><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"></circle></svg>
         <span class="pill-label">Ошибки</span>
@@ -1627,15 +1664,62 @@
         reportCount.textContent = count > 99 ? '99+' : String(count);
     }
 
+    var pillIndicatorScreen = '';
+
+    function popPillButton(btn) {
+        if (!btn) return;
+        btn.classList.remove('pop');
+        void btn.offsetWidth;
+        btn.classList.add('pop');
+        if (btn._popTimer) clearTimeout(btn._popTimer);
+        btn._popTimer = setTimeout(function () {
+            btn.classList.remove('pop');
+        }, 430);
+    }
+
+    function positionPillIndicator(activeBtn, animate) {
+        var pill = document.getElementById('bottomPill');
+        var indicator = document.getElementById('pillIndicator');
+        if (!pill || !indicator) return;
+        if (!activeBtn) {
+            indicator.style.opacity = '0';
+            return;
+        }
+        var pr = pill.getBoundingClientRect();
+        var br = activeBtn.getBoundingClientRect();
+        if (!pr.width || !br.width) return;
+        var x = br.left - pr.left - pill.clientLeft;
+        if (!animate) indicator.classList.add('no-anim');
+        indicator.style.width = br.width + 'px';
+        indicator.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+        indicator.style.opacity = '1';
+        if (!animate) {
+            void indicator.offsetWidth;
+            indicator.classList.remove('no-anim');
+        }
+    }
+
+    function syncPillIndicatorPosition() {
+        positionPillIndicator(document.querySelector('#bottomPill .pill-btn.active:not([hidden])'), false);
+    }
+
     function updatePill() {
         var shared = !!state.sharedReports;
         var pill = document.getElementById('bottomPill');
         if (pill) pill.hidden = false;
+        var activeBtn = null;
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             var allowed = !shared || btn.dataset.screen === 'report' || btn.dataset.screen === 'map';
             btn.hidden = !allowed;
-            btn.classList.toggle('active', allowed && btn.dataset.screen === state.screen);
+            var active = allowed && btn.dataset.screen === state.screen;
+            btn.classList.toggle('active', active);
+            if (active) activeBtn = btn;
         });
+        var screenName = activeBtn ? activeBtn.dataset.screen : '';
+        var changed = !!pillIndicatorScreen && screenName !== pillIndicatorScreen;
+        positionPillIndicator(activeBtn, changed);
+        if (changed) popPillButton(activeBtn);
+        pillIndicatorScreen = screenName;
     }
 
     function setScreen(screen) {
@@ -2372,6 +2456,7 @@
                 if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
                 var target = btn.dataset.screen;
                 if (target === state.screen) {
+                    popPillButton(btn);
                     window.scrollTo(0, 0);
                     return;
                 }
@@ -2380,6 +2465,13 @@
                 window.scrollTo(0, 0);
             });
         });
+        window.addEventListener('resize', syncPillIndicatorPosition);
+        window.addEventListener('orientationchange', function () {
+            setTimeout(syncPillIndicatorPosition, 120);
+        });
+        if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+            document.fonts.ready.then(syncPillIndicatorPosition);
+        }
         buildPickLists();
         document.querySelectorAll('.theme-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
