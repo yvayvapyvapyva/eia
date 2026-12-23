@@ -182,24 +182,69 @@
             options = options || {};
             this._element = element;
             this._coords = options.coordinates ? [options.coordinates[0], options.coordinates[1]] : [0, 0];
+            this._draggable = !!options.draggable;
+            this._onDragStart = typeof options.onDragStart === 'function' ? options.onDragStart : null;
+            this._onDrag = typeof options.onDrag === 'function' ? options.onDrag : null;
+            this._onDragEnd = typeof options.onDragEnd === 'function' ? options.onDragEnd : null;
             this._marker = null;
         }
 
         _add(engine) {
             if (this._marker) return;
-            this._marker = new maplibregl.Marker({
+            const self = this;
+            const marker = new maplibregl.Marker({
                 element: this._element,
                 anchor: 'center',
+                draggable: this._draggable,
                 rotationAlignment: 'viewport',
                 pitchAlignment: 'viewport',
                 subpixelPositioning: true
             }).setLngLat(this._coords).addTo(engine._map);
+            const readCoords = function () {
+                const ll = marker.getLngLat();
+                return [ll.lng, ll.lat];
+            };
+            if (this._onDragStart || this._onDrag || this._onDragEnd) {
+                marker.on('dragstart', function () {
+                    if (self._onDragStart) self._onDragStart(readCoords());
+                });
+                marker.on('drag', function () {
+                    if (self._onDrag) self._onDrag(readCoords());
+                });
+                marker.on('dragend', function () {
+                    const coords = readCoords();
+                    self._coords = [coords[0], coords[1]];
+                    if (self._onDragEnd) self._onDragEnd(coords);
+                });
+            }
+            this._marker = marker;
         }
 
         _remove() {
             if (!this._marker) return;
             this._marker.remove();
             this._marker = null;
+        }
+
+        setDraggable(flag) {
+            this._draggable = !!flag;
+            if (this._marker && typeof this._marker.setDraggable === 'function') {
+                this._marker.setDraggable(this._draggable);
+            }
+        }
+
+        getLngLat() {
+            if (this._marker) {
+                const ll = this._marker.getLngLat();
+                return [ll.lng, ll.lat];
+            }
+            return [this._coords[0], this._coords[1]];
+        }
+
+        setLngLat(coords) {
+            if (!coords) return;
+            this._coords = [Number(coords[0]), Number(coords[1])];
+            if (this._marker) this._marker.setLngLat(this._coords);
         }
     }
 

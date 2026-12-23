@@ -683,6 +683,15 @@
             touch-action: manipulation;
         }
         .report-del:active { transform: scale(0.94); background: var(--danger-soft); }
+        .report-actions { display: flex; gap: 8px; margin-top: 8px; }
+        .report-edit {
+            min-height: 36px; padding: 0 12px; border-radius: 10px;
+            border: 1px solid var(--tg-border); background: var(--tg-soft);
+            color: var(--tg-button-text); font-size: 12px; font-weight: 800;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .report-edit:active { transform: scale(0.97); background: var(--tg-soft-active); }
         .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
         .map-screen {
             position: fixed; inset: 0; z-index: 90;
@@ -751,6 +760,13 @@
         body.pill-visible .map-info { bottom: calc(136px + var(--safe-bottom)); }
         .map-marker { position: absolute; top: 0; left: 0; width: 44px; height: 44px; cursor: pointer; will-change: transform; }
         .map-marker.selected { z-index: 2; }
+        .map-marker.draggable { cursor: grab; touch-action: none; }
+        .map-marker.draggable .map-pin { box-shadow: 0 0 0 3px rgba(255,255,255,0.45), 0 4px 14px rgba(0,0,0,0.6); }
+        .map-marker.dragging { z-index: 3; cursor: grabbing; }
+        .map-marker.dragging .map-pin {
+            transform: translate(-50%, -50%) scale(1.16);
+            box-shadow: 0 0 0 5px rgba(255,255,255,0.5), 0 8px 20px rgba(0,0,0,0.65);
+        }
         .map-pin {
             position: absolute; left: 50%; top: 50%;
             transform: translate(-50%, -50%);
@@ -912,7 +928,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="mapEngine.js?v=4"></script>
+<script src="mapEngine.js?v=5"></script>
 <script src="data.js?v=3"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
@@ -932,6 +948,7 @@
     var reportMapMarkers = [];
     var reportMapSelected = null;
     var mapFocusIndex = null;
+    var mapEditIndex = null;
     var wakeLockEnabled = loadWakeLockEnabled();
     var wakeLock = null;
     var wakeLockPending = false;
@@ -1927,6 +1944,7 @@
         var isReport = screen === 'report';
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
+        if (!isMap) mapEditIndex = null;
         var shared = !!state.sharedReports;
         document.getElementById('errorsTabScreen').hidden = !isErrors;
         document.getElementById('tasksTabScreen').hidden = !isTasks;
@@ -2070,6 +2088,23 @@
             title.className = 'report-title';
             title.textContent = report.code + '. ' + report.title;
             card.appendChild(title);
+
+            if (!state.sharedReports) {
+                var actions = document.createElement('div');
+                actions.className = 'report-actions';
+                var edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'report-edit';
+                edit.setAttribute('aria-label', 'Уточнить метку на карте');
+                edit.title = 'Уточнить метку на карте';
+                edit.textContent = 'Уточнить метку';
+                edit.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    openMapAt(index, true);
+                });
+                actions.appendChild(edit);
+                card.appendChild(actions);
+            }
 
             card.tabIndex = 0;
             card.setAttribute('role', 'button');
@@ -2603,9 +2638,24 @@
         info.appendChild(meta);
     }
 
+    function syncMapMarkerDragState() {
+        reportMapMarkers.forEach(function (entry) {
+            var editable = !state.sharedReports && mapEditIndex != null && entry.index === mapEditIndex;
+            entry.el.classList.toggle('draggable', editable);
+            if (!editable) entry.el.classList.remove('dragging');
+            if (entry.marker && typeof entry.marker.setDraggable === 'function') {
+                entry.marker.setDraggable(editable);
+            }
+        });
+    }
+
     function clearMapSelection() {
         if (reportMapSelected == null) return;
         reportMapSelected = null;
+        if (mapEditIndex != null) {
+            mapEditIndex = null;
+            syncMapMarkerDragState();
+        }
         reportMapMarkers.forEach(function (entry) {
             entry.el.classList.remove('selected');
         });
@@ -2617,6 +2667,10 @@
         var reports = activeReports();
         if (!reports[index]) return;
         reportMapSelected = index;
+        if (mapEditIndex != null && mapEditIndex !== index) {
+            mapEditIndex = null;
+            syncMapMarkerDragState();
+        }
         reportMapMarkers.forEach(function (entry) {
             entry.el.classList.toggle('selected', entry.index === index);
         });
@@ -2685,18 +2739,49 @@
         reportMap.update({ location: location });
     }
 
-    function openMapAt(index) {
+    function openMapAt(index, edit) {
         mapFocusIndex = index;
+        mapEditIndex = edit ? index : null;
         setScreen('map');
         window.scrollTo(0, 0);
+    }
+
+    function handleMapMarkerDragEnd(index, coords) {
+        if (state.sharedReports) return;
+        var reports = activeReports();
+        var report = reports[index];
+        if (!report) return;
+        var lon = Number(coords && coords[0]);
+        var lat = Number(coords && coords[1]);
+        if (!isFinite(lat) || !isFinite(lon)) return;
+        var roundedLat = Math.round(lat * 1e5) / 1e5;
+        var roundedLon = Math.round(lon * 1e5) / 1e5;
+        var entry = reportMapMarkers[index];
+        if (Math.abs(roundedLat - Number(report.lat)) < 1e-6 && Math.abs(roundedLon - Number(report.lon)) < 1e-6) {
+            if (entry && entry.marker && typeof entry.marker.setLngLat === 'function') {
+                entry.marker.setLngLat([Number(report.lon), Number(report.lat)]);
+            }
+            return;
+        }
+        report.lat = roundedLat;
+        report.lon = roundedLon;
+        report.accuracy = null;
+        report.manual = true;
+        saveReports();
+        if (entry && entry.marker && typeof entry.marker.setLngLat === 'function') {
+            entry.marker.setLngLat([roundedLon, roundedLat]);
+        }
+        renderMapInfo(report, index);
+        showToast('Метка перемещена.', 'success', 2000);
     }
 
     function renderReportMap() {
         if (!reportMap) return;
         clearReportMapMarkers();
         activeReports().forEach(function (report, index) {
+            var editable = !state.sharedReports && mapEditIndex === index;
             var el = document.createElement('div');
-            el.className = 'map-marker';
+            el.className = 'map-marker' + (editable ? ' draggable' : '');
             var pin = document.createElement('div');
             pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
             pin.textContent = String(index + 1);
@@ -2707,11 +2792,20 @@
             });
             var marker = new ymaps3.YMapMarker({
                 coordinates: [Number(report.lon), Number(report.lat)],
-                draggable: false
+                draggable: editable,
+                onDragStart: function () {
+                    el.classList.add('dragging');
+                    selectMapReport(index);
+                },
+                onDragEnd: function (coords) {
+                    el.classList.remove('dragging');
+                    handleMapMarkerDragEnd(index, coords);
+                }
             }, el);
             reportMap.addChild(marker);
             reportMapMarkers.push({ marker: marker, el: el, index: index });
         });
+        syncMapMarkerDragState();
         renderMapInfo(null);
         updateMapNav();
         fitReportMap();
@@ -2729,7 +2823,10 @@
                     window.scrollTo(0, 0);
                     return;
                 }
-                if (target === 'map') mapFocusIndex = null;
+                if (target === 'map') {
+                    mapFocusIndex = null;
+                    mapEditIndex = null;
+                }
                 setScreen(target);
                 window.scrollTo(0, 0);
             });
