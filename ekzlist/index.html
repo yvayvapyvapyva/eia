@@ -1374,6 +1374,7 @@
 
     function markActionPending(btn) {
         if (!btn || btn.classList.contains('is-pending')) return;
+        btn._pendingAt = Date.now();
         btn.classList.add('is-pending');
         btn.setAttribute('aria-busy', 'true');
         var spinner = document.createElement('span');
@@ -1382,10 +1383,21 @@
         btn.appendChild(spinner);
     }
 
+    function finishActionPending(btn, minMs, done) {
+        var started = btn && btn._pendingAt ? btn._pendingAt : Date.now();
+        var remaining = Math.max(0, (minMs || 0) - (Date.now() - started));
+        if (remaining > 0) {
+            setTimeout(done, remaining);
+        } else {
+            done();
+        }
+    }
+
     function clearActionPending(btn) {
         if (!btn) return;
         btn.classList.remove('is-pending');
         btn.removeAttribute('aria-busy');
+        btn._pendingAt = 0;
         var spinner = btn.querySelector('.action-spinner');
         if (spinner) spinner.remove();
     }
@@ -1504,36 +1516,7 @@
         }
     }
 
-    function withGeoPoint(callback, onFail) {
-        if (state.busy) return;
-        if (!navigator.geolocation) {
-            showToast('Этот браузер не поддерживает геолокацию.', 'error');
-            if (onFail) onFail();
-            return;
-        }
-        setBusy(true);
-        navigator.geolocation.getCurrentPosition(function (pos) {
-            var c = pos && pos.coords;
-            if (!c) {
-                setBusy(false);
-                showToast('Не удалось получить координаты.', 'error');
-                if (onFail) onFail();
-                return;
-            }
-            var point = {
-                lat: c.latitude,
-                lon: c.longitude,
-                accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.max(0, Math.round(c.accuracy)) : null,
-                timestamp: (pos.timestamp != null && isFinite(pos.timestamp)) ? Math.round(pos.timestamp) : Date.now()
-            };
-            setBusy(false);
-            callback(point);
-        }, function (err) {
-            setBusy(false);
-            showToast(geoErrorMessage(err), 'error', 5000);
-            if (onFail) onFail();
-        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-    }
+    var MIN_PENDING_MS = 650;
 
     function addMistakeReport(group, item, point) {
         state.reports.push({
@@ -1561,25 +1544,34 @@
             return;
         }
         if (capture.status === 'ready') {
-            clearActionPending(btn);
-            addMistakeReport(group, item, capture.point);
-            flashActionAdded('error', item.code);
-            haptic('success');
+            if (btn && !btn.classList.contains('is-pending')) markActionPending(btn);
+            setBusy(true);
+            finishActionPending(btn, MIN_PENDING_MS, function () {
+                setBusy(false);
+                clearActionPending(btn);
+                addMistakeReport(group, item, capture.point);
+                flashActionAdded('error', item.code);
+                haptic('success');
+            });
             return;
         }
         setBusy(true);
         whenGeoCaptured(capture, function (point) {
-            setBusy(false);
-            clearActionPending(btn);
-            addMistakeReport(group, item, point);
-            flashActionAdded('error', item.code);
-            haptic('success');
+            finishActionPending(btn, MIN_PENDING_MS, function () {
+                setBusy(false);
+                clearActionPending(btn);
+                addMistakeReport(group, item, point);
+                flashActionAdded('error', item.code);
+                haptic('success');
+            });
         }, function (message) {
-            setBusy(false);
-            clearActionPending(btn);
-            flashActionFailed(btn);
-            haptic('error');
-            showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
+            finishActionPending(btn, MIN_PENDING_MS, function () {
+                setBusy(false);
+                clearActionPending(btn);
+                flashActionFailed(btn);
+                haptic('error');
+                showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
+            });
         });
     }
 
@@ -1587,27 +1579,43 @@
         if (state.busy) return;
         if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
         haptic('tap');
-        markActionPending(btn);
-        withGeoPoint(function (point) {
-            state.reports.push({
-                id: makeReportId(),
-                type: 'task',
-                code: task.code,
-                title: task.title,
-                lat: point.lat,
-                lon: point.lon,
-                accuracy: point.accuracy,
-                timestamp: point.timestamp
-            });
-            saveReports();
-            renderTasks();
-            updateReportBadge();
-            flashActionAdded('task', task.code);
-            haptic('success');
-        }, function () {
-            clearActionPending(btn);
+        var capture = startGeoCapture();
+        if (capture.status === 'failed') {
             flashActionFailed(btn);
             haptic('error');
+            showToast(capture.error || 'Не удалось определить геопозицию.', 'error', 5000);
+            return;
+        }
+        markActionPending(btn);
+        setBusy(true);
+        whenGeoCaptured(capture, function (point) {
+            finishActionPending(btn, MIN_PENDING_MS, function () {
+                setBusy(false);
+                clearActionPending(btn);
+                state.reports.push({
+                    id: makeReportId(),
+                    type: 'task',
+                    code: task.code,
+                    title: task.title,
+                    lat: point.lat,
+                    lon: point.lon,
+                    accuracy: point.accuracy,
+                    timestamp: point.timestamp
+                });
+                saveReports();
+                renderTasks();
+                updateReportBadge();
+                flashActionAdded('task', task.code);
+                haptic('success');
+            });
+        }, function (message) {
+            finishActionPending(btn, MIN_PENDING_MS, function () {
+                setBusy(false);
+                clearActionPending(btn);
+                flashActionFailed(btn);
+                haptic('error');
+                showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
+            });
         });
     }
 
@@ -2069,7 +2077,7 @@
         if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
         haptic('tap');
         var capture = startGeoCapture();
-        if (capture.status === 'pending') markActionPending(btn);
+        if (capture.status !== 'failed') markActionPending(btn);
         saveMistakeWithCapture(group, item, capture, btn);
     }
 
