@@ -1566,62 +1566,200 @@
         return 'Ошибка геолокации: ' + (err.message || 'неизвестная ошибка');
     }
 
-    function startGeoCapture() {
-        var capture = {
-            status: 'pending',
-            timestamp: Date.now(),
-            point: null,
-            error: null,
-            callbacks: []
-        };
-        if (!navigator.geolocation) {
-            capture.status = 'failed';
-            capture.error = 'Этот браузер не поддерживает геолокацию.';
-            return capture;
-        }
-        navigator.geolocation.getCurrentPosition(function (pos) {
-            var c = pos && pos.coords;
-            if (!c) {
-                capture.status = 'failed';
-                capture.error = 'Не удалось получить координаты.';
-            } else {
-                capture.status = 'ready';
-                capture.point = {
-                    lat: c.latitude,
-                    lon: c.longitude,
-                    accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.max(0, Math.round(c.accuracy)) : null,
-                    timestamp: capture.timestamp
-                };
-            }
-            settleGeoCapture(capture);
-        }, function (err) {
-            capture.status = 'failed';
-            capture.error = geoErrorMessage(err);
-            settleGeoCapture(capture);
-        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-        return capture;
+    var GEO_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
+    var GEO_FRESH_MS = 12000;
+    var GEO_GOOD_ACCURACY_M = 30;
+    var GEO_FALLBACK_MAX_AGE_MS = 60000;
+    var GEO_WAIT_MS = 15000;
+
+    var geoState = {
+        watching: false,
+        watchId: null,
+        point: null,
+        error: null,
+        waiters: [],
+        launchErrorShown: false
+    };
+
+    function geoSupported() {
+        return !!(navigator.geolocation && typeof navigator.geolocation.watchPosition === 'function');
     }
 
-    function settleGeoCapture(capture) {
-        var callbacks = capture.callbacks;
-        capture.callbacks = [];
-        callbacks.forEach(function (cb) {
-            if (capture.status === 'ready') {
-                if (cb.ok) cb.ok(capture.point);
-            } else if (cb.fail) {
-                cb.fail(capture.error);
-            }
+    function normalizeGeoPoint(pos) {
+        var c = pos && pos.coords;
+        if (!c) return null;
+        var lat = Number(c.latitude);
+        var lon = Number(c.longitude);
+        if (!isFinite(lat) || !isFinite(lon)) return null;
+        return {
+            lat: lat,
+            lon: lon,
+            accuracy: (c.accuracy != null && isFinite(c.accuracy)) ? Math.max(0, Math.round(c.accuracy)) : null,
+            timestamp: Date.now()
+        };
+    }
+
+    function accuracyRank(point) {
+        return point && point.accuracy != null && isFinite(point.accuracy) ? Number(point.accuracy) : Infinity;
+    }
+
+    function isBetterGeoPoint(candidate, current) {
+        if (!candidate) return false;
+        if (!current) return true;
+        var a = accuracyRank(candidate);
+        var b = accuracyRank(current);
+        if (a !== b) return a < b;
+        return candidate.timestamp > current.timestamp;
+    }
+
+    function isGeoPointUsable(point) {
+        if (!point) return false;
+        if (Date.now() - point.timestamp > GEO_FRESH_MS) return false;
+        return point.accuracy == null || point.accuracy <= GEO_GOOD_ACCURACY_M;
+    }
+
+    function reportGeoPoint(point, eventTimestamp) {
+        return {
+            lat: point.lat,
+            lon: point.lon,
+            accuracy: point.accuracy,
+            timestamp: eventTimestamp
+        };
+    }
+
+    function removeGeoWaiter(waiter) {
+        var idx = geoState.waiters.indexOf(waiter);
+        if (idx >= 0) geoState.waiters.splice(idx, 1);
+    }
+
+    function finishGeoWaiter(waiter, ok, value) {
+        if (!waiter || waiter.done) return;
+        waiter.done = true;
+        if (waiter.timer) clearTimeout(waiter.timer);
+        removeGeoWaiter(waiter);
+        if (ok) waiter.ok(value);
+        else waiter.fail(value);
+    }
+
+    function resolveGeoWaiter(waiter, point) {
+        finishGeoWaiter(waiter, true, reportGeoPoint(point, waiter.eventTimestamp));
+    }
+
+    function failGeoWaiter(waiter, message) {
+        finishGeoWaiter(waiter, false, message);
+    }
+
+    function failAllGeoWaiters(message) {
+        geoState.waiters.slice().forEach(function (waiter) {
+            failGeoWaiter(waiter, message);
         });
     }
 
-    function whenGeoCaptured(capture, ok, fail) {
-        if (capture.status === 'ready') {
-            if (ok) ok(capture.point);
-        } else if (capture.status === 'failed') {
-            if (fail) fail(capture.error);
-        } else {
-            capture.callbacks.push({ ok: ok, fail: fail });
+    function flushGeoWaiters() {
+        if (!geoState.waiters.length) return;
+        var point = geoState.point;
+        if (!point) return;
+        var usable = isGeoPointUsable(point);
+        var freshEnough = Date.now() - point.timestamp <= GEO_FALLBACK_MAX_AGE_MS;
+        geoState.waiters.slice().forEach(function (waiter) {
+            if (waiter.done) return;
+            if (freshEnough && isBetterGeoPoint(point, waiter.best)) waiter.best = point;
+            if (usable) resolveGeoWaiter(waiter, point);
+        });
+    }
+
+    function handleGeoWatchSuccess(pos) {
+        var point = normalizeGeoPoint(pos);
+        if (!point) return;
+        geoState.point = point;
+        geoState.error = null;
+        geoState.launchErrorShown = false;
+        flushGeoWaiters();
+    }
+
+    function handleGeoWatchError(err) {
+        var message = geoErrorMessage(err);
+        geoState.error = message;
+        if (err && err.code === 1) {
+            var hadWaiters = geoState.waiters.length > 0;
+            stopGeoWatch();
+            failAllGeoWaiters(message);
+            if (!hadWaiters && !geoState.launchErrorShown) {
+                geoState.launchErrorShown = true;
+                showToast(message, 'error', 5000);
+            }
         }
+    }
+
+    function startGeoWatch() {
+        if (!geoSupported()) {
+            geoState.error = 'Этот браузер не поддерживает геолокацию.';
+            return false;
+        }
+        if (geoState.watching) return true;
+        try {
+            geoState.watching = true;
+            var watchId = navigator.geolocation.watchPosition(handleGeoWatchSuccess, handleGeoWatchError, GEO_OPTIONS);
+            if (geoState.watching) {
+                geoState.watchId = watchId;
+            } else if (watchId != null && typeof navigator.geolocation.clearWatch === 'function') {
+                try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+            }
+            return geoState.watching;
+        } catch (e) {
+            geoState.watching = false;
+            geoState.watchId = null;
+            geoState.error = 'Не удалось запустить отслеживание геопозиции.';
+            return false;
+        }
+    }
+
+    function stopGeoWatch() {
+        if (geoState.watchId != null && navigator.geolocation && typeof navigator.geolocation.clearWatch === 'function') {
+            try { navigator.geolocation.clearWatch(geoState.watchId); } catch (e) {}
+        }
+        geoState.watching = false;
+        geoState.watchId = null;
+    }
+
+    function requestGeoPoint(ok, fail) {
+        var eventTimestamp = Date.now();
+        if (!geoSupported()) {
+            if (fail) fail('Этот браузер не поддерживает геолокацию.');
+            return null;
+        }
+        if (!startGeoWatch()) {
+            if (fail) fail(geoState.error || 'Не удалось определить геопозицию.');
+            return null;
+        }
+        var current = geoState.point;
+        if (isGeoPointUsable(current)) {
+            if (ok) ok(reportGeoPoint(current, eventTimestamp));
+            return null;
+        }
+        var waiter = {
+            ok: ok,
+            fail: fail,
+            eventTimestamp: eventTimestamp,
+            best: null,
+            done: false,
+            timer: null
+        };
+        if (current && Date.now() - current.timestamp <= GEO_FALLBACK_MAX_AGE_MS) waiter.best = current;
+        geoState.waiters.push(waiter);
+        waiter.timer = setTimeout(function () {
+            if (waiter.done) return;
+            var now = Date.now();
+            var best = waiter.best;
+            if (best && now - best.timestamp <= GEO_FALLBACK_MAX_AGE_MS) {
+                resolveGeoWaiter(waiter, best);
+            } else if (geoState.error) {
+                failGeoWaiter(waiter, geoState.error);
+            } else {
+                failGeoWaiter(waiter, 'Не удалось определить геопозицию.');
+            }
+        }, GEO_WAIT_MS);
+        return waiter;
     }
 
     var MIN_PENDING_MS = 500;
@@ -1643,28 +1781,9 @@
         updateReportBadge();
     }
 
-    function saveMistakeWithCapture(group, item, capture, btn) {
-        if (capture.status === 'failed') {
-            clearActionPending(btn);
-            flashActionFailed(btn);
-            haptic('error');
-            showToast(capture.error || 'Не удалось определить геопозицию.', 'error', 5000);
-            return;
-        }
-        if (capture.status === 'ready') {
-            if (btn && !btn.classList.contains('is-pending')) markActionPending(btn);
-            setBusy(true);
-            finishActionPending(btn, MIN_PENDING_MS, function () {
-                setBusy(false);
-                clearActionPending(btn);
-                addMistakeReport(group, item, capture.point);
-                flashActionAdded('error', item.code);
-                haptic('success');
-            });
-            return;
-        }
+    function saveMistakeWithCapture(group, item, btn) {
         setBusy(true);
-        whenGeoCaptured(capture, function (point) {
+        requestGeoPoint(function (point) {
             finishActionPending(btn, MIN_PENDING_MS, function () {
                 setBusy(false);
                 clearActionPending(btn);
@@ -1687,16 +1806,15 @@
         if (state.busy) return;
         if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
         haptic('tap');
-        var capture = startGeoCapture();
-        if (capture.status === 'failed') {
+        if (!geoSupported()) {
             flashActionFailed(btn);
             haptic('error');
-            showToast(capture.error || 'Не удалось определить геопозицию.', 'error', 5000);
+            showToast('Этот браузер не поддерживает геолокацию.', 'error', 5000);
             return;
         }
         markActionPending(btn);
         setBusy(true);
-        whenGeoCaptured(capture, function (point) {
+        requestGeoPoint(function (point) {
             finishActionPending(btn, MIN_PENDING_MS, function () {
                 setBusy(false);
                 clearActionPending(btn);
@@ -2231,9 +2349,14 @@
         if (state.busy) return;
         if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
         haptic('tap');
-        var capture = startGeoCapture();
-        if (capture.status !== 'failed') markActionPending(btn);
-        saveMistakeWithCapture(group, item, capture, btn);
+        if (!geoSupported()) {
+            flashActionFailed(btn);
+            haptic('error');
+            showToast('Этот браузер не поддерживает геолокацию.', 'error', 5000);
+            return;
+        }
+        markActionPending(btn);
+        saveMistakeWithCapture(group, item, btn);
     }
 
     function getTelegramStartParam() {
@@ -2571,6 +2694,7 @@
 
     function init() {
         if (typeof window.__ekzlistTelegramInit === 'function') window.__ekzlistTelegramInit();
+        startGeoWatch();
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
@@ -2618,8 +2742,15 @@
         syncWakeLockToggle();
         if (wakeLockEnabled) acquireWakeLock();
         document.addEventListener('visibilitychange', function () {
-            if (document.hidden) releaseWakeLock();
-            else if (wakeLockEnabled) acquireWakeLock();
+            if (document.hidden) {
+                releaseWakeLock();
+            } else {
+                if (wakeLockEnabled) acquireWakeLock();
+                startGeoWatch();
+            }
+        });
+        window.addEventListener('pageshow', function () {
+            startGeoWatch();
         });
         document.addEventListener('pointerdown', function () {
             if (wakeLockEnabled) acquireWakeLock();
