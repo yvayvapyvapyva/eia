@@ -420,6 +420,48 @@
             font-size: 12px; font-weight: 800; white-space: nowrap;
         }
         body.busy .error-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
+        .error-btn, .task-btn { position: relative; }
+        .error-btn.is-pending, .task-btn.is-pending { border-color: var(--tg); background: var(--tg-soft-2); }
+        body.busy .error-btn.is-pending, body.busy .task-btn.is-pending { opacity: 1; }
+        .action-spinner {
+            flex: 0 0 auto; width: 16px; height: 16px; margin-left: 4px;
+            border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--tg);
+            animation: spin .8s linear infinite;
+        }
+        @keyframes actionSuccess {
+            0% { box-shadow: 0 0 0 0 rgba(48,209,88,0.55); }
+            45% { box-shadow: 0 0 0 6px rgba(48,209,88,0.16); }
+            100% { box-shadow: 0 0 0 0 rgba(48,209,88,0); }
+        }
+        @keyframes actionFail {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-4px); }
+            40% { transform: translateX(4px); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+        @keyframes actionCountPop {
+            0% { transform: scale(0.7); }
+            50% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+        .error-btn.just-added, .task-btn.just-added {
+            border-color: var(--accent);
+            animation: actionSuccess .85s ease;
+        }
+        .just-added .error-count, .just-added .task-mark { animation: actionCountPop .5s ease; }
+        .error-btn.action-failed, .task-btn.action-failed {
+            border-color: var(--danger);
+            animation: actionFail .4s ease;
+        }
+        .action-check {
+            position: absolute; right: -5px; top: -6px; z-index: 2;
+            width: 20px; height: 20px; border-radius: 50%;
+            background: var(--accent); color: #06210f;
+            font-size: 12px; font-weight: 900; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4); pointer-events: none;
+        }
 
         .busy-bar {
             position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
@@ -1310,6 +1352,85 @@
         return (meters > 30 ? '⚠️ ' : '📍 ') + '±' + meters + ' м';
     }
 
+    function vibrate(pattern) {
+        if (!navigator.vibrate) return;
+        try { navigator.vibrate(pattern); } catch (e) {}
+    }
+
+    function haptic(type) {
+        var wa = window.Telegram && window.Telegram.WebApp;
+        var inTelegram = !!(wa && wa.initData);
+        var hf = inTelegram && wa.HapticFeedback;
+        try {
+            if (type === 'tap' && hf && typeof hf.impactOccurred === 'function') {
+                hf.impactOccurred('light');
+                return;
+            }
+            if (type === 'success' && hf && typeof hf.notificationOccurred === 'function') {
+                hf.notificationOccurred('success');
+                return;
+            }
+            if (type === 'error' && hf && typeof hf.notificationOccurred === 'function') {
+                hf.notificationOccurred('error');
+                return;
+            }
+        } catch (e) {}
+        if (type === 'tap') vibrate(10);
+        else if (type === 'success') vibrate(35);
+        else if (type === 'error') vibrate([30, 40, 30]);
+    }
+
+    function markActionPending(btn) {
+        if (!btn || btn.classList.contains('is-pending')) return;
+        btn.classList.add('is-pending');
+        btn.setAttribute('aria-busy', 'true');
+        var spinner = document.createElement('span');
+        spinner.className = 'action-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        btn.appendChild(spinner);
+    }
+
+    function clearActionPending(btn) {
+        if (!btn) return;
+        btn.classList.remove('is-pending');
+        btn.removeAttribute('aria-busy');
+        var spinner = btn.querySelector('.action-spinner');
+        if (spinner) spinner.remove();
+    }
+
+    function findActionButton(type, code) {
+        var selector = type === 'task' ? '#tasksGrid .task-btn' : '#errorGroups .error-btn';
+        var nodes = document.querySelectorAll(selector);
+        for (var i = 0; i < nodes.length; i++) {
+            var value = type === 'task' ? nodes[i].dataset.task : nodes[i].dataset.code;
+            if (value === code) return nodes[i];
+        }
+        return null;
+    }
+
+    function flashActionAdded(type, code) {
+        var btn = findActionButton(type, code);
+        if (!btn) return;
+        btn.classList.remove('action-failed');
+        btn.classList.add('just-added');
+        var check = document.createElement('span');
+        check.className = 'action-check';
+        check.textContent = '✓';
+        check.setAttribute('aria-hidden', 'true');
+        btn.appendChild(check);
+        setTimeout(function () {
+            btn.classList.remove('just-added');
+            if (check.parentNode) check.parentNode.removeChild(check);
+        }, 900);
+    }
+
+    function flashActionFailed(btn) {
+        if (!btn) return;
+        btn.classList.remove('just-added');
+        btn.classList.add('action-failed');
+        setTimeout(function () { btn.classList.remove('action-failed'); }, 450);
+    }
+
     function showToast(text, type, duration) {
         var el = document.getElementById('toast');
         el.textContent = text;
@@ -1398,10 +1519,11 @@
         }
     }
 
-    function withGeoPoint(callback) {
+    function withGeoPoint(callback, onFail) {
         if (state.busy) return;
         if (!navigator.geolocation) {
             showToast('Этот браузер не поддерживает геолокацию.', 'error');
+            if (onFail) onFail();
             return;
         }
         setBusy(true, 'Определяю геопозицию…');
@@ -1410,6 +1532,7 @@
             if (!c) {
                 setBusy(false);
                 showToast('Не удалось получить координаты.', 'error');
+                if (onFail) onFail();
                 return;
             }
             var point = {
@@ -1423,6 +1546,7 @@
         }, function (err) {
             setBusy(false);
             showToast(geoErrorMessage(err), 'error', 5000);
+            if (onFail) onFail();
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
@@ -1443,26 +1567,42 @@
         updateReportBadge();
     }
 
-    function saveMistakeWithCapture(group, item, capture) {
+    function saveMistakeWithCapture(group, item, capture, btn) {
         if (capture.status === 'failed') {
+            clearActionPending(btn);
+            flashActionFailed(btn);
+            haptic('error');
             showToast(capture.error || 'Не удалось определить геопозицию.', 'error', 5000);
             return;
         }
         if (capture.status === 'ready') {
+            clearActionPending(btn);
             addMistakeReport(group, item, capture.point);
+            flashActionAdded('error', item.code);
+            haptic('success');
             return;
         }
         setBusy(true, 'Определяю геопозицию…');
         whenGeoCaptured(capture, function (point) {
             setBusy(false);
+            clearActionPending(btn);
             addMistakeReport(group, item, point);
+            flashActionAdded('error', item.code);
+            haptic('success');
         }, function (message) {
             setBusy(false);
+            clearActionPending(btn);
+            flashActionFailed(btn);
+            haptic('error');
             showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
         });
     }
 
-    function handleTaskClick(task) {
+    function handleTaskClick(task, btn) {
+        if (state.busy) return;
+        if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
+        haptic('tap');
+        markActionPending(btn);
         withGeoPoint(function (point) {
             state.reports.push({
                 id: makeReportId(),
@@ -1477,6 +1617,12 @@
             saveReports();
             renderTasks();
             updateReportBadge();
+            flashActionAdded('task', task.code);
+            haptic('success');
+        }, function () {
+            clearActionPending(btn);
+            flashActionFailed(btn);
+            haptic('error');
         });
     }
 
@@ -1832,7 +1978,7 @@
                 btn.appendChild(mark);
             }
             btn.addEventListener('click', function () {
-                handleTaskClick(task);
+                handleTaskClick(task, btn);
             });
             grid.appendChild(btn);
         });
@@ -1922,7 +2068,7 @@
                         btn.appendChild(badge);
                     }
                     btn.addEventListener('click', function () {
-                        handleErrorSelect(group, item);
+                        handleErrorSelect(group, item, btn);
                     });
                     list.appendChild(btn);
                 });
@@ -1933,10 +2079,13 @@
         saveOpenErrorGroups(container);
     }
 
-    function handleErrorSelect(group, item) {
+    function handleErrorSelect(group, item, btn) {
         if (state.busy) return;
+        if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
+        haptic('tap');
         var capture = startGeoCapture();
-        saveMistakeWithCapture(group, item, capture);
+        if (capture.status === 'pending') markActionPending(btn);
+        saveMistakeWithCapture(group, item, capture, btn);
     }
 
     function getTelegramStartParam() {
