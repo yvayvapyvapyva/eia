@@ -317,7 +317,13 @@
             padding: 8px 10px;
         }
         .tasks-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: 9px; }
-        .errors-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
+        .errors-pane { padding-top: 0; padding-bottom: calc(8px + var(--safe-bottom)); }
+        .errors-sticky {
+            position: sticky; top: 0; z-index: 20;
+            margin: 0 -10px 10px; padding: calc(10px + var(--safe-top)) 10px 8px;
+            background: var(--bg);
+        }
+        .errors-sticky .pane-head { margin-bottom: 6px; }
         .pane-head {
             flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
@@ -328,7 +334,7 @@
             letter-spacing: 0.5px; color: var(--muted);
         }
         .error-tabs {
-            display: flex; align-items: stretch; gap: 6px; margin-bottom: 10px;
+            display: flex; align-items: stretch; gap: 6px;
         }
         .error-tab {
             position: relative; flex: 1 1 0; min-width: 0; min-height: 54px;
@@ -789,10 +795,12 @@
 
 <main class="split" id="errorsTabScreen">
     <section class="pane errors-pane" id="errorsPane">
-        <div class="pane-head">
-            <div class="pane-title" id="errorsTitle">Ошибки</div>
+        <div class="errors-sticky" id="errorsSticky">
+            <div class="pane-head">
+                <div class="pane-title" id="errorsTitle">Ошибки</div>
+            </div>
+            <div class="error-tabs" id="errorTabs" role="tablist" aria-label="Штрафные баллы"></div>
         </div>
-        <div class="error-tabs" id="errorTabs" role="tablist" aria-label="Штрафные баллы"></div>
         <div class="error-groups" id="errorGroups"></div>
     </section>
 </main>
