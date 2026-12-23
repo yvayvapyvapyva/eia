@@ -1568,7 +1568,6 @@
 
     var GEO_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
     var GEO_FRESH_MS = 12000;
-    var GEO_GOOD_ACCURACY_M = 30;
     var GEO_FALLBACK_MAX_AGE_MS = 60000;
     var GEO_WAIT_MS = 15000;
 
@@ -1614,8 +1613,7 @@
 
     function isGeoPointUsable(point) {
         if (!point) return false;
-        if (Date.now() - point.timestamp > GEO_FRESH_MS) return false;
-        return point.accuracy == null || point.accuracy <= GEO_GOOD_ACCURACY_M;
+        return Date.now() - point.timestamp <= GEO_FRESH_MS;
     }
 
     function reportGeoPoint(point, eventTimestamp) {
