@@ -945,10 +945,12 @@
     <button type="button" class="pill-btn" data-screen="errors" aria-label="Ошибки" title="Ошибки">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 20h18L12 4z"></path><path d="M12 10v4"></path><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"></circle></svg>
         <span class="pill-label">Ошибки</span>
+        <span class="pill-badge" id="errorCountBadge" hidden></span>
     </button>
     <button type="button" class="pill-btn" data-screen="tasks" aria-label="Задания" title="Задания">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>
         <span class="pill-label">Задания</span>
+        <span class="pill-badge" id="taskCountBadge" hidden></span>
     </button>
     <button type="button" class="pill-btn" data-screen="report" aria-label="Отчёт" title="Отчёт">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5"></path><path d="M10 12h5M10 16h5"></path></svg>
@@ -1911,12 +1913,24 @@
         });
     }
 
+    function setPillBadge(id, count) {
+        var badge = document.getElementById(id);
+        if (!badge) return;
+        badge.hidden = count === 0;
+        badge.textContent = count > 99 ? '99+' : String(count);
+    }
+
     function updateReportBadge() {
-        var reportCount = document.getElementById('reportCount');
-        var count = activeReports().length;
-        if (!reportCount) return;
-        reportCount.hidden = count === 0;
-        reportCount.textContent = count > 99 ? '99+' : String(count);
+        var reports = activeReports();
+        var errors = 0;
+        var tasks = 0;
+        reports.forEach(function (r) {
+            if (r.type === 'error') errors += 1;
+            else if (r.type === 'task') tasks += 1;
+        });
+        setPillBadge('reportCount', reports.length);
+        setPillBadge('errorCountBadge', errors);
+        setPillBadge('taskCountBadge', tasks);
     }
 
     var pillIndicatorScreen = '';
