@@ -761,14 +761,40 @@
         }
         body.pill-visible .map-nav { bottom: calc(82px + var(--safe-bottom)); }
         body.pill-visible .map-info { bottom: calc(136px + var(--safe-bottom)); }
-        .map-marker { position: absolute; top: 0; left: 0; width: 44px; height: 44px; cursor: pointer; will-change: transform; }
-        .map-marker.selected { z-index: 2; }
+        .map-marker { position: absolute; top: 0; left: 0; width: 44px; height: 44px; cursor: pointer; will-change: transform; z-index: 2; }
+        .map-marker.selected { z-index: 3; }
         .map-marker.draggable { cursor: grab; touch-action: none; }
         .map-marker.draggable .map-pin { box-shadow: 0 0 0 3px rgba(255,255,255,0.45), 0 4px 14px rgba(0,0,0,0.6); }
-        .map-marker.dragging { z-index: 3; cursor: grabbing; }
+        .map-marker.dragging { z-index: 4; cursor: grabbing; }
         .map-marker.dragging .map-pin {
             transform: translate(-50%, -50%) scale(1.16);
             box-shadow: 0 0 0 5px rgba(255,255,255,0.5), 0 8px 20px rgba(0,0,0,0.65);
+        }
+        .map-live-marker {
+            position: absolute; top: 0; left: 0; width: 44px; height: 44px;
+            z-index: 1; pointer-events: none; will-change: transform;
+        }
+        .map-live-marker::before {
+            content: ''; position: absolute; left: 50%; top: 50%;
+            width: 20px; height: 20px; border-radius: 50%;
+            background: rgba(42,171,238,0.38);
+            transform: translate(-50%, -50%);
+            animation: liveGeoPulse 2s ease-out infinite;
+        }
+        .map-live-dot {
+            position: absolute; left: 50%; top: 50%;
+            width: 16px; height: 16px; border-radius: 50%;
+            transform: translate(-50%, -50%);
+            background: #2aabee; border: 3px solid #fff;
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.45);
+        }
+        @keyframes liveGeoPulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.55; }
+            70% { opacity: 0.12; }
+            100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .map-live-marker::before { animation: none; opacity: 0.25; }
         }
         .map-pin {
             position: absolute; left: 50%; top: 50%;
@@ -963,6 +989,7 @@
     var reportMapSelected = null;
     var mapFocusIndex = null;
     var mapEditIndex = null;
+    var liveGeoMarker = null;
     var wakeLockEnabled = loadWakeLockEnabled();
     var wakeLock = null;
     var wakeLockPending = false;
@@ -1712,6 +1739,7 @@
         geoState.error = null;
         geoState.launchErrorShown = false;
         flushGeoWaiters();
+        syncLiveGeoMarker();
     }
 
     function handleGeoWatchError(err) {
@@ -1721,6 +1749,7 @@
             var hadWaiters = geoState.waiters.length > 0;
             stopGeoWatch();
             failAllGeoWaiters(message);
+            removeLiveGeoMarker();
             if (!hadWaiters && !geoState.launchErrorShown) {
                 geoState.launchErrorShown = true;
                 showToast(message, 'error', 5000);
@@ -2612,6 +2641,7 @@
                 if (target && target.closest && target.closest('.maplibregl-marker')) return;
                 clearMapSelection();
             });
+            syncLiveGeoMarker();
             return reportMap;
         }).catch(function (err) {
             reportMapReady = null;
@@ -2674,6 +2704,37 @@
         meta.className = 'map-info-meta';
         meta.textContent = metaText;
         info.appendChild(meta);
+    }
+
+    function removeLiveGeoMarker() {
+        if (!liveGeoMarker) return;
+        if (reportMap) {
+            try { reportMap.removeChild(liveGeoMarker); } catch (e) {}
+        }
+        liveGeoMarker = null;
+    }
+
+    function syncLiveGeoMarker() {
+        if (!reportMap || typeof ymaps3 === 'undefined') return;
+        var point = geoState.point;
+        if (!point) return;
+        var coords = [Number(point.lon), Number(point.lat)];
+        if (!isFinite(coords[0]) || !isFinite(coords[1])) return;
+        if (!liveGeoMarker) {
+            var el = document.createElement('div');
+            el.className = 'map-live-marker';
+            el.setAttribute('aria-hidden', 'true');
+            var dot = document.createElement('span');
+            dot.className = 'map-live-dot';
+            el.appendChild(dot);
+            liveGeoMarker = new ymaps3.YMapMarker({
+                coordinates: coords,
+                draggable: false
+            }, el);
+            reportMap.addChild(liveGeoMarker);
+        } else if (typeof liveGeoMarker.setLngLat === 'function') {
+            liveGeoMarker.setLngLat(coords);
+        }
     }
 
     function syncMapMarkerDragState() {
@@ -2843,6 +2904,7 @@
             reportMap.addChild(marker);
             reportMapMarkers.push({ marker: marker, el: el, index: index });
         });
+        syncLiveGeoMarker();
         syncMapMarkerDragState();
         renderMapInfo(null);
         updateMapNav();
