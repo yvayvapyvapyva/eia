@@ -432,6 +432,7 @@
             box-shadow: var(--floating-shadow); color: var(--text);
         }
         .share-modal-title { font-size: 16px; font-weight: 800; line-height: 1.25; }
+        .confirm-text { font-size: 14px; line-height: 1.4; color: var(--muted); }
         .share-link-text {
             width: 100%; min-height: 112px; resize: none;
             padding: 11px 12px; border-radius: 12px;
@@ -443,14 +444,15 @@
         }
         .share-link-text:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .share-modal-actions { display: flex; flex-direction: column; gap: 8px; }
-        .share-copy-btn, .share-cancel-btn {
+        .share-copy-btn, .share-cancel-btn, .confirm-delete-btn {
             width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px;
             font-family: inherit; font-size: 15px; font-weight: 800;
             cursor: pointer; touch-action: manipulation;
             transition: transform .15s ease, background .15s ease;
         }
-        .share-copy-btn:active, .share-cancel-btn:active { transform: scale(0.98); }
+        .share-copy-btn:active, .share-cancel-btn:active, .confirm-delete-btn:active { transform: scale(0.98); }
         .share-copy-btn { border: 1px solid var(--tg-border); background: var(--tg); color: #fff; }
+        .confirm-delete-btn { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger-text); }
         .share-cancel-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 700; }
         .stats-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
         .stats-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -897,6 +899,17 @@
         <div class="share-modal-actions">
             <button class="share-copy-btn" id="shareCopyBtn" type="button">Скопировать в буфер</button>
             <button class="share-cancel-btn" id="shareCancelBtn" type="button">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<div class="share-modal" id="confirmModal" hidden>
+    <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="share-modal-title" id="confirmTitle">Удалить метку?</div>
+        <div class="confirm-text" id="confirmText">Запись будет удалена из отчёта.</div>
+        <div class="share-modal-actions">
+            <button class="confirm-delete-btn" id="confirmDeleteBtn" type="button">Удалить</button>
+            <button class="share-cancel-btn" id="confirmCancelBtn" type="button">Отмена</button>
         </div>
     </div>
 </div>
@@ -1987,6 +2000,31 @@
         updateReportBadge();
     }
 
+    var pendingDeleteIndex = null;
+
+    function openConfirmDelete(index) {
+        var modal = document.getElementById('confirmModal');
+        if (!modal) return;
+        pendingDeleteIndex = index;
+        modal.hidden = false;
+        var cancel = document.getElementById('confirmCancelBtn');
+        if (cancel) {
+            try { cancel.focus({ preventScroll: true }); } catch (e) { cancel.focus(); }
+        }
+    }
+
+    function closeConfirmDelete() {
+        var modal = document.getElementById('confirmModal');
+        if (modal) modal.hidden = true;
+        pendingDeleteIndex = null;
+    }
+
+    function confirmDeleteReport() {
+        var index = pendingDeleteIndex;
+        closeConfirmDelete();
+        if (index != null) deleteReport(index);
+    }
+
     function deleteReport(index) {
         if (state.sharedReports) return;
         if (index < 0 || index >= state.reports.length) return;
@@ -2094,7 +2132,7 @@
                 del.textContent = '×';
                 del.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    deleteReport(index);
+                    openConfirmDelete(index);
                 });
                 actions.appendChild(del);
                 head.appendChild(actions);
@@ -2891,6 +2929,10 @@
         document.getElementById('statsBtn').addEventListener('click', openStats);
         document.getElementById('statsBackBtn').addEventListener('click', closeStats);
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('confirmModal').hidden) {
+                closeConfirmDelete();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('shareModal').hidden) {
                 closeShareModal();
                 return;
@@ -2902,6 +2944,11 @@
         document.getElementById('shareCancelBtn').addEventListener('click', closeShareModal);
         document.getElementById('shareModal').addEventListener('click', function (e) {
             if (e.target === this) closeShareModal();
+        });
+        document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDeleteReport);
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmDelete);
+        document.getElementById('confirmModal').addEventListener('click', function (e) {
+            if (e.target === this) closeConfirmDelete();
         });
         document.getElementById('mapModeBtn').addEventListener('click', function () {
             var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
