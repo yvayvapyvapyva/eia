@@ -397,6 +397,43 @@
         .stats-title { flex: 1; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); }
         .stats-head-spacer { width: 44px; flex: 0 0 auto; }
         .stats-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px; }
+
+        .share-modal {
+            position: fixed; inset: 0; z-index: 110;
+            display: flex; align-items: center; justify-content: center;
+            padding: calc(16px + var(--safe-top)) 12px calc(16px + var(--safe-bottom));
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .share-modal-card {
+            width: min(440px, 100%); max-height: 100%;
+            display: flex; flex-direction: column; gap: 12px;
+            padding: 16px; border-radius: 18px;
+            background: var(--panel); border: 1px solid var(--border);
+            box-shadow: var(--floating-shadow); color: var(--text);
+        }
+        .share-modal-title { font-size: 16px; font-weight: 800; line-height: 1.25; }
+        .share-link-text {
+            width: 100%; min-height: 112px; resize: none;
+            padding: 11px 12px; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 13px; line-height: 1.45;
+            -webkit-user-select: text; user-select: text;
+            overflow-wrap: anywhere; word-break: break-all;
+        }
+        .share-link-text:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
+        .share-modal-actions { display: flex; flex-direction: column; gap: 8px; }
+        .share-copy-btn, .share-cancel-btn {
+            width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px;
+            font-family: inherit; font-size: 15px; font-weight: 800;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .15s ease, background .15s ease;
+        }
+        .share-copy-btn:active, .share-cancel-btn:active { transform: scale(0.98); }
+        .share-copy-btn { border: 1px solid var(--tg-border); background: var(--tg); color: #fff; }
+        .share-cancel-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 700; }
         .stats-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
         .stats-chips { display: flex; flex-wrap: wrap; gap: 6px; }
         .stats-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); padding: 10px 12px; }
@@ -813,6 +850,17 @@
     </div>
     <div class="stats-body" id="statsBody"></div>
 </section>
+
+<div class="share-modal" id="shareModal" hidden>
+    <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+        <div class="share-modal-title" id="shareModalTitle">Ссылка на отчёт</div>
+        <textarea class="share-link-text" id="shareLinkText" readonly rows="4" spellcheck="false" autocomplete="off" aria-label="Ссылка на отчёт"></textarea>
+        <div class="share-modal-actions">
+            <button class="share-copy-btn" id="shareCopyBtn" type="button">Скопировать в буфер</button>
+            <button class="share-cancel-btn" id="shareCancelBtn" type="button">Отмена</button>
+        </div>
+    </div>
+</div>
 
 <nav class="bottom-pill" id="bottomPill" aria-label="Навигация">
     <span class="pill-indicator" id="pillIndicator" aria-hidden="true"></span>
@@ -2205,6 +2253,64 @@
         return location.href.split('#')[0] + '#report=' + encoded;
     }
 
+    var shareModalUrl = '';
+
+    function selectShareLink() {
+        var text = document.getElementById('shareLinkText');
+        if (!text) return;
+        try { text.focus({ preventScroll: true }); } catch (e) { text.focus(); }
+        text.select();
+        try { text.setSelectionRange(0, text.value.length); } catch (e) {}
+    }
+
+    function openShareModal(url) {
+        var modal = document.getElementById('shareModal');
+        var text = document.getElementById('shareLinkText');
+        if (!modal || !text) return;
+        shareModalUrl = url;
+        text.value = url;
+        modal.hidden = false;
+        selectShareLink();
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(selectShareLink);
+        }
+    }
+
+    function closeShareModal() {
+        var modal = document.getElementById('shareModal');
+        if (modal) modal.hidden = true;
+        shareModalUrl = '';
+    }
+
+    function copyShareLink() {
+        var text = document.getElementById('shareLinkText');
+        var url = text ? text.value : shareModalUrl;
+        if (!url) return;
+        selectShareLink();
+        function success() {
+            closeShareModal();
+            showToast('Ссылка на отчёт скопирована.', 'success', 2600);
+        }
+        function fallbackCopy() {
+            var ok = false;
+            try {
+                selectShareLink();
+                ok = document.execCommand('copy');
+            } catch (e) {}
+            if (ok) {
+                success();
+            } else {
+                selectShareLink();
+                showToast('Не удалось скопировать автоматически. Скопируйте выделенный текст.', 'error', 4500);
+            }
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(url).then(success).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
+    }
+
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
@@ -2215,16 +2321,7 @@
             showToast('Не удалось сформировать ссылку на отчёт.', 'error');
             return;
         }
-        function fallback() {
-            window.prompt('Скопируйте ссылку на отчёт:', url);
-        }
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(url).then(function () {
-                showToast('Ссылка на отчёт скопирована.', 'success', 2600);
-            }).catch(fallback);
-        } else {
-            fallback();
-        }
+        openShareModal(url);
     }
 
     function applySharedFromHash() {
@@ -2511,9 +2608,18 @@
         document.getElementById('statsBtn').addEventListener('click', openStats);
         document.getElementById('statsBackBtn').addEventListener('click', closeStats);
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('shareModal').hidden) {
+                closeShareModal();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('statsScreen').hidden) closeStats();
         });
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
+        document.getElementById('shareCopyBtn').addEventListener('click', copyShareLink);
+        document.getElementById('shareCancelBtn').addEventListener('click', closeShareModal);
+        document.getElementById('shareModal').addEventListener('click', function (e) {
+            if (e.target === this) closeShareModal();
+        });
         document.getElementById('mapModeBtn').addEventListener('click', function () {
             var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
             var next = mode === 'sat' ? 'hybrid' : (mode === 'hybrid' ? 'map' : 'sat');
