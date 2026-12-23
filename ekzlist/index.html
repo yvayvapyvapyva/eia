@@ -316,9 +316,8 @@
             display: flex; flex-direction: column;
             padding: 8px 10px;
         }
-        .tasks-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(9px + var(--safe-bottom)); }
+        .tasks-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: 9px; }
         .errors-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
-        .settings-pane { padding-bottom: calc(8px + var(--safe-bottom)); }
         .pane-head {
             flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
@@ -675,8 +674,8 @@
         .report-del:active { transform: scale(0.94); background: var(--danger-soft); }
         .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
         .map-screen {
-            position: fixed; top: 0; left: 0; right: 0; bottom: auto; z-index: 90;
-            width: 100%; height: 100vh; height: 100dvh; height: var(--app-height, 100dvh);
+            position: fixed; inset: 0; z-index: 90;
+            width: 100%; height: 100vh; height: 100dvh;
             max-width: none; margin: 0; padding: 0; background: #111;
         }
         .map-wrap { position: relative; width: 100%; height: 100%; border-radius: 0; overflow: hidden; border: none; background: #111; }
@@ -1775,15 +1774,6 @@
         positionPillIndicator(document.querySelector('#bottomPill .pill-btn.active:not([hidden])'), false);
     }
 
-    function updateAppHeight() {
-        var height = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
-        if (!height) return;
-        document.documentElement.style.setProperty('--app-height', height + 'px');
-        if (reportMap && reportMap._map) {
-            try { reportMap._map.resize(); } catch (e) {}
-        }
-    }
-
     function updatePill() {
         var shared = !!state.sharedReports;
         var pill = document.getElementById('bottomPill');
@@ -1831,7 +1821,6 @@
         if (isReport) renderReportScreen();
         if (isSettings) syncPickCheckboxes();
         if (isMap) {
-            updateAppHeight();
             ensureReportMap().then(function () {
                 if (state.screen !== 'map') return;
                 if (reportMap && reportMap._map) {
@@ -2596,21 +2585,10 @@
                 window.scrollTo(0, 0);
             });
         });
-        updateAppHeight();
-        window.addEventListener('resize', function () {
-            updateAppHeight();
-            syncPillIndicatorPosition();
-        });
+        window.addEventListener('resize', syncPillIndicatorPosition);
         window.addEventListener('orientationchange', function () {
-            updateAppHeight();
-            setTimeout(function () {
-                updateAppHeight();
-                syncPillIndicatorPosition();
-            }, 120);
+            setTimeout(syncPillIndicatorPosition, 120);
         });
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', updateAppHeight);
-        }
         if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
             document.fonts.ready.then(syncPillIndicatorPosition);
         }
