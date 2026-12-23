@@ -327,31 +327,36 @@
             font-size: 12px; font-weight: 800; text-transform: uppercase;
             letter-spacing: 0.5px; color: var(--muted);
         }
-        .error-groups { display: flex; flex-direction: column; gap: 8px; }
-        .error-group {
-            border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
-            overflow: hidden;
+        .error-tabs {
+            display: flex; align-items: stretch; gap: 6px; margin-bottom: 10px;
         }
-        .error-group-head {
-            min-height: 52px; padding: 12px 14px; cursor: pointer; user-select: none;
-            display: flex; align-items: center; gap: 8px; list-style: none;
-            font-size: 14px; font-weight: 800; color: var(--text);
-            touch-action: manipulation;
+        .error-tab {
+            position: relative; flex: 1 1 0; min-width: 0; min-height: 54px;
+            padding: 6px 3px 5px; border-radius: 13px;
+            border: 1px solid var(--border); background: var(--panel);
+            color: var(--muted); cursor: pointer; touch-action: manipulation;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+            transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease;
         }
-        .error-group-head:active { background: var(--surface-hover); }
-        .error-group-head::-webkit-details-marker { display: none; }
-        .error-group-head::after {
-            content: '›'; margin-left: auto; font-size: 22px; line-height: 1;
-            color: var(--muted); transform: rotate(0deg); transition: transform .15s ease;
+        .error-tab:active { transform: scale(0.95); }
+        .error-tab-num {
+            font-size: 17px; font-weight: 800; line-height: 1.05;
+            font-variant-numeric: tabular-nums;
         }
-        .error-group[open] .error-group-head::after { transform: rotate(90deg); }
-        .error-group-count {
-            flex: 0 0 auto; padding: 2px 6px; border-radius: 999px;
+        .error-tab-unit { font-size: 9px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+        .error-tab.active {
+            background: var(--danger-soft); border-color: var(--danger-border);
+            color: var(--danger-text);
+        }
+        .error-tab-count {
+            position: absolute; top: 4px; right: 4px;
+            min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
             background: var(--danger-soft); color: var(--danger-text);
-            font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+            font-size: 9px; font-weight: 800; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
         }
-        .error-group-list { padding: 0 8px 10px; }
-        .error-group-empty { padding: 0 14px 14px; color: var(--muted); font-size: 13px; }
+        .error-tab.active .error-tab-count { background: var(--danger-soft-2); }
+        .error-groups { display: flex; flex-direction: column; gap: 8px; }
 
         .tasks-grid {
             display: flex; flex-direction: column; gap: 7px;
@@ -787,6 +792,7 @@
         <div class="pane-head">
             <div class="pane-title" id="errorsTitle">Ошибки</div>
         </div>
+        <div class="error-tabs" id="errorTabs" role="tablist" aria-label="Штрафные баллы"></div>
         <div class="error-groups" id="errorGroups"></div>
     </section>
 </main>
@@ -911,8 +917,8 @@
     var ENABLED_KEY = 'tgbot_enabled_v2';
     var THEME_KEY = 'tgbot_theme_v1';
     var WAKE_LOCK_KEY = 'tgbot_wakelock_v1';
-    var ERROR_GROUPS_KEY = 'tgbot_error_groups_open_v1';
-    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', busy: false, toastTimer: null };
+    var ERROR_POINTS_KEY = 'tgbot_error_points_v1';
+    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', errorPoints: loadSelectedErrorPoints(), busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
@@ -1182,24 +1188,18 @@
         }
     }
 
-    function loadOpenErrorGroups() {
-        var result = {};
+    function loadSelectedErrorPoints() {
         try {
-            var arr = JSON.parse(localStorage.getItem(ERROR_GROUPS_KEY) || '[]');
-            if (Array.isArray(arr)) {
-                arr.forEach(function (points) { result[String(points)] = true; });
-            }
+            var raw = localStorage.getItem(ERROR_POINTS_KEY);
+            if (raw == null || raw === '') return null;
+            var points = Number(raw);
+            if (isFinite(points) && points > 0) return points;
         } catch (e) {}
-        return result;
+        return null;
     }
 
-    function saveOpenErrorGroups(container) {
-        if (!container) return;
-        var open = [];
-        container.querySelectorAll('details.error-group[open]').forEach(function (details) {
-            open.push(String(details.dataset.points));
-        });
-        try { localStorage.setItem(ERROR_GROUPS_KEY, JSON.stringify(open)); } catch (e) {}
+    function saveSelectedErrorPoints(points) {
+        try { localStorage.setItem(ERROR_POINTS_KEY, String(points)); } catch (e) {}
     }
 
     function loadEnabled() {
@@ -2258,89 +2258,108 @@
 
     function renderErrors() {
         var container = document.getElementById('errorGroups');
+        var tabs = document.getElementById('errorTabs');
         var title = document.getElementById('errorsTitle');
-        if (!container || !title) return;
-        var openGroups = loadOpenErrorGroups();
-        var existing = container.querySelectorAll('details.error-group');
-        if (existing.length) {
-            openGroups = {};
-            existing.forEach(function (details) {
-                if (details.open) openGroups[details.dataset.points] = true;
-            });
-        }
+        if (!container || !tabs || !title) return;
         container.innerHTML = '';
+        tabs.innerHTML = '';
         var groups = window.TGBOT_ERROR_GROUPS || [];
         title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
+        if (!groups.length) {
+            var emptyAll = document.createElement('div');
+            emptyAll.className = 'empty-state';
+            emptyAll.textContent = 'Нет доступных ошибок';
+            container.appendChild(emptyAll);
+            return;
+        }
+        var selected = null;
         groups.forEach(function (group) {
-            var details = document.createElement('details');
-            details.className = 'error-group';
-            details.dataset.points = String(group.points);
-            if (openGroups[String(group.points)]) details.open = true;
-            details.addEventListener('toggle', function () {
-                saveOpenErrorGroups(container);
-            });
+            if (!selected && String(group.points) === String(state.errorPoints)) selected = group;
+        });
+        if (!selected) selected = groups[0];
+        state.errorPoints = selected.points;
+        saveSelectedErrorPoints(selected.points);
 
+        groups.forEach(function (group) {
+            var points = Number(group.points) || 0;
+            var isActive = String(group.points) === String(selected.points);
             var madeCount = 0;
             (group.items || []).forEach(function (item) {
                 madeCount += errorCount(item.code);
             });
-            var summary = document.createElement('summary');
-            summary.className = 'error-group-head';
-            var label = document.createElement('span');
-            label.textContent = pluralPoints(Number(group.points) || 0);
-            summary.appendChild(label);
+            var tab = document.createElement('button');
+            tab.type = 'button';
+            tab.className = 'error-tab' + (isActive ? ' active' : '');
+            tab.dataset.points = String(group.points);
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            tab.setAttribute('aria-label', pluralPoints(points) + (madeCount > 0 ? ', отмечено ' + madeCount : ''));
+            var num = document.createElement('span');
+            num.className = 'error-tab-num';
+            num.textContent = String(points);
+            var unit = document.createElement('span');
+            unit.className = 'error-tab-unit';
+            unit.textContent = pluralPoints(points).split(' ').slice(1).join(' ');
+            tab.appendChild(num);
+            tab.appendChild(unit);
             if (madeCount > 0) {
-                var groupCount = document.createElement('span');
-                groupCount.className = 'error-group-count';
-                groupCount.textContent = '×' + (madeCount > 99 ? '99+' : madeCount);
-                summary.appendChild(groupCount);
+                var tabCount = document.createElement('span');
+                tabCount.className = 'error-tab-count';
+                tabCount.textContent = '×' + (madeCount > 99 ? '99+' : madeCount);
+                tab.appendChild(tabCount);
             }
-            details.appendChild(summary);
-
-            var enabledItems = (group.items || []).filter(function (item) {
-                return isErrorEnabled(item.code);
+            tab.addEventListener('click', function () {
+                if (String(state.errorPoints) === String(group.points)) return;
+                state.errorPoints = group.points;
+                saveSelectedErrorPoints(group.points);
+                renderErrors();
+                window.scrollTo(0, 0);
             });
-            if (!enabledItems.length) {
-                var empty = document.createElement('div');
-                empty.className = 'error-group-empty';
-                empty.textContent = 'Нет выбранных нарушений';
-                details.appendChild(empty);
-            } else {
-                var list = document.createElement('div');
-                list.className = 'error-list error-group-list';
-                enabledItems.forEach(function (item) {
-                    var count = errorCount(item.code);
-                    var btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'error-btn' + (count > 0 ? ' used' : '');
-                    btn.dataset.code = item.code;
-
-                    var code = document.createElement('span');
-                    code.className = 'error-code';
-                    code.textContent = item.code;
-
-                    var text = document.createElement('span');
-                    text.className = 'error-text';
-                    text.textContent = item.title;
-
-                    btn.appendChild(code);
-                    btn.appendChild(text);
-                    if (count > 0) {
-                        var badge = document.createElement('span');
-                        badge.className = 'error-count';
-                        badge.textContent = '×' + count;
-                        btn.appendChild(badge);
-                    }
-                    btn.addEventListener('click', function () {
-                        handleErrorSelect(group, item, btn);
-                    });
-                    list.appendChild(btn);
-                });
-                details.appendChild(list);
-            }
-            container.appendChild(details);
+            tabs.appendChild(tab);
         });
-        saveOpenErrorGroups(container);
+
+        var enabledItems = (selected.items || []).filter(function (item) {
+            return isErrorEnabled(item.code);
+        });
+        if (!enabledItems.length) {
+            var empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'Нет выбранных нарушений';
+            container.appendChild(empty);
+            return;
+        }
+        var list = document.createElement('div');
+        list.className = 'error-list';
+        list.setAttribute('role', 'tabpanel');
+        enabledItems.forEach(function (item) {
+            var count = errorCount(item.code);
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'error-btn' + (count > 0 ? ' used' : '');
+            btn.dataset.code = item.code;
+
+            var code = document.createElement('span');
+            code.className = 'error-code';
+            code.textContent = item.code;
+
+            var text = document.createElement('span');
+            text.className = 'error-text';
+            text.textContent = item.title;
+
+            btn.appendChild(code);
+            btn.appendChild(text);
+            if (count > 0) {
+                var badge = document.createElement('span');
+                badge.className = 'error-count';
+                badge.textContent = '×' + count;
+                btn.appendChild(badge);
+            }
+            btn.addEventListener('click', function () {
+                handleErrorSelect(selected, item, btn);
+            });
+            list.appendChild(btn);
+        });
+        container.appendChild(list);
     }
 
     function handleErrorSelect(group, item, btn) {
