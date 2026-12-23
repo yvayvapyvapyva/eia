@@ -204,7 +204,6 @@
             padding-bottom: calc(16px + var(--safe-bottom));
         }
         body.pill-visible { padding-bottom: calc(94px + var(--safe-bottom)); }
-        body.pill-visible .busy-bar { bottom: calc(88px + var(--safe-bottom)); }
         body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
         body.map-fullscreen, body.stats-fullscreen { overflow: hidden; }
         button, input { font: inherit; }
@@ -433,6 +432,11 @@
             45% { box-shadow: 0 0 0 6px rgba(48,209,88,0.16); }
             100% { box-shadow: 0 0 0 0 rgba(48,209,88,0); }
         }
+        @keyframes actionSuccessError {
+            0% { box-shadow: 0 0 0 0 rgba(255,69,58,0.55); }
+            45% { box-shadow: 0 0 0 6px rgba(255,69,58,0.16); }
+            100% { box-shadow: 0 0 0 0 rgba(255,69,58,0); }
+        }
         @keyframes actionFail {
             0%, 100% { transform: translateX(0); }
             20% { transform: translateX(-4px); }
@@ -445,7 +449,11 @@
             50% { transform: scale(1.25); }
             100% { transform: scale(1); }
         }
-        .error-btn.just-added, .task-btn.just-added {
+        .error-btn.just-added {
+            border-color: var(--danger);
+            animation: actionSuccessError .85s ease;
+        }
+        .task-btn.just-added {
             border-color: var(--accent);
             animation: actionSuccess .85s ease;
         }
@@ -462,22 +470,7 @@
             display: flex; align-items: center; justify-content: center;
             box-shadow: 0 2px 8px rgba(0,0,0,0.4); pointer-events: none;
         }
-
-        .busy-bar {
-            position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom));
-            transform: translateX(-50%) translateY(20px);
-            z-index: 80; display: none; align-items: center; gap: 10px;
-            padding: 11px 16px; border-radius: 999px;
-            background: var(--floating-bg); border: 1px solid var(--border);
-            box-shadow: var(--floating-shadow);
-            font-size: 14px; font-weight: 700; white-space: nowrap;
-        }
-        .busy-bar.visible { display: flex; transform: translateX(-50%) translateY(0); }
-        .spinner {
-            width: 16px; height: 16px; border-radius: 50%;
-            border: 2px solid var(--border); border-top-color: var(--tg);
-            animation: spin .8s linear infinite; flex: 0 0 auto;
-        }
+        .error-btn .action-check { background: var(--danger); color: #fff; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
@@ -806,7 +799,6 @@
     </button>
 </nav>
 
-<div class="busy-bar" id="busyBar"><span class="spinner"></span><span id="busyText">Определяю геопозицию…</span></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
@@ -1441,16 +1433,9 @@
         }, duration || 3600);
     }
 
-    function setBusy(on, text) {
+    function setBusy(on) {
         state.busy = !!on;
         document.body.classList.toggle('busy', !!on);
-        var bar = document.getElementById('busyBar');
-        if (on) {
-            document.getElementById('busyText').textContent = text || 'Определяю геопозицию…';
-            bar.classList.add('visible');
-        } else {
-            bar.classList.remove('visible');
-        }
     }
 
     function geoErrorMessage(err) {
@@ -1526,7 +1511,7 @@
             if (onFail) onFail();
             return;
         }
-        setBusy(true, 'Определяю геопозицию…');
+        setBusy(true);
         navigator.geolocation.getCurrentPosition(function (pos) {
             var c = pos && pos.coords;
             if (!c) {
@@ -1582,7 +1567,7 @@
             haptic('success');
             return;
         }
-        setBusy(true, 'Определяю геопозицию…');
+        setBusy(true);
         whenGeoCaptured(capture, function (point) {
             setBusy(false);
             clearActionPending(btn);
