@@ -116,7 +116,7 @@
             --tg: #2aabee;
             --header-bg: rgba(15,17,21,0.96);
             --pill-bg: rgba(34,38,46,0.45);
-            --pill-border: rgba(255,255,255,0.14);
+            --pill-border: rgba(255,255,255,0.30);
             --pill-shadow: 0 12px 40px rgba(0,0,0,0.45);
             --pill-btn-color: #fff;
             --pill-active-bg: rgba(255,255,255,0.12);
@@ -167,7 +167,7 @@
             --tg: #1a8fd1;
             --header-bg: rgba(242,244,248,0.96);
             --pill-bg: rgba(255,255,255,0.45);
-            --pill-border: rgba(15,23,42,0.12);
+            --pill-border: rgba(15,23,42,0.22);
             --pill-shadow: 0 12px 36px rgba(15,23,42,0.18);
             --pill-btn-color: #111827;
             --pill-active-bg: rgba(17,24,39,0.16);
@@ -251,9 +251,9 @@
             display: flex; align-items: center; gap: 2px;
             width: min(420px, calc(100vw - 20px)); height: 60px; padding: 5px;
             background: var(--pill-bg);
-            border: 0.5px solid var(--pill-border);
+            border: 1px solid var(--pill-border);
             border-radius: 30px;
-            box-shadow: var(--pill-shadow);
+            box-shadow: var(--pill-shadow), inset 0 1px 0 rgba(255,255,255,0.10);
             backdrop-filter: blur(18px) saturate(1.25);
             -webkit-backdrop-filter: blur(18px) saturate(1.25);
             touch-action: manipulation;
