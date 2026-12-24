@@ -450,14 +450,19 @@
         }
         .share-link-text:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .share-modal-actions { display: flex; flex-direction: column; gap: 8px; }
-        .share-copy-btn, .share-cancel-btn, .confirm-delete-btn {
+        .share-tg-btn, .share-copy-btn, .share-cancel-btn, .confirm-delete-btn {
             width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px;
             font-family: inherit; font-size: 15px; font-weight: 800;
             cursor: pointer; touch-action: manipulation;
             transition: transform .15s ease, background .15s ease;
         }
-        .share-copy-btn:active, .share-cancel-btn:active, .confirm-delete-btn:active { transform: scale(0.98); }
-        .share-copy-btn { border: 1px solid var(--tg-border); background: var(--tg); color: #fff; }
+        .share-tg-btn:active, .share-copy-btn:active, .share-cancel-btn:active, .confirm-delete-btn:active { transform: scale(0.98); }
+        .share-tg-btn {
+            border: 1px solid var(--tg-border); background: var(--tg); color: #fff;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .share-tg-btn svg { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+        .share-copy-btn { border: 1px solid var(--tg-border); background: var(--tg-soft); color: var(--tg-button-text); }
         .confirm-delete-btn { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger-text); }
         .share-cancel-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 700; }
         .stats-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
@@ -1000,6 +1005,10 @@
         <div class="share-modal-title" id="shareModalTitle">Ссылка на отчёт</div>
         <textarea class="share-link-text" id="shareLinkText" readonly rows="4" spellcheck="false" autocomplete="off" aria-label="Ссылка на отчёт"></textarea>
         <div class="share-modal-actions">
+            <button class="share-tg-btn" id="shareTelegramBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
+                Поделиться в Telegram
+            </button>
             <button class="share-copy-btn" id="shareCopyBtn" type="button">Скопировать в буфер</button>
             <button class="share-cancel-btn" id="shareCancelBtn" type="button">Отмена</button>
         </div>
@@ -2703,6 +2712,42 @@
         }
     }
 
+    function openTelegramShareFallback(shareUrl) {
+        var link = document.createElement('a');
+        link.href = shareUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        try { link.click(); } catch (e) {}
+        link.remove();
+        closeShareModal();
+    }
+
+    function shareToTelegram() {
+        var text = document.getElementById('shareLinkText');
+        var url = text ? text.value : shareModalUrl;
+        if (!url) return;
+        var shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url);
+        var wa = window.Telegram && window.Telegram.WebApp;
+        if (wa && wa.initData && typeof wa.openTelegramLink === 'function') {
+            try {
+                wa.openTelegramLink(shareUrl);
+                closeShareModal();
+                return;
+            } catch (e) {}
+        }
+        if (navigator.share && typeof navigator.share === 'function') {
+            navigator.share({ url: url }).then(function () {
+                closeShareModal();
+            }).catch(function (err) {
+                if (err && err.name === 'AbortError') return;
+                openTelegramShareFallback(shareUrl);
+            });
+            return;
+        }
+        openTelegramShareFallback(shareUrl);
+    }
+
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
@@ -3189,6 +3234,7 @@
             if (e.key === 'Escape' && !document.getElementById('statsScreen').hidden) closeStats();
         });
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
+        document.getElementById('shareTelegramBtn').addEventListener('click', shareToTelegram);
         document.getElementById('shareCopyBtn').addEventListener('click', copyShareLink);
         document.getElementById('shareCancelBtn').addEventListener('click', closeShareModal);
         document.getElementById('shareModal').addEventListener('click', function (e) {
