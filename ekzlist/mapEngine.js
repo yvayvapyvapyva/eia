@@ -182,6 +182,7 @@
             options = options || {};
             this._element = element;
             this._coords = options.coordinates ? [options.coordinates[0], options.coordinates[1]] : [0, 0];
+            this._anchor = options.anchor || 'center';
             this._draggable = !!options.draggable;
             this._onDragStart = typeof options.onDragStart === 'function' ? options.onDragStart : null;
             this._onDrag = typeof options.onDrag === 'function' ? options.onDrag : null;
@@ -194,7 +195,7 @@
             const self = this;
             const marker = new maplibregl.Marker({
                 element: this._element,
-                anchor: 'center',
+                anchor: this._anchor,
                 draggable: this._draggable,
                 rotationAlignment: 'viewport',
                 pitchAlignment: 'viewport',

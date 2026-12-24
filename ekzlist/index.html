@@ -761,15 +761,12 @@
         }
         body.pill-visible .map-nav { bottom: calc(82px + var(--safe-bottom)); }
         body.pill-visible .map-info { bottom: calc(136px + var(--safe-bottom)); }
-        .map-marker { position: absolute; top: 0; left: 0; width: 44px; height: 44px; cursor: pointer; will-change: transform; z-index: 2; }
+        .map-marker { position: absolute; top: 0; left: 0; width: 48px; height: 56px; cursor: pointer; will-change: transform; z-index: 2; }
         .map-marker.selected { z-index: 3; }
         .map-marker.draggable { cursor: grab; touch-action: none; }
-        .map-marker.draggable .map-pin { box-shadow: 0 0 0 3px rgba(255,255,255,0.45), 0 4px 14px rgba(0,0,0,0.6); }
+        .map-marker.draggable .map-pin { transform: translateX(-50%) scale(1.05); }
         .map-marker.dragging { z-index: 4; cursor: grabbing; }
-        .map-marker.dragging .map-pin {
-            transform: translate(-50%, -50%) scale(1.16);
-            box-shadow: 0 0 0 5px rgba(255,255,255,0.5), 0 8px 20px rgba(0,0,0,0.65);
-        }
+        .map-marker.dragging .map-pin { transform: translateX(-50%) scale(1.14); }
         .map-live-marker {
             position: absolute; top: 0; left: 0; width: 44px; height: 44px;
             z-index: 1; pointer-events: none; will-change: transform;
@@ -797,17 +794,35 @@
             .map-live-marker::before { animation: none; opacity: 0.25; }
         }
         .map-pin {
-            position: absolute; left: 50%; top: 50%;
-            transform: translate(-50%, -50%);
-            width: 32px; height: 32px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.55);
-            font-size: 11px; font-weight: 800; color: #fff;
-            user-select: none; -webkit-user-select: none; touch-action: manipulation;
+            position: absolute; left: 50%; bottom: 0;
+            width: 40px; height: 52px;
+            transform: translateX(-50%);
+            transform-origin: 50% 100%;
+            color: #fff;
+            transition: transform .12s ease;
+            pointer-events: none;
+            user-select: none; -webkit-user-select: none;
         }
-        .map-pin.error { background: #ff453a; }
-        .map-pin.task { background: #30d158; color: #08140b; }
-        .map-marker.selected .map-pin { box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 4px 14px rgba(0,0,0,0.6); }
+        .map-pin.error { color: #ff453a; }
+        .map-pin.task { color: #30d158; }
+        .map-pin-shape {
+            display: block; width: 40px; height: 52px; overflow: visible;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45));
+            transition: filter .12s ease;
+        }
+        .map-pin-shape path {
+            fill: currentColor; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round;
+        }
+        .map-pin-num {
+            position: absolute; left: 50%; top: 19px;
+            transform: translate(-50%, -50%);
+            color: #fff; font-size: 12px; font-weight: 800; line-height: 1;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+        }
+        .map-pin.task .map-pin-num { color: #08140b; text-shadow: none; }
+        .map-marker.selected .map-pin-shape {
+            filter: drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+        }
     </style>
 </head>
 <body>
@@ -970,7 +985,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="mapEngine.js?v=5"></script>
+<script src="mapEngine.js?v=6"></script>
 <script src="data.js?v=3"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
@@ -2897,7 +2912,18 @@
             el.className = 'map-marker' + (editable ? ' draggable' : '');
             var pin = document.createElement('div');
             pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
-            pin.textContent = String(index + 1);
+            var pinShape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            pinShape.setAttribute('class', 'map-pin-shape');
+            pinShape.setAttribute('viewBox', '0 0 40 52');
+            pinShape.setAttribute('aria-hidden', 'true');
+            var pinPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pinPath.setAttribute('d', 'M20 2C10.6 2 3 9.6 3 19C3 32 20 51 20 51C20 51 37 32 37 19C37 9.6 29.4 2 20 2Z');
+            pinShape.appendChild(pinPath);
+            pin.appendChild(pinShape);
+            var pinNum = document.createElement('span');
+            pinNum.className = 'map-pin-num';
+            pinNum.textContent = String(index + 1);
+            pin.appendChild(pinNum);
             el.appendChild(pin);
             el.addEventListener('click', function (event) {
                 event.stopPropagation();
@@ -2905,6 +2931,7 @@
             });
             var marker = new ymaps3.YMapMarker({
                 coordinates: [Number(report.lon), Number(report.lat)],
+                anchor: 'bottom',
                 draggable: editable,
                 onDragStart: function () {
                     el.classList.add('dragging');
