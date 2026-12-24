@@ -2923,7 +2923,7 @@
         var report = reports[index];
         if (!report || !reportMap) return;
         selectMapReport(index);
-        var location = { center: [Number(report.lon), Number(report.lat)], duration: preserveZoom ? 450 : 0 };
+        var location = { center: [Number(report.lon), Number(report.lat)], duration: preserveZoom ? 1000 : 0 };
         if (!preserveZoom) location.zoom = 18;
         reportMap.update({ location: location });
     }
