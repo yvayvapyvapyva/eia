@@ -810,15 +810,14 @@
             filter: drop-shadow(0 3px 5px rgba(0,0,0,0.45));
             transition: filter .12s ease;
         }
-        .map-pin-shape path {
-            fill: currentColor; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round;
-        }
+        .map-pin-fill { fill: currentColor; }
+        .map-pin-outline { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
         .map-pin-disc {
             position: absolute; left: 50%; top: 19px;
-            width: 28px; height: 28px; border-radius: 50%;
+            width: 26px; height: 26px; border-radius: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(90,90,90,0.38);
-            box-shadow: inset 0 1px 2px rgba(0,0,0,0.22);
+            background: rgba(0,0,0,0.38);
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.25);
             display: flex; align-items: center; justify-content: center;
         }
         .map-pin-num {
@@ -2930,9 +2929,16 @@
             pinShape.setAttribute('class', 'map-pin-shape');
             pinShape.setAttribute('viewBox', '0 0 40 52');
             pinShape.setAttribute('aria-hidden', 'true');
-            var pinPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            pinPath.setAttribute('d', 'M20 2C10.6 2 3 9.6 3 19C3 32 20 51 20 51C20 51 37 32 37 19C37 9.6 29.4 2 20 2Z');
-            pinShape.appendChild(pinPath);
+            var pinOuter = 'M20 2C10.6 2 3 9.6 3 19C3 32 20 51 20 51C20 51 37 32 37 19C37 9.6 29.4 2 20 2Z';
+            var pinFill = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pinFill.setAttribute('class', 'map-pin-fill');
+            pinFill.setAttribute('fill-rule', 'evenodd');
+            pinFill.setAttribute('d', pinOuter + ' M20 6a13 13 0 1 0 0 26a13 13 0 1 0 0-26Z');
+            pinShape.appendChild(pinFill);
+            var pinOutline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            pinOutline.setAttribute('class', 'map-pin-outline');
+            pinOutline.setAttribute('d', pinOuter);
+            pinShape.appendChild(pinOutline);
             pin.appendChild(pinShape);
             var pinDisc = document.createElement('span');
             pinDisc.className = 'map-pin-disc';
