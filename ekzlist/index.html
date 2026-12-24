@@ -449,6 +449,11 @@
             overflow-wrap: anywhere; word-break: break-all;
         }
         .share-link-text:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
+        .share-warning {
+            padding: 9px 11px; border-radius: 11px;
+            border: 1px solid var(--danger-border); background: var(--danger-soft-2);
+            color: var(--danger-text); font-size: 12px; font-weight: 700; line-height: 1.35;
+        }
         .share-modal-actions { display: flex; flex-direction: column; gap: 8px; }
         .share-tg-btn, .share-copy-btn, .share-cancel-btn, .confirm-delete-btn {
             width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px;
@@ -1004,6 +1009,7 @@
     <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
         <div class="share-modal-title" id="shareModalTitle">Ссылка на отчёт</div>
         <textarea class="share-link-text" id="shareLinkText" readonly rows="4" spellcheck="false" autocomplete="off" aria-label="Ссылка на отчёт"></textarea>
+        <div class="share-warning" id="shareWarning" hidden></div>
         <div class="share-modal-actions">
             <button class="share-tg-btn" id="shareTelegramBtn" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
@@ -2642,16 +2648,40 @@
         return '';
     }
 
+    var STARTAPP_LIMIT = 512;
+
     function buildShareUrl(encoded) {
         var cfg = window.EKZLIST_TELEGRAM || {};
         var bot = String(cfg.botUsername || '').replace(/^@/, '').trim();
         var app = String(cfg.appShortName || '').trim();
-        if (bot && encoded.length <= 512) {
-            var link = 'https://t.me/' + encodeURIComponent(bot);
-            if (app) link += '/' + encodeURIComponent(app);
-            return link + '?startapp=' + encoded;
+        if (!bot) return '';
+        var link = 'https://t.me/' + encodeURIComponent(bot);
+        if (app) link += '/' + encodeURIComponent(app);
+        return link + '?startapp=' + encoded;
+    }
+
+    function fitShareReports(reports) {
+        var total = reports.length;
+        var encoded = encodeReports(reports);
+        if (encoded.length <= STARTAPP_LIMIT) {
+            return { encoded: encoded, included: total, total: total };
         }
-        return location.href.split('#')[0] + '#report=' + encoded;
+        var lo = 1;
+        var hi = total;
+        var best = 1;
+        var bestEncoded = encodeReports(reports.slice(0, 1));
+        while (lo <= hi) {
+            var mid = Math.floor((lo + hi) / 2);
+            var candidate = encodeReports(reports.slice(0, mid));
+            if (candidate.length <= STARTAPP_LIMIT) {
+                best = mid;
+                bestEncoded = candidate;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return { encoded: bestEncoded, included: best, total: total };
     }
 
     var shareModalUrl = '';
@@ -2664,12 +2694,22 @@
         try { text.setSelectionRange(0, text.value.length); } catch (e) {}
     }
 
-    function openShareModal(url) {
+    function openShareModal(url, included, total) {
         var modal = document.getElementById('shareModal');
         var text = document.getElementById('shareLinkText');
         if (!modal || !text) return;
         shareModalUrl = url;
         text.value = url;
+        var warning = document.getElementById('shareWarning');
+        if (warning) {
+            if (included != null && total != null && included < total) {
+                warning.hidden = false;
+                warning.textContent = 'В ссылку вошло ' + included + ' из ' + total + ' точек — остальные не помещаются в лимит Telegram (512 символов).';
+            } else {
+                warning.hidden = true;
+                warning.textContent = '';
+            }
+        }
         modal.hidden = false;
         selectShareLink();
         if (typeof requestAnimationFrame === 'function') {
@@ -2751,14 +2791,20 @@
     function shareReport() {
         var reports = activeReports();
         if (!reports.length) return;
+        var fitted;
         var url;
         try {
-            url = buildShareUrl(encodeReports(reports));
+            fitted = fitShareReports(reports);
+            url = buildShareUrl(fitted.encoded);
         } catch (e) {
             showToast('Не удалось сформировать ссылку на отчёт.', 'error');
             return;
         }
-        openShareModal(url);
+        if (!url) {
+            showToast('Не настроена Telegram-ссылка для отчёта.', 'error');
+            return;
+        }
+        openShareModal(url, fitted.included, fitted.total);
     }
 
     function applySharedFromHash() {
