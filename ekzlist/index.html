@@ -811,7 +811,8 @@
             transition: filter .12s ease;
         }
         .map-pin-fill { fill: currentColor; }
-        .map-pin-outline { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
+        .map-pin-outline { fill: none; stroke: #111; stroke-width: 2.5; stroke-linejoin: round; }
+        .map-marker.selected .map-pin-outline { stroke: #fff; stroke-width: 3; }
         .map-pin-disc {
             position: absolute; left: 50%; top: 19px;
             width: 26px; height: 26px; border-radius: 50%;
@@ -830,9 +831,10 @@
             min-width: 15px; height: 15px; padding: 0 4px;
             border-radius: 999px;
             background: #ff453a; color: #fff;
-            box-shadow: 0 0 0 1.5px #fff;
+            box-shadow: 0 0 0 1.5px #111;
             font-size: 8px; font-weight: 900; line-height: 1; white-space: nowrap;
         }
+        .map-marker.selected .map-pin-points { box-shadow: 0 0 0 1.5px #fff; }
         .map-marker.selected .map-pin-shape {
             filter: drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.5));
         }
