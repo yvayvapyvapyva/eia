@@ -1054,6 +1054,8 @@
     var mapMoveMode = false;
     var markerTouchDragging = false;
     var liveGeoMarker = null;
+    var mapInitialGeoHandled = false;
+    var mapAwaitingInitialGeoCenter = false;
     var wakeLockEnabled = loadWakeLockEnabled();
     var wakeLock = null;
     var wakeLockPending = false;
@@ -1804,6 +1806,9 @@
         geoState.launchErrorShown = false;
         flushGeoWaiters();
         syncLiveGeoMarker();
+        if (mapAwaitingInitialGeoCenter && state.screen === 'map') {
+            centerMapOnLiveGeo();
+        }
     }
 
     function handleGeoWatchError(err) {
@@ -1814,6 +1819,7 @@
             stopGeoWatch();
             failAllGeoWaiters(message);
             removeLiveGeoMarker();
+            mapAwaitingInitialGeoCenter = false;
             if (!hadWaiters && !geoState.launchErrorShown) {
                 geoState.launchErrorShown = true;
                 showToast(message, 'error', 5000);
@@ -2094,7 +2100,8 @@
                 }
                 renderReportMap();
                 updateMapControls();
-                if (mapFocusIndex != null) {
+                var openingAtPoint = mapFocusIndex != null;
+                if (openingAtPoint) {
                     var focusIndex = mapFocusIndex;
                     mapFocusIndex = null;
                     focusMapPoint(focusIndex);
@@ -2102,6 +2109,15 @@
                     selectMapReport(0);
                 } else {
                     updateMapNav();
+                }
+                if (!openingAtPoint) {
+                    if (mapAwaitingInitialGeoCenter && geoState.point) {
+                        centerMapOnLiveGeo();
+                    } else if (!mapInitialGeoHandled) {
+                        mapInitialGeoHandled = true;
+                        if (geoState.point) centerMapOnLiveGeo();
+                        else if (geoState.watching) mapAwaitingInitialGeoCenter = true;
+                    }
                 }
             }).catch(function (err) {
                 showToast('Не удалось открыть карту: ' + (err.message || 'ошибка'), 'error', 5000);
@@ -2716,6 +2732,11 @@
                 if (target && target.closest && target.closest('.maplibregl-marker')) return;
                 clearMapSelection();
             });
+            ['dragstart', 'zoomstart', 'rotatestart'].forEach(function (eventName) {
+                reportMap._map.on(eventName, function () {
+                    mapAwaitingInitialGeoCenter = false;
+                });
+            });
             syncLiveGeoMarker();
             return reportMap;
         }).catch(function (err) {
@@ -2793,6 +2814,15 @@
             try { reportMap.removeChild(liveGeoMarker); } catch (e) {}
         }
         liveGeoMarker = null;
+    }
+
+    function centerMapOnLiveGeo() {
+        if (!reportMap || !geoState.point) return;
+        var lon = Number(geoState.point.lon);
+        var lat = Number(geoState.point.lat);
+        if (!isFinite(lat) || !isFinite(lon)) return;
+        mapAwaitingInitialGeoCenter = false;
+        reportMap.update({ location: { center: [lon, lat], zoom: 16, duration: 0 } });
     }
 
     function syncLiveGeoMarker() {
@@ -2922,6 +2952,7 @@
         var reports = activeReports();
         var report = reports[index];
         if (!report || !reportMap) return;
+        mapAwaitingInitialGeoCenter = false;
         selectMapReport(index);
         var location = { center: [Number(report.lon), Number(report.lat)], duration: preserveZoom ? 1000 : 0 };
         if (!preserveZoom) location.zoom = 18;
@@ -3004,6 +3035,7 @@
             el.appendChild(pin);
             el.addEventListener('click', function (event) {
                 event.stopPropagation();
+                mapAwaitingInitialGeoCenter = false;
                 selectMapReport(index);
             });
             el.addEventListener('touchstart', function () {
