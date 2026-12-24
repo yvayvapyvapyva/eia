@@ -822,8 +822,9 @@
             display: flex; align-items: center; justify-content: center;
         }
         .map-pin-num {
-            color: #fff; font-size: 12px; font-weight: 900; line-height: 1;
-            text-shadow: 0 1px 3px rgba(0,0,0,0.95);
+            color: #fff; font-family: Arial, sans-serif; font-size: 12px; font-weight: 900; line-height: 1;
+            -webkit-text-stroke: 2px #000;
+            paint-order: stroke fill;
         }
         .map-pin-points {
             position: absolute; top: -4px; right: -5px;
