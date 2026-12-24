@@ -213,6 +213,7 @@
         body.pill-visible { padding-bottom: calc(94px + var(--safe-bottom)); }
         body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
         body.map-fullscreen, body.stats-fullscreen { overflow: hidden; }
+        body.map-fullscreen { overscroll-behavior: none; }
         button, input { font: inherit; }
         button { color: inherit; }
         [hidden] { display: none !important; }
@@ -701,8 +702,15 @@
             width: 100%; height: 100vh; height: 100dvh;
             max-width: none; margin: 0; padding: 0; background: #111;
         }
-        .map-wrap { position: relative; width: 100%; height: 100%; border-radius: 0; overflow: hidden; border: none; background: #111; }
-        .report-map { position: absolute; inset: 0; }
+        .map-wrap { position: relative; width: 100%; height: 100%; border-radius: 0; overflow: hidden; border: none; background: #111; overscroll-behavior: none; }
+        .report-map { position: absolute; inset: 0; overscroll-behavior: none; }
+        .map-screen.map-move-mode,
+        .map-screen.map-move-mode .map-wrap,
+        .map-screen.map-move-mode .report-map,
+        .map-screen.map-move-mode .maplibregl-canvas {
+            touch-action: none;
+            overscroll-behavior: none;
+        }
         .map-controls {
             position: absolute; top: calc(8px + var(--safe-top));
             right: calc(8px + var(--safe-right)); z-index: 10;
@@ -1044,6 +1052,7 @@
     var reportMapSelected = null;
     var mapFocusIndex = null;
     var mapMoveMode = false;
+    var markerTouchDragging = false;
     var liveGeoMarker = null;
     var wakeLockEnabled = loadWakeLockEnabled();
     var wakeLock = null;
@@ -2054,7 +2063,12 @@
         var isReport = screen === 'report';
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
-        if (!isMap) mapMoveMode = false;
+        if (!isMap) {
+            mapMoveMode = false;
+            markerTouchDragging = false;
+            var mapScreenEl = document.getElementById('mapScreen');
+            if (mapScreenEl) mapScreenEl.classList.remove('map-move-mode');
+        }
         var shared = !!state.sharedReports;
         document.getElementById('errorsTabScreen').hidden = !isErrors;
         document.getElementById('tasksTabScreen').hidden = !isTasks;
@@ -2818,8 +2832,11 @@
     }
 
     function syncMapMarkerDragState() {
+        var editable = !state.sharedReports && mapMoveMode;
+        var mapScreen = document.getElementById('mapScreen');
+        if (mapScreen) mapScreen.classList.toggle('map-move-mode', editable);
+        if (!editable) markerTouchDragging = false;
         reportMapMarkers.forEach(function (entry) {
-            var editable = !state.sharedReports && mapMoveMode;
             entry.el.classList.toggle('draggable', editable);
             if (!editable) entry.el.classList.remove('dragging');
             if (entry.marker && typeof entry.marker.setDraggable === 'function') {
@@ -2989,15 +3006,20 @@
                 event.stopPropagation();
                 selectMapReport(index);
             });
+            el.addEventListener('touchstart', function () {
+                if (el.classList.contains('draggable')) markerTouchDragging = true;
+            }, { passive: true });
             var marker = new ymaps3.YMapMarker({
                 coordinates: [Number(report.lon), Number(report.lat)],
                 anchor: 'bottom',
                 draggable: editable,
                 onDragStart: function () {
+                    markerTouchDragging = true;
                     el.classList.add('dragging');
                     selectMapReport(index);
                 },
                 onDragEnd: function (coords) {
+                    markerTouchDragging = false;
                     el.classList.remove('dragging');
                     handleMapMarkerDragEnd(index, coords);
                 }
@@ -3130,6 +3152,16 @@
             updateMapMoveButton();
             syncMapMarkerDragState();
         });
+        document.addEventListener('touchmove', function (event) {
+            if (!markerTouchDragging) return;
+            if (event.cancelable) event.preventDefault();
+        }, { passive: false });
+        document.addEventListener('touchend', function () {
+            markerTouchDragging = false;
+        }, { passive: true });
+        document.addEventListener('touchcancel', function () {
+            markerTouchDragging = false;
+        }, { passive: true });
         window.addEventListener('padbaselayerchange', updateMapControls);
         renderTasks();
         renderErrors();
