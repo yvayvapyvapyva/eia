@@ -819,18 +819,20 @@
             transform: translate(-50%, -50%);
             background: rgba(255,255,255,0.95);
             box-shadow: inset 0 1px 2px rgba(0,0,0,0.14);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 1px;
+            display: flex; align-items: center; justify-content: center;
         }
         .map-pin-num {
             color: #d92d20; font-size: 12px; font-weight: 900; line-height: 1;
         }
         .map-pin.task .map-pin-num { color: #0a7a2e; }
         .map-pin-points {
+            position: absolute; top: -4px; right: -5px;
             display: inline-flex; align-items: center; justify-content: center;
-            padding: 1px 4px; border-radius: 999px;
+            min-width: 15px; height: 15px; padding: 0 4px;
+            border-radius: 999px;
             background: #ff453a; color: #fff;
-            font-size: 8px; font-weight: 900; line-height: 1.1; white-space: nowrap;
+            box-shadow: 0 0 0 1.5px #fff;
+            font-size: 8px; font-weight: 900; line-height: 1; white-space: nowrap;
         }
         .map-marker.selected .map-pin-shape {
             filter: drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.5));
@@ -2941,7 +2943,7 @@
             if (report.type === 'error') {
                 var pinPoints = document.createElement('span');
                 pinPoints.className = 'map-pin-points';
-                pinPoints.textContent = (Number(report.points) || 0) + ' б.';
+                pinPoints.textContent = String(Number(report.points) || 0);
                 pinDisc.appendChild(pinPoints);
             }
             pin.appendChild(pinDisc);
