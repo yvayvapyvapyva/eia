@@ -1054,7 +1054,6 @@
     var mapMoveMode = false;
     var markerTouchDragging = false;
     var liveGeoMarker = null;
-    var mapInitialGeoHandled = false;
     var mapAwaitingInitialGeoCenter = false;
     var wakeLockEnabled = loadWakeLockEnabled();
     var wakeLock = null;
@@ -1806,7 +1805,7 @@
         geoState.launchErrorShown = false;
         flushGeoWaiters();
         syncLiveGeoMarker();
-        if (mapAwaitingInitialGeoCenter && state.screen === 'map') {
+        if (mapAwaitingInitialGeoCenter && state.screen === 'map' && !activeReports().length) {
             centerMapOnLiveGeo();
         }
     }
@@ -2072,6 +2071,7 @@
         if (!isMap) {
             mapMoveMode = false;
             markerTouchDragging = false;
+            mapAwaitingInitialGeoCenter = false;
             var mapScreenEl = document.getElementById('mapScreen');
             if (mapScreenEl) mapScreenEl.classList.remove('map-move-mode');
         }
@@ -2110,14 +2110,16 @@
                 } else {
                     updateMapNav();
                 }
-                if (!openingAtPoint) {
-                    if (mapAwaitingInitialGeoCenter && geoState.point) {
+                if (!openingAtPoint && !activeReports().length) {
+                    if (geoState.point) {
                         centerMapOnLiveGeo();
-                    } else if (!mapInitialGeoHandled) {
-                        mapInitialGeoHandled = true;
-                        if (geoState.point) centerMapOnLiveGeo();
-                        else if (geoState.watching) mapAwaitingInitialGeoCenter = true;
+                    } else if (geoState.watching) {
+                        mapAwaitingInitialGeoCenter = true;
+                    } else {
+                        mapAwaitingInitialGeoCenter = false;
                     }
+                } else {
+                    mapAwaitingInitialGeoCenter = false;
                 }
             }).catch(function (err) {
                 showToast('Не удалось открыть карту: ' + (err.message || 'ошибка'), 'error', 5000);
