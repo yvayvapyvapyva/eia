@@ -48,6 +48,14 @@
                 document.documentElement.style.setProperty('--tg-top', Math.max(0, top) + 'px');
                 document.documentElement.style.setProperty('--tg-bottom', Math.max(0, bottom) + 'px');
             };
+            window.__ekzlistTelegramRequestFullscreen = function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa || typeof wa.requestFullscreen !== 'function' || wa.isFullscreen) return;
+                try {
+                    var result = wa.requestFullscreen();
+                    if (result && typeof result.catch === 'function') result.catch(function () {});
+                } catch (e) {}
+            };
             window.__ekzlistTelegramInit = function () {
                 var wa = window.Telegram && window.Telegram.WebApp;
                 if (!wa) return;
@@ -56,10 +64,12 @@
                 try {
                     if (typeof wa.ready === 'function') wa.ready();
                     if (typeof wa.expand === 'function') wa.expand();
+                    if (typeof wa.disableVerticalSwipes === 'function') wa.disableVerticalSwipes();
                     window.__ekzlistTelegramHeaderColor();
                     window.__ekzlistTelegramInsets();
+                    window.__ekzlistTelegramRequestFullscreen();
                     if (typeof wa.onEvent === 'function') {
-                        ['safeAreaChanged', 'contentSafeAreaChanged'].forEach(function (eventName) {
+                        ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed'].forEach(function (eventName) {
                             wa.onEvent(eventName, function () {
                                 window.__ekzlistTelegramInsets();
                                 window.__ekzlistTelegramHeaderColor();
@@ -68,6 +78,11 @@
                     }
                 } catch (e) {}
             };
+            document.addEventListener('click', function () {
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (!wa || wa.isFullscreen) return;
+                window.__ekzlistTelegramRequestFullscreen();
+            }, { once: true });
             if (window.Telegram && window.Telegram.WebApp) {
                 window.__ekzlistTelegramInit();
                 return;
