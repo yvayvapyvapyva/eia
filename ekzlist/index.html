@@ -210,9 +210,9 @@
             height: 100%; height: 100dvh;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
-            padding-bottom: calc(16px + var(--safe-bottom));
+            padding-bottom: 0;
         }
-        body.pill-visible { padding-bottom: calc(94px + var(--safe-bottom)); }
+        body.pill-visible { padding-bottom: 0; }
         body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
         body.map-fullscreen, body.stats-fullscreen { overflow: hidden; }
         body.map-fullscreen { overscroll-behavior: none; }
@@ -316,6 +316,7 @@
             width: 100%; max-width: 640px; margin: 0 auto;
             flex: 1 1 auto; min-height: 0;
             overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding-bottom: calc(94px + var(--safe-bottom));
         }
         .pane {
             display: flex; flex-direction: column;
@@ -654,7 +655,7 @@
             width: 100%; max-width: 640px; margin: 0 auto;
             flex: 1 1 auto; min-height: 0;
             overflow-y: auto; -webkit-overflow-scrolling: touch;
-            padding: 8px 10px calc(16px + var(--safe-bottom));
+            padding: 8px 10px calc(110px + var(--safe-bottom));
         }
         body.shared-report-mode .bottom-pill { width: min(260px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
