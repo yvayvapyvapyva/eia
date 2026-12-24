@@ -202,10 +202,12 @@
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
-            margin: 0; min-height: 100%;
+            margin: 0; height: 100%; overflow: hidden;
             background: var(--bg); color: var(--text);
         }
         body {
+            display: flex; flex-direction: column;
+            height: 100%; height: 100dvh;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             font-size: 16px; line-height: 1.35;
             padding-bottom: calc(16px + var(--safe-bottom));
@@ -312,6 +314,8 @@
 
         .split {
             width: 100%; max-width: 640px; margin: 0 auto;
+            flex: 1 1 auto; min-height: 0;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
         }
         .pane {
             display: flex; flex-direction: column;
@@ -646,7 +650,12 @@
             color: var(--muted); font-size: 13px; line-height: 1.35;
             border: 1px dashed var(--border); border-radius: 12px;
         }
-        .report-screen { width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 10px calc(16px + var(--safe-bottom)); }
+        .report-screen {
+            width: 100%; max-width: 640px; margin: 0 auto;
+            flex: 1 1 auto; min-height: 0;
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 8px 10px calc(16px + var(--safe-bottom));
+        }
         body.shared-report-mode .bottom-pill { width: min(260px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -2058,6 +2067,18 @@
         pillIndicatorScreen = screenName;
     }
 
+    function resetScreenScroll() {
+        window.scrollTo(0, 0);
+        var ids = {
+            errors: 'errorsTabScreen',
+            tasks: 'tasksTabScreen',
+            report: 'reportScreen',
+            settings: 'settingsScreen'
+        };
+        var el = document.getElementById(ids[state.screen] || '');
+        if (el) el.scrollTop = 0;
+    }
+
     function setScreen(screen) {
         if (screen !== 'errors' && screen !== 'tasks' && screen !== 'report' && screen !== 'map' && screen !== 'settings') {
             screen = 'errors';
@@ -2126,6 +2147,7 @@
             });
         }
         updateReportBadge();
+        resetScreenScroll();
     }
 
     var pendingDeleteIndex = null;
@@ -3078,7 +3100,7 @@
                 var target = btn.dataset.screen;
                 if (target === state.screen) {
                     popPillButton(btn);
-                    window.scrollTo(0, 0);
+                    resetScreenScroll();
                     return;
                 }
                 if (target === 'map') {
