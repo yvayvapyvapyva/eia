@@ -2221,11 +2221,10 @@
                 points += Number(r.points) || 0;
             }
         });
-        [
-            ['Задания', tasks],
-            ['Ошибки', errors],
-            ['Баллы', points]
-        ].forEach(function (pair) {
+        var summaryPairs = [];
+        if (tasks > 0) summaryPairs.push(['Задания', tasks]);
+        summaryPairs.push(['Ошибки', errors], ['Баллы', points]);
+        summaryPairs.forEach(function (pair) {
             var chip = document.createElement('span');
             chip.className = 'summary-chip';
             chip.appendChild(document.createTextNode(pair[0] + ': '));
@@ -2368,11 +2367,12 @@
 
         var chips = document.createElement('div');
         chips.className = 'stats-chips';
-        [
+        var chipPairs = [
             ['Ошибки', totalErrors],
-            ['Баллы', totalPoints],
-            ['Задания', totalTasks]
-        ].forEach(function (pair) {
+            ['Баллы', totalPoints]
+        ];
+        if (totalTasks > 0) chipPairs.push(['Задания', totalTasks]);
+        chipPairs.forEach(function (pair) {
             var chip = document.createElement('span');
             chip.className = 'summary-chip';
             chip.appendChild(document.createTextNode(pair[0] + ': '));
@@ -2435,7 +2435,7 @@
         }
 
         addListSection('Нарушения по частоте', errorItems, 'error', 'Нарушений нет');
-        addListSection('Задания по частоте', taskItems, 'task', 'Заданий нет');
+        if (taskItems.length) addListSection('Задания по частоте', taskItems, 'task', 'Заданий нет');
     }
 
     function openStats() {
