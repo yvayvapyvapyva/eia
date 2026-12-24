@@ -1858,6 +1858,7 @@
     }
 
     function startGeoWatch() {
+        if (state.sharedReports) return false;
         if (!geoSupported()) {
             geoState.error = 'Этот браузер не поддерживает геолокацию.';
             return false;
@@ -3191,7 +3192,6 @@
 
     function init() {
         if (typeof window.__ekzlistTelegramInit === 'function') window.__ekzlistTelegramInit();
-        startGeoWatch();
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
@@ -3322,6 +3322,7 @@
         renderErrors();
         setScreen('errors');
         applySharedFromHash();
+        if (!state.sharedReports) startGeoWatch();
     }
 
     if (document.readyState === 'loading') {
