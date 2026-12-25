@@ -513,11 +513,15 @@
         }
         .exam-rows { padding: 0 6px 6px; }
         .exam-row {
+            position: relative;
             display: flex; align-items: center; gap: 4px;
             padding: 2px 3px; border-radius: 10px;
             transition: background .15s ease;
         }
-        .exam-row + .exam-row { margin-top: 2px; }
+        .exam-row + .exam-row::before {
+            content: ''; position: absolute; left: 8px; right: 8px; top: 0;
+            height: 1px; background: var(--border); pointer-events: none;
+        }
         .exam-row.used { background: var(--surface-soft); }
         .exam-row.task.used { background: var(--accent-soft); }
         .exam-row.error.used { background: var(--danger-soft-3); }
