@@ -522,18 +522,6 @@
         .stats-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
-        .error-row { display: flex; align-items: stretch; gap: 6px; }
-        .error-row .error-btn { flex: 1 1 auto; min-width: 0; }
-        .error-info-btn {
-            flex: 0 0 42px; width: 42px; padding: 0;
-            border: 1px solid var(--border); border-radius: 13px;
-            background: var(--panel); color: var(--muted);
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; touch-action: manipulation;
-            transition: transform .12s ease, background .15s ease;
-        }
-        .error-info-btn:active { transform: scale(0.94); background: var(--surface-hover); }
-        .error-info-btn svg { width: 20px; height: 20px; display: block; }
         .error-btn {
             width: 100%; max-width: 100%; min-width: 0; min-height: 62px;
             display: flex; align-items: center; gap: 10px;
@@ -743,6 +731,15 @@
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
         .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+        .report-info-btn {
+            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+            border: 1px solid var(--tg-border); background: var(--tg-soft);
+            color: var(--tg-button-text); cursor: pointer; touch-action: manipulation;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .report-info-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
+        .report-info-btn svg { width: 20px; height: 20px; display: block; }
         .report-del {
             width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: 0;
             border: 1px solid var(--danger-border); background: var(--danger-soft-2);
@@ -2335,21 +2332,38 @@
                 head.appendChild(acc);
             }
 
-            if (!state.sharedReports) {
+            var errorInfo = report.type === 'error' ? findErrorInfoByCode(report.code) : null;
+            if (errorInfo || !state.sharedReports) {
                 var actions = document.createElement('div');
                 actions.className = 'report-card-actions';
 
-                var del = document.createElement('button');
-                del.type = 'button';
-                del.className = 'report-del';
-                del.setAttribute('aria-label', 'Удалить запись');
-                del.title = 'Удалить';
-                del.textContent = '×';
-                del.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    openConfirmDelete(index);
-                });
-                actions.appendChild(del);
+                if (errorInfo) {
+                    var infoBtn = document.createElement('button');
+                    infoBtn.type = 'button';
+                    infoBtn.className = 'report-info-btn';
+                    infoBtn.setAttribute('aria-label', 'Пояснение к нарушению ' + report.code);
+                    infoBtn.title = 'Пояснение';
+                    infoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
+                    infoBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openErrorInfo(errorInfo.group, errorInfo.item);
+                    });
+                    actions.appendChild(infoBtn);
+                }
+
+                if (!state.sharedReports) {
+                    var del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'report-del';
+                    del.setAttribute('aria-label', 'Удалить запись');
+                    del.title = 'Удалить';
+                    del.textContent = '×';
+                    del.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openConfirmDelete(index);
+                    });
+                    actions.appendChild(del);
+                }
                 head.appendChild(actions);
             }
             card.appendChild(head);
@@ -2630,9 +2644,6 @@
         list.setAttribute('role', 'tabpanel');
         enabledItems.forEach(function (item) {
             var count = errorCount(item.code);
-            var row = document.createElement('div');
-            row.className = 'error-row';
-
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'error-btn' + (count > 0 ? ' used' : '');
@@ -2657,20 +2668,7 @@
             btn.addEventListener('click', function () {
                 handleErrorSelect(selected, item, btn);
             });
-            row.appendChild(btn);
-
-            var infoBtn = document.createElement('button');
-            infoBtn.type = 'button';
-            infoBtn.className = 'error-info-btn';
-            infoBtn.setAttribute('aria-label', 'Пояснение к нарушению ' + item.code);
-            infoBtn.title = 'Пояснение';
-            infoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
-            infoBtn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                openErrorInfo(selected, item);
-            });
-            row.appendChild(infoBtn);
-            list.appendChild(row);
+            list.appendChild(btn);
         });
         container.appendChild(list);
     }
@@ -2687,6 +2685,19 @@
         }
         markActionPending(btn);
         saveMistakeWithCapture(group, item, btn);
+    }
+
+    function findErrorInfoByCode(code) {
+        var groups = window.TGBOT_ERROR_GROUPS || [];
+        for (var i = 0; i < groups.length; i++) {
+            var items = groups[i].items || [];
+            for (var j = 0; j < items.length; j++) {
+                if (String(items[j].code) === String(code)) {
+                    return { group: groups[i], item: items[j] };
+                }
+            }
+        }
+        return null;
     }
 
     function openErrorInfo(group, item) {
