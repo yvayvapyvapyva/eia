@@ -754,7 +754,6 @@
             overflow-y: auto; -webkit-overflow-scrolling: touch;
             padding: 8px 10px calc(110px + var(--safe-bottom));
         }
-        body.shared-report-mode .bottom-pill { width: min(300px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .summary-chip {
@@ -1064,6 +1063,10 @@
                 <span class="setting-toggle-track" aria-hidden="true"></span>
             </label>
             <div class="setting-hint" id="wakeLockHint" hidden>Браузер не поддерживает удержание экрана включённым</div>
+        </div>
+        <div class="pick-block" id="sharedSettingsNote" hidden>
+            <div class="pick-head">Режим просмотра</div>
+            <div class="setting-hint">Отчёт открыт по ссылке: все пункты листа показаны полностью, редактирование и фильтрация недоступны.</div>
         </div>
         <div class="pick-block" id="tasksPick">
             <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
@@ -2213,14 +2216,12 @@
     }
 
     function updatePill() {
-        var shared = !!state.sharedReports;
         var pill = document.getElementById('bottomPill');
         if (pill) pill.hidden = false;
         var activeBtn = null;
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
-            var allowed = !shared || btn.dataset.screen === 'list' || btn.dataset.screen === 'report' || btn.dataset.screen === 'map';
-            btn.hidden = !allowed;
-            var active = allowed && btn.dataset.screen === state.screen;
+            btn.hidden = false;
+            var active = btn.dataset.screen === state.screen;
             btn.classList.toggle('active', active);
             if (active) activeBtn = btn;
         });
@@ -2246,7 +2247,6 @@
         if (screen !== 'list' && screen !== 'report' && screen !== 'map' && screen !== 'settings') {
             screen = 'list';
         }
-        if (state.sharedReports && screen === 'settings') screen = 'report';
         state.screen = screen;
         var isList = screen === 'list';
         var isReport = screen === 'report';
@@ -2265,6 +2265,12 @@
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
         document.getElementById('resetBtn').hidden = shared || !isReport;
+        var tasksPick = document.getElementById('tasksPick');
+        if (tasksPick) tasksPick.hidden = shared;
+        var errorsPick = document.getElementById('errorsPick');
+        if (errorsPick) errorsPick.hidden = shared;
+        var sharedNote = document.getElementById('sharedSettingsNote');
+        if (sharedNote) sharedNote.hidden = !shared;
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
         document.body.classList.toggle('settings-mode', isSettings);
@@ -3683,7 +3689,6 @@
         if (typeof window.__ekzlistTelegramInit === 'function') window.__ekzlistTelegramInit();
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                if (state.sharedReports && btn.dataset.screen !== 'list' && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
                 var target = btn.dataset.screen;
                 if (target === state.screen) {
                     popPillButton(btn);
