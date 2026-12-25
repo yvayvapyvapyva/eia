@@ -214,7 +214,7 @@
         }
         body.pill-visible { padding-bottom: 0; }
         body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
-        body.map-fullscreen, body.stats-fullscreen { overflow: hidden; }
+        body.map-fullscreen { overflow: hidden; }
         body.map-fullscreen { overscroll-behavior: none; }
         button, input { font: inherit; }
         button { color: inherit; }
@@ -322,14 +322,13 @@
             display: flex; flex-direction: column;
             padding: 8px 10px;
         }
-        .tasks-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: 9px; }
-        .errors-pane { padding-top: 0; padding-bottom: calc(8px + var(--safe-bottom)); }
-        .errors-sticky {
+        .list-pane { padding-top: 0; padding-bottom: calc(8px + var(--safe-bottom)); }
+        .list-sticky {
             position: sticky; top: 0; z-index: 20;
             margin: 0 -10px 10px; padding: calc(10px + var(--safe-top)) 10px 8px;
             background: var(--bg);
         }
-        .errors-sticky .pane-head { margin-bottom: 6px; }
+        .list-sticky .pane-head { margin-bottom: 0; }
         .pane-head {
             flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
@@ -339,77 +338,6 @@
             font-size: 12px; font-weight: 800; text-transform: uppercase;
             letter-spacing: 0.5px; color: var(--muted);
         }
-        .error-tabs {
-            display: flex; align-items: stretch; gap: 6px;
-        }
-        .error-tab {
-            position: relative; flex: 1 1 0; min-width: 0; min-height: 54px;
-            padding: 6px 3px 5px; border-radius: 13px;
-            border: 1px solid var(--border); background: var(--panel);
-            color: var(--muted); cursor: pointer; touch-action: manipulation;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-            transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease;
-        }
-        .error-tab:active { transform: scale(0.95); }
-        .error-tab-num {
-            font-size: 17px; font-weight: 800; line-height: 1.05;
-            font-variant-numeric: tabular-nums;
-        }
-        .error-tab-unit { font-size: 9px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
-        .error-tab.active {
-            background: var(--danger-soft); border-color: var(--danger-border);
-            color: var(--danger-text);
-        }
-        .error-tab-count {
-            position: absolute; top: 4px; right: 4px;
-            min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
-            background: var(--danger-soft); color: var(--danger-text);
-            font-size: 9px; font-weight: 800; line-height: 1;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .error-tab.active .error-tab-count { background: var(--danger-soft-2); }
-        .error-groups { display: flex; flex-direction: column; gap: 8px; }
-
-        .tasks-grid {
-            display: flex; flex-direction: column; gap: 7px;
-        }
-        .task-btn {
-            width: 100%; max-width: 100%; min-width: 0; min-height: 48px; height: auto;
-            padding: 10px 12px; border-radius: 13px;
-            border: 1px solid var(--border); background: var(--panel);
-            text-align: left; font-size: 14px; font-weight: 700; line-height: 1.28;
-            cursor: pointer; touch-action: manipulation;
-            display: flex; align-items: center; gap: 6px;
-            transition: transform .12s ease, background .15s ease, border-color .15s ease;
-        }
-        .task-btn:active { transform: scale(0.98); background: var(--panel2); border-color: var(--accent-border); }
-        .task-btn.done { border-color: var(--accent-border); background: var(--accent-soft); }
-        .task-code {
-            flex: 0 0 auto; min-width: 40px; padding: 3px 6px; border-radius: 8px;
-            background: var(--surface-soft); border: 1px solid var(--border);
-            color: var(--muted); font-size: 12px; font-weight: 800; text-align: center;
-            font-variant-numeric: tabular-nums; line-height: 1.3;
-        }
-        .task-text {
-            flex: 1 1 auto; min-width: 0;
-            overflow-wrap: anywhere; word-break: break-word;
-        }
-        .task-mark {
-            flex: 0 0 auto; align-self: center; color: var(--accent);
-            font-size: 12px; font-weight: 800; white-space: nowrap;
-        }
-
-        .stats-screen {
-            position: fixed; inset: 0; z-index: 95;
-            display: flex; flex-direction: column;
-            background: var(--bg);
-            padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
-        }
-        .stats-head {
-            flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-            padding: 8px 10px; border-bottom: 1px solid var(--border);
-            background: var(--panel);
-        }
         .stats-back-btn {
             width: 44px; height: 44px; padding: 0 0 3px; border-radius: 13px;
             border: 1px solid var(--border); background: var(--panel2);
@@ -418,9 +346,6 @@
             cursor: pointer; touch-action: manipulation; flex: 0 0 auto;
         }
         .stats-back-btn:active { transform: scale(0.94); }
-        .stats-title { flex: 1; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); }
-        .stats-head-spacer { width: 44px; flex: 0 0 auto; }
-        .stats-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px; }
 
         .share-modal {
             position: fixed; inset: 0; z-index: 110;
@@ -564,21 +489,48 @@
         .share-copy-btn { border: 1px solid var(--tg-border); background: var(--tg-soft); color: var(--tg-button-text); }
         .confirm-delete-btn { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger-text); }
         .share-cancel-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 700; }
-        .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
-        .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); padding: 8px; }
+        .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+        .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); overflow: hidden; }
+        .exam-section-summary {
+            list-style: none; cursor: pointer; touch-action: manipulation;
+            display: flex; align-items: center; gap: 8px;
+            padding: 11px 12px; background: var(--panel);
+        }
+        .exam-section-summary::-webkit-details-marker { display: none; }
+        .exam-section-summary::after {
+            content: '›'; flex: 0 0 auto; font-size: 20px; line-height: 1;
+            color: var(--muted); transition: transform .15s ease;
+        }
+        .exam-section[open] > .exam-section-summary::after { transform: rotate(90deg); }
         .exam-section-title {
-            margin: 2px 4px 6px; font-size: 12px; font-weight: 800;
+            flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12px; font-weight: 800;
             text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
         }
-        .exam-row {
-            display: flex; align-items: center; gap: 8px;
-            padding: 8px 6px; border-radius: 9px;
+        .exam-section-count {
+            flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
+            background: var(--surface-soft); color: var(--muted);
+            font-size: 10px; font-weight: 800; line-height: 1.2; white-space: nowrap;
         }
-        .exam-row + .exam-row { border-top: 1px solid var(--border); border-radius: 0; }
-        .exam-row.used { background: var(--surface-soft); border-radius: 9px; }
-        .exam-row.used + .exam-row.used { border-top-color: transparent; }
+        .exam-rows { padding: 0 6px 6px; }
+        .exam-row {
+            display: flex; align-items: center; gap: 4px;
+            padding: 2px 3px; border-radius: 10px;
+            transition: background .15s ease;
+        }
+        .exam-row + .exam-row { margin-top: 2px; }
+        .exam-row.used { background: var(--surface-soft); }
         .exam-row.task.used { background: var(--accent-soft); }
         .exam-row.error.used { background: var(--danger-soft-3); }
+        .exam-add-btn {
+            flex: 1 1 auto; min-width: 0; min-height: 44px;
+            display: flex; align-items: center; gap: 8px;
+            padding: 4px 4px; border: none; border-radius: 9px;
+            background: transparent; color: var(--text); text-align: left;
+            cursor: pointer; touch-action: manipulation; position: relative;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .exam-add-btn:active:not(:disabled) { transform: scale(0.985); background: var(--surface-hover); }
+        .exam-add-btn:disabled { cursor: default; }
         .exam-name {
             flex: 1 1 auto; min-width: 0;
             font-size: 13px; font-weight: 600; line-height: 1.3;
@@ -609,46 +561,16 @@
         .stats-code.error { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
         .stats-code.task { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
 
-        .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
-        .error-btn {
-            width: 100%; max-width: 100%; min-width: 0; min-height: 62px;
-            display: flex; align-items: center; gap: 10px;
-            padding: 10px 12px; text-align: left; cursor: pointer;
-            border-radius: 13px; border: 1px solid var(--border);
-            background: var(--panel2); color: var(--text);
-            transition: transform .12s ease, background .15s ease, border-color .15s ease;
-            touch-action: manipulation;
-        }
-        .error-btn:active { transform: scale(0.985); background: var(--panel); border-color: var(--tg-border); }
-        .error-code {
-            flex: 0 0 auto; min-width: 48px; padding: 3px 6px; border-radius: 8px;
-            background: var(--surface-soft); border: 1px solid var(--border);
-            color: var(--muted); font-size: 12px; font-weight: 800; text-align: center;
-            font-variant-numeric: tabular-nums; line-height: 1.3;
-        }
-        .error-text {
-            flex: 1 1 auto; min-width: 0;
-            overflow-wrap: anywhere; word-break: break-word;
-            font-size: 14px; font-weight: 600; line-height: 1.3;
-        }
-        .error-btn.used { border-color: var(--danger-border); background: var(--danger-soft-3); }
-        .error-count {
-            flex: 0 0 auto; align-self: center; padding: 3px 8px; border-radius: 999px;
-            background: var(--danger-soft); color: var(--danger-text);
-            font-size: 12px; font-weight: 800; white-space: nowrap;
-        }
-        body.busy .error-btn, body.busy .task-btn { pointer-events: none; opacity: 0.6; }
-        .error-btn, .task-btn { position: relative; }
-        .error-btn.is-pending { border-color: var(--danger); background: var(--danger-soft-2); }
-        .task-btn.is-pending { border-color: var(--accent); background: var(--accent-soft); }
-        body.busy .error-btn.is-pending, body.busy .task-btn.is-pending { opacity: 1; }
+        body.busy .exam-add-btn { pointer-events: none; opacity: 0.6; }
+        .exam-add-btn.is-pending { background: var(--tg-soft); }
+        body.busy .exam-add-btn.is-pending { opacity: 1; }
         .action-spinner {
             flex: 0 0 auto; width: 16px; height: 16px; margin-left: 4px;
             border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--tg);
             animation: spin .8s linear infinite;
         }
-        .error-btn .action-spinner { border-top-color: var(--danger); }
-        .task-btn .action-spinner { border-top-color: var(--accent); }
+        .exam-add-btn.error .action-spinner { border-top-color: var(--danger); }
+        .exam-add-btn.task .action-spinner { border-top-color: var(--accent); }
         @keyframes actionSuccess {
             0% { box-shadow: 0 0 0 0 rgba(48,209,88,0.55); }
             45% { box-shadow: 0 0 0 6px rgba(48,209,88,0.16); }
@@ -671,28 +593,28 @@
             50% { transform: scale(1.25); }
             100% { transform: scale(1); }
         }
-        .error-btn.just-added {
-            border-color: var(--danger);
+        .exam-add-btn.error.just-added {
+            background: var(--danger-soft-2);
             animation: actionSuccessError .85s ease;
         }
-        .task-btn.just-added {
-            border-color: var(--accent);
+        .exam-add-btn.task.just-added {
+            background: var(--accent-soft);
             animation: actionSuccess .85s ease;
         }
-        .just-added .error-count, .just-added .task-mark { animation: actionCountPop .5s ease; }
-        .error-btn.action-failed, .task-btn.action-failed {
-            border-color: var(--danger);
+        .just-added .exam-count { animation: actionCountPop .5s ease; }
+        .exam-add-btn.action-failed {
+            background: var(--danger-soft-2);
             animation: actionFail .4s ease;
         }
         .action-check {
-            position: absolute; right: -5px; top: -6px; z-index: 2;
+            position: absolute; right: 0; top: 1px; z-index: 2;
             width: 20px; height: 20px; border-radius: 50%;
             background: var(--accent); color: #06210f;
             font-size: 12px; font-weight: 900; line-height: 1;
             display: flex; align-items: center; justify-content: center;
             box-shadow: 0 2px 8px rgba(0,0,0,0.4); pointer-events: none;
         }
-        .error-btn .action-check { background: var(--danger); color: #fff; }
+        .exam-add-btn.error .action-check { background: var(--danger); color: #fff; }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
@@ -748,6 +670,14 @@
         .setting-toggle input:focus-visible + .setting-toggle-track { outline: 2px solid var(--tg); outline-offset: 2px; }
         .setting-toggle.disabled { opacity: 0.5; cursor: default; }
         .setting-hint { padding: 0 14px 10px; font-size: 11px; line-height: 1.35; color: var(--muted); }
+        .pick-bulk { display: flex; gap: 6px; padding: 4px 10px 6px; }
+        .pick-bulk-btn {
+            flex: 1 1 0; min-height: 36px; padding: 0 8px; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--surface-soft-2);
+            color: var(--text); font-size: 12px; font-weight: 700;
+            cursor: pointer; touch-action: manipulation;
+        }
+        .pick-bulk-btn:active { background: var(--surface-hover); }
         .pick-list { padding: 0 6px 8px; }
         .pick-group-title {
             padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
@@ -777,7 +707,7 @@
             overflow-y: auto; -webkit-overflow-scrolling: touch;
             padding: 8px 10px calc(110px + var(--safe-bottom));
         }
-        body.shared-report-mode .bottom-pill { width: min(260px, calc(100vw - 20px)); }
+        body.shared-report-mode .bottom-pill { width: min(300px, calc(100vw - 20px)); }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .summary-chip {
@@ -1018,13 +948,6 @@
 <body>
 <header class="header">
     <div class="header-row">
-        <button class="header-action header-sheet" id="examSheetBtn" type="button" aria-label="Экзаменационный лист" title="Экзаменационный лист">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 3h10v18H7z"></path>
-                <path d="M9.5 8h5M9.5 12h5M9.5 16h3"></path>
-            </svg>
-            <span>Экзам. лист</span>
-        </button>
         <button class="header-action header-share" id="shareReportBtn" type="button" aria-label="Поделиться отчётом" title="Поделиться отчётом">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3"></circle>
@@ -1044,22 +967,14 @@
     </div>
 </header>
 
-<main class="split" id="errorsTabScreen">
-    <section class="pane errors-pane" id="errorsPane">
-        <div class="errors-sticky" id="errorsSticky">
+<main class="split" id="listScreen">
+    <section class="pane list-pane" id="listPane">
+        <div class="list-sticky" id="listSticky">
             <div class="pane-head">
-                <div class="pane-title" id="errorsTitle">Ошибки</div>
+                <div class="pane-title">Экзаменационный лист</div>
             </div>
-            <div class="error-tabs" id="errorTabs" role="tablist" aria-label="Штрафные баллы"></div>
         </div>
-        <div class="error-groups" id="errorGroups"></div>
-    </section>
-</main>
-
-<main class="split" id="tasksTabScreen" hidden>
-    <section class="pane tasks-pane">
-        <div class="pane-head"><div class="pane-title">Задания</div></div>
-        <div class="tasks-grid" id="tasksGrid"></div>
+        <div class="exam-inner" id="examSheetBody"></div>
     </section>
 </main>
 
@@ -1084,10 +999,18 @@
         </div>
         <div class="pick-block" id="tasksPick">
             <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
+            <div class="pick-bulk">
+                <button type="button" class="pick-bulk-btn" data-pick-bulk="tasks" data-bulk="show">Показать все</button>
+                <button type="button" class="pick-bulk-btn" data-pick-bulk="tasks" data-bulk="hide">Скрыть все</button>
+            </div>
             <div class="pick-list" id="tasksPickList"></div>
         </div>
         <div class="pick-block" id="errorsPick">
             <div class="pick-head"><span id="errorsPickSummary">Ошибки</span></div>
+            <div class="pick-bulk">
+                <button type="button" class="pick-bulk-btn" data-pick-bulk="errors" data-bulk="show">Показать все</button>
+                <button type="button" class="pick-bulk-btn" data-pick-bulk="errors" data-bulk="hide">Скрыть все</button>
+            </div>
             <div class="pick-list" id="errorsPickList"></div>
         </div>
     </section>
@@ -1124,15 +1047,6 @@
             </div>
         </div>
     </div>
-</section>
-
-<section class="stats-screen" id="examSheetScreen" role="dialog" aria-modal="true" aria-labelledby="examSheetTitle" hidden>
-    <div class="stats-head">
-        <button class="stats-back-btn" id="examSheetBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
-        <div class="stats-title" id="examSheetTitle">Экзаменационный лист</div>
-        <div class="stats-head-spacer"></div>
-    </div>
-    <div class="stats-body" id="examSheetBody"></div>
 </section>
 
 <div class="share-modal" id="shareModal" hidden>
@@ -1201,15 +1115,9 @@
 
 <nav class="bottom-pill" id="bottomPill" aria-label="Навигация">
     <span class="pill-indicator" id="pillIndicator" aria-hidden="true"></span>
-    <button type="button" class="pill-btn" data-screen="errors" aria-label="Ошибки" title="Ошибки">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 20h18L12 4z"></path><path d="M12 10v4"></path><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"></circle></svg>
-        <span class="pill-label">Ошибки</span>
-        <span class="pill-badge" id="errorCountBadge" hidden></span>
-    </button>
-    <button type="button" class="pill-btn" data-screen="tasks" aria-label="Задания" title="Задания">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>
-        <span class="pill-label">Задания</span>
-        <span class="pill-badge" id="taskCountBadge" hidden></span>
+    <button type="button" class="pill-btn" data-screen="list" aria-label="Лист" title="Экзаменационный лист">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18H7z"></path><path d="M9.5 8h5M9.5 12h5M9.5 16h3"></path></svg>
+        <span class="pill-label">Лист</span>
     </button>
     <button type="button" class="pill-btn" data-screen="report" aria-label="Отчёт" title="Отчёт">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v5h5"></path><path d="M10 12h5M10 16h5"></path></svg>
@@ -1243,8 +1151,8 @@
     var ENABLED_KEY = 'tgbot_enabled_v2';
     var THEME_KEY = 'tgbot_theme_v1';
     var WAKE_LOCK_KEY = 'tgbot_wakelock_v1';
-    var ERROR_POINTS_KEY = 'tgbot_error_points_v1';
-    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'errors', errorPoints: loadSelectedErrorPoints(), busy: false, toastTimer: null };
+    var LIST_SECTIONS_KEY = 'tgbot_list_sections_v1';
+    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'list', busy: false, toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
@@ -1518,18 +1426,19 @@
         }
     }
 
-    function loadSelectedErrorPoints() {
+    function loadSectionState() {
         try {
-            var raw = localStorage.getItem(ERROR_POINTS_KEY);
-            if (raw == null || raw === '') return null;
-            var points = Number(raw);
-            if (isFinite(points) && points > 0) return points;
-        } catch (e) {}
-        return null;
+            var raw = localStorage.getItem(LIST_SECTIONS_KEY);
+            if (!raw) return {};
+            var obj = JSON.parse(raw);
+            return obj && typeof obj === 'object' ? obj : {};
+        } catch (e) {
+            return {};
+        }
     }
 
-    function saveSelectedErrorPoints(points) {
-        try { localStorage.setItem(ERROR_POINTS_KEY, String(points)); } catch (e) {}
+    function saveSectionState(sections) {
+        try { localStorage.setItem(LIST_SECTIONS_KEY, JSON.stringify(sections)); } catch (e) {}
     }
 
     function loadEnabled() {
@@ -1597,8 +1506,24 @@
     function applyEnabledChange() {
         saveEnabled();
         syncPickSummary();
-        renderTasks();
-        renderErrors();
+        renderExamSheet();
+    }
+
+    function applyBulkEnabled(kind, show) {
+        if (kind === 'tasks') {
+            taskCatalog().forEach(function (task) {
+                state.enabled.tasks[task.code] = !!show;
+            });
+        } else if (kind === 'errors') {
+            (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+                (group.items || []).forEach(function (item) {
+                    state.enabled.errors[item.code] = !!show;
+                });
+            });
+        }
+        saveEnabled();
+        syncPickCheckboxes();
+        renderExamSheet();
     }
 
     function buildPickLists() {
@@ -1841,11 +1766,9 @@
     }
 
     function findActionButton(type, code) {
-        var selector = type === 'task' ? '#tasksGrid .task-btn' : '#errorGroups .error-btn';
-        var nodes = document.querySelectorAll(selector);
+        var nodes = document.querySelectorAll('#examSheetBody .exam-add-btn');
         for (var i = 0; i < nodes.length; i++) {
-            var value = type === 'task' ? nodes[i].dataset.task : nodes[i].dataset.code;
-            if (value === code) return nodes[i];
+            if (nodes[i].dataset.type === type && nodes[i].dataset.code === code) return nodes[i];
         }
         return null;
     }
@@ -2099,45 +2022,8 @@
 
     var MIN_PENDING_MS = 500;
 
-    function addMistakeReport(group, item, point) {
-        state.reports.push({
-            id: makeReportId(),
-            type: 'error',
-            code: item.code,
-            title: item.title,
-            points: group.points,
-            lat: point.lat,
-            lon: point.lon,
-            accuracy: point.accuracy,
-            timestamp: point.timestamp
-        });
-        saveReports();
-        renderErrors();
-        updateReportBadge();
-    }
-
-    function saveMistakeWithCapture(group, item, btn) {
-        setBusy(true);
-        requestGeoPoint(function (point) {
-            finishActionPending(btn, MIN_PENDING_MS, function () {
-                setBusy(false);
-                clearActionPending(btn);
-                addMistakeReport(group, item, point);
-                flashActionAdded('error', item.code);
-                haptic('success');
-            });
-        }, function (message) {
-            finishActionPending(btn, MIN_PENDING_MS, function () {
-                setBusy(false);
-                clearActionPending(btn);
-                flashActionFailed(btn);
-                haptic('error');
-                showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
-            });
-        });
-    }
-
-    function handleTaskClick(task, btn) {
+    function handleExamRowClick(row, btn) {
+        if (state.sharedReports) return;
         if (state.busy) return;
         if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
         haptic('tap');
@@ -2153,20 +2039,22 @@
             finishActionPending(btn, MIN_PENDING_MS, function () {
                 setBusy(false);
                 clearActionPending(btn);
-                state.reports.push({
+                var entry = {
                     id: makeReportId(),
-                    type: 'task',
-                    code: task.code,
-                    title: task.title,
+                    type: row.type,
+                    code: row.code,
+                    title: row.title,
                     lat: point.lat,
                     lon: point.lon,
                     accuracy: point.accuracy,
                     timestamp: point.timestamp
-                });
+                };
+                if (row.type === 'error') entry.points = Number(row.group && row.group.points) || 0;
+                state.reports.push(entry);
                 saveReports();
-                renderTasks();
+                renderExamSheet();
                 updateReportBadge();
-                flashActionAdded('task', task.code);
+                flashActionAdded(row.type, row.code);
                 haptic('success');
             });
         }, function (message) {
@@ -2188,16 +2076,7 @@
     }
 
     function updateReportBadge() {
-        var reports = activeReports();
-        var errors = 0;
-        var tasks = 0;
-        reports.forEach(function (r) {
-            if (r.type === 'error') errors += 1;
-            else if (r.type === 'task') tasks += 1;
-        });
-        setPillBadge('reportCount', reports.length);
-        setPillBadge('errorCountBadge', errors);
-        setPillBadge('taskCountBadge', tasks);
+        setPillBadge('reportCount', activeReports().length);
     }
 
     var pillIndicatorScreen = '';
@@ -2245,7 +2124,7 @@
         if (pill) pill.hidden = false;
         var activeBtn = null;
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
-            var allowed = !shared || btn.dataset.screen === 'report' || btn.dataset.screen === 'map';
+            var allowed = !shared || btn.dataset.screen === 'list' || btn.dataset.screen === 'report' || btn.dataset.screen === 'map';
             btn.hidden = !allowed;
             var active = allowed && btn.dataset.screen === state.screen;
             btn.classList.toggle('active', active);
@@ -2261,8 +2140,7 @@
     function resetScreenScroll() {
         window.scrollTo(0, 0);
         var ids = {
-            errors: 'errorsTabScreen',
-            tasks: 'tasksTabScreen',
+            list: 'listScreen',
             report: 'reportScreen',
             settings: 'settingsScreen'
         };
@@ -2271,12 +2149,12 @@
     }
 
     function setScreen(screen) {
-        if (screen !== 'errors' && screen !== 'tasks' && screen !== 'report' && screen !== 'map' && screen !== 'settings') {
-            screen = 'errors';
+        if (screen !== 'list' && screen !== 'report' && screen !== 'map' && screen !== 'settings') {
+            screen = 'list';
         }
+        if (state.sharedReports && screen === 'settings') screen = 'report';
         state.screen = screen;
-        var isErrors = screen === 'errors';
-        var isTasks = screen === 'tasks';
+        var isList = screen === 'list';
         var isReport = screen === 'report';
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
@@ -2288,8 +2166,7 @@
             if (mapScreenEl) mapScreenEl.classList.remove('map-move-mode');
         }
         var shared = !!state.sharedReports;
-        document.getElementById('errorsTabScreen').hidden = !isErrors;
-        document.getElementById('tasksTabScreen').hidden = !isTasks;
+        document.getElementById('listScreen').hidden = !isList;
         document.getElementById('settingsScreen').hidden = !isSettings;
         document.getElementById('reportScreen').hidden = !isReport;
         document.getElementById('mapScreen').hidden = !isMap;
@@ -2301,7 +2178,7 @@
         var headerEl = document.querySelector('.header');
         if (headerEl) headerEl.hidden = !isReport;
         updatePill();
-        if (isErrors) renderErrors();
+        if (isList) renderExamSheet();
         if (isReport) renderReportScreen();
         if (isSettings) syncPickCheckboxes();
         if (isMap) {
@@ -2371,8 +2248,7 @@
         if (index < 0 || index >= state.reports.length) return;
         state.reports.splice(index, 1);
         saveReports();
-        renderTasks();
-        renderErrors();
+        renderExamSheet();
         updateReportBadge();
         renderReportScreen();
     }
@@ -2520,44 +2396,79 @@
         var body = document.getElementById('examSheetBody');
         if (!body) return;
         body.innerHTML = '';
-        var inner = document.createElement('div');
-        inner.className = 'exam-inner';
-        body.appendChild(inner);
-
+        var shared = !!state.sharedReports;
+        var sectionState = loadSectionState();
         var counts = {};
         activeReports().forEach(function (r) {
             var key = r.type + ':' + r.code;
             counts[key] = (counts[key] || 0) + 1;
         });
 
-        function addSection(title, rows) {
-            var section = document.createElement('div');
-            section.className = 'exam-section';
-            var heading = document.createElement('div');
+        function addSection(sectionKey, title, rows) {
+            if (!rows.length) return;
+            var markedItems = 0;
+            rows.forEach(function (row) {
+                if ((counts[row.type + ':' + row.code] || 0) > 0) markedItems += 1;
+            });
+            var details = document.createElement('details');
+            details.className = 'exam-section';
+            details.dataset.section = sectionKey;
+            if (sectionState[sectionKey] !== false) details.open = true;
+
+            var summary = document.createElement('summary');
+            summary.className = 'exam-section-summary';
+            var heading = document.createElement('span');
             heading.className = 'exam-section-title';
             heading.textContent = title;
-            section.appendChild(heading);
+            summary.appendChild(heading);
+            if (markedItems > 0) {
+                var sectionCount = document.createElement('span');
+                sectionCount.className = 'exam-section-count';
+                sectionCount.textContent = 'отмечено ' + markedItems;
+                summary.appendChild(sectionCount);
+            }
+            details.appendChild(summary);
+
+            var rowsBox = document.createElement('div');
+            rowsBox.className = 'exam-rows';
             rows.forEach(function (row) {
                 var count = counts[row.type + ':' + row.code] || 0;
                 var el = document.createElement('div');
                 el.className = 'exam-row ' + row.type + (count > 0 ? ' used' : '');
 
+                var main = document.createElement('button');
+                main.type = 'button';
+                main.className = 'exam-add-btn ' + row.type;
+                main.dataset.type = row.type;
+                main.dataset.code = row.code;
+                main.disabled = shared;
+                main.setAttribute('aria-label', shared
+                    ? row.code + '. ' + row.title
+                    : 'Отметить ' + row.code + '. ' + row.title);
+
                 var code = document.createElement('span');
                 code.className = 'stats-code ' + row.type;
                 code.textContent = row.code;
-                el.appendChild(code);
+                main.appendChild(code);
 
                 var name = document.createElement('span');
                 name.className = 'exam-name';
                 name.textContent = row.title;
-                el.appendChild(name);
+                main.appendChild(name);
 
                 if (count > 0) {
                     var badge = document.createElement('span');
                     badge.className = 'exam-count ' + row.type;
                     badge.textContent = '×' + (count > 99 ? '99+' : count);
-                    el.appendChild(badge);
+                    main.appendChild(badge);
                 }
+
+                if (!shared) {
+                    main.addEventListener('click', function () {
+                        handleExamRowClick(row, main);
+                    });
+                }
+                el.appendChild(main);
 
                 var info = document.createElement('button');
                 info.type = 'button';
@@ -2569,204 +2480,46 @@
                     openErrorInfo(row.group || null, row.item);
                 });
                 el.appendChild(info);
-                section.appendChild(el);
+                rowsBox.appendChild(el);
             });
-            inner.appendChild(section);
+            details.appendChild(rowsBox);
+            details.addEventListener('toggle', function () {
+                var current = loadSectionState();
+                current[sectionKey] = details.open;
+                saveSectionState(current);
+            });
+            body.appendChild(details);
         }
 
         var taskRows = (window.TGBOT_TASKS || []).filter(function (task) {
             return task && task.code && task.title;
+        }).filter(function (task) {
+            return shared || isTaskEnabled(task.code);
         }).map(function (task) {
-            return { type: 'task', code: task.code, title: task.title, item: task, group: null };
+            return { type: 'task', code: String(task.code), title: String(task.title), item: task, group: null };
         });
-        addSection('1. Навыки управления транспортным средством, подлежащие проверке', taskRows);
+        addSection('tasks', '1. Навыки управления транспортным средством, подлежащие проверке', taskRows);
 
-        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
-            var rows = (group.items || []).map(function (item) {
-                return { type: 'error', code: item.code, title: item.title, item: item, group: group };
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group, groupIndex) {
+            var rows = (group.items || []).filter(function (item) {
+                return shared || isErrorEnabled(item.code);
+            }).map(function (item) {
+                return { type: 'error', code: String(item.code), title: String(item.title), item: item, group: group };
             });
-            addSection(group.title, rows);
+            var sectionKey = 'errors-' + (group.points != null ? group.points : groupIndex);
+            addSection(sectionKey, group.title, rows);
         });
-    }
 
-    function openExamSheet() {
-        renderExamSheet();
-        document.getElementById('examSheetScreen').hidden = false;
-        document.body.classList.add('stats-fullscreen');
-        document.getElementById('examSheetBody').scrollTop = 0;
-    }
-
-    function closeExamSheet() {
-        document.getElementById('examSheetScreen').hidden = true;
-        document.body.classList.remove('stats-fullscreen');
-    }
-
-    function renderTasks() {
-        var grid = document.getElementById('tasksGrid');
-        if (!grid) return;
-        grid.innerHTML = '';
-        var tasks = taskCatalog().filter(function (task) { return isTaskEnabled(task.code); });
-        if (!tasks.length) {
+        if (!body.children.length) {
             var empty = document.createElement('div');
             empty.className = 'empty-state';
-            empty.textContent = 'Нет выбранных заданий';
-            grid.appendChild(empty);
-            return;
+            empty.textContent = shared
+                ? 'В отчёте нет пунктов.'
+                : 'Все пункты скрыты. Включите нужные в разделе «Настройки».';
+            body.appendChild(empty);
         }
-        tasks.forEach(function (task) {
-            var count = taskCount(task.code);
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'task-btn' + (count > 0 ? ' done' : '');
-            btn.dataset.task = task.code;
-            var code = document.createElement('span');
-            code.className = 'task-code';
-            code.textContent = task.code;
-            var label = document.createElement('span');
-            label.className = 'task-text';
-            label.textContent = task.title;
-            btn.appendChild(code);
-            btn.appendChild(label);
-            if (count > 0) {
-                var mark = document.createElement('span');
-                mark.className = 'task-mark';
-                mark.textContent = count > 1 ? '✓ ' + count : '✓';
-                btn.appendChild(mark);
-            }
-            btn.addEventListener('click', function () {
-                handleTaskClick(task, btn);
-            });
-            grid.appendChild(btn);
-        });
     }
 
-    function totalPenaltyPoints() {
-        var total = 0;
-        state.reports.forEach(function (report) {
-            if (report.type === 'error') total += Number(report.points) || 0;
-        });
-        return total;
-    }
-
-    function renderErrors() {
-        var container = document.getElementById('errorGroups');
-        var tabs = document.getElementById('errorTabs');
-        var title = document.getElementById('errorsTitle');
-        if (!container || !tabs || !title) return;
-        container.innerHTML = '';
-        tabs.innerHTML = '';
-        var groups = window.TGBOT_ERROR_GROUPS || [];
-        title.textContent = 'Ошибки · ' + pluralPoints(totalPenaltyPoints());
-        if (!groups.length) {
-            var emptyAll = document.createElement('div');
-            emptyAll.className = 'empty-state';
-            emptyAll.textContent = 'Нет доступных ошибок';
-            container.appendChild(emptyAll);
-            return;
-        }
-        var selected = null;
-        groups.forEach(function (group) {
-            if (!selected && String(group.points) === String(state.errorPoints)) selected = group;
-        });
-        if (!selected) selected = groups[0];
-        state.errorPoints = selected.points;
-        saveSelectedErrorPoints(selected.points);
-
-        groups.forEach(function (group) {
-            var points = Number(group.points) || 0;
-            var isActive = String(group.points) === String(selected.points);
-            var madeCount = 0;
-            (group.items || []).forEach(function (item) {
-                madeCount += errorCount(item.code);
-            });
-            var tab = document.createElement('button');
-            tab.type = 'button';
-            tab.className = 'error-tab' + (isActive ? ' active' : '');
-            tab.dataset.points = String(group.points);
-            tab.setAttribute('role', 'tab');
-            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
-            tab.setAttribute('aria-label', pluralPoints(points) + (madeCount > 0 ? ', отмечено ' + madeCount : ''));
-            var num = document.createElement('span');
-            num.className = 'error-tab-num';
-            num.textContent = String(points);
-            var unit = document.createElement('span');
-            unit.className = 'error-tab-unit';
-            unit.textContent = pluralPoints(points).split(' ').slice(1).join(' ');
-            tab.appendChild(num);
-            tab.appendChild(unit);
-            if (madeCount > 0) {
-                var tabCount = document.createElement('span');
-                tabCount.className = 'error-tab-count';
-                tabCount.textContent = '×' + (madeCount > 99 ? '99+' : madeCount);
-                tab.appendChild(tabCount);
-            }
-            tab.addEventListener('click', function () {
-                if (String(state.errorPoints) === String(group.points)) return;
-                state.errorPoints = group.points;
-                saveSelectedErrorPoints(group.points);
-                renderErrors();
-                window.scrollTo(0, 0);
-            });
-            tabs.appendChild(tab);
-        });
-
-        var enabledItems = (selected.items || []).filter(function (item) {
-            return isErrorEnabled(item.code);
-        });
-        if (!enabledItems.length) {
-            var empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.textContent = 'Нет выбранных нарушений';
-            container.appendChild(empty);
-            return;
-        }
-        var list = document.createElement('div');
-        list.className = 'error-list';
-        list.setAttribute('role', 'tabpanel');
-        enabledItems.forEach(function (item) {
-            var count = errorCount(item.code);
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'error-btn' + (count > 0 ? ' used' : '');
-            btn.dataset.code = item.code;
-
-            var code = document.createElement('span');
-            code.className = 'error-code';
-            code.textContent = item.code;
-
-            var text = document.createElement('span');
-            text.className = 'error-text';
-            text.textContent = item.title;
-
-            btn.appendChild(code);
-            btn.appendChild(text);
-            if (count > 0) {
-                var badge = document.createElement('span');
-                badge.className = 'error-count';
-                badge.textContent = '×' + count;
-                btn.appendChild(badge);
-            }
-            btn.addEventListener('click', function () {
-                handleErrorSelect(selected, item, btn);
-            });
-            list.appendChild(btn);
-        });
-        container.appendChild(list);
-    }
-
-    function handleErrorSelect(group, item, btn) {
-        if (state.busy) return;
-        if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
-        haptic('tap');
-        if (!geoSupported()) {
-            flashActionFailed(btn);
-            haptic('error');
-            showToast('Этот браузер не поддерживает геолокацию.', 'error', 5000);
-            return;
-        }
-        markActionPending(btn);
-        saveMistakeWithCapture(group, item, btn);
-    }
 
     function findErrorInfoByCode(code) {
         var groups = window.TGBOT_ERROR_GROUPS || [];
@@ -3753,7 +3506,7 @@
         if (typeof window.__ekzlistTelegramInit === 'function') window.__ekzlistTelegramInit();
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                if (state.sharedReports && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
+                if (state.sharedReports && btn.dataset.screen !== 'list' && btn.dataset.screen !== 'report' && btn.dataset.screen !== 'map') return;
                 var target = btn.dataset.screen;
                 if (target === state.screen) {
                     popPillButton(btn);
@@ -3776,6 +3529,11 @@
             document.fonts.ready.then(syncPillIndicatorPosition);
         }
         buildPickLists();
+        document.querySelectorAll('[data-pick-bulk]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                applyBulkEnabled(btn.dataset.pickBulk, btn.dataset.bulk === 'show');
+            });
+        });
         document.querySelectorAll('.theme-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 applyTheme(btn.dataset.themeChoice);
@@ -3819,14 +3577,11 @@
             if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
             state.reports = [];
             saveReports();
-            renderTasks();
-            renderErrors();
+            renderExamSheet();
             updateReportBadge();
             renderReportScreen();
             showToast('Локальные отчёты очищены.', 'success', 2200);
         });
-        document.getElementById('examSheetBtn').addEventListener('click', openExamSheet);
-        document.getElementById('examSheetBackBtn').addEventListener('click', closeExamSheet);
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && !document.getElementById('clauseModal').hidden) {
                 closeClause();
@@ -3842,10 +3597,6 @@
             }
             if (e.key === 'Escape' && !document.getElementById('shareModal').hidden) {
                 closeShareModal();
-                return;
-            }
-            if (e.key === 'Escape' && !document.getElementById('examSheetScreen').hidden) {
-                closeExamSheet();
                 return;
             }
         });
@@ -3897,9 +3648,8 @@
             markerTouchDragging = false;
         }, { passive: true });
         window.addEventListener('padbaselayerchange', updateMapControls);
-        renderTasks();
-        renderErrors();
-        setScreen('errors');
+        renderExamSheet();
+        setScreen('list');
         applySharedFromHash();
         if (!state.sharedReports) startGeoWatch();
     }
