@@ -407,6 +407,53 @@
             margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
         }
         .memo-item-text { font-size: 13px; line-height: 1.45; color: var(--text); }
+        .exercise-figures { display: flex; flex-direction: column; gap: 10px; }
+        .exercise-figures .traffic-gallery-title { margin-bottom: 0; }
+        .exercise-figure {
+            border: 1px solid var(--border); border-radius: 12px;
+            background: var(--surface-soft-2); padding: 8px;
+        }
+        .exercise-figure-btn {
+            display: block; width: 100%; padding: 0; border: none; border-radius: 9px;
+            background: #fff; overflow: hidden; cursor: zoom-in;
+            touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+        .exercise-figure-btn img { display: block; width: 100%; height: auto; max-width: 100%; }
+        .exercise-figure-caption {
+            margin-top: 7px; font-size: 11px; line-height: 1.35;
+            color: var(--muted); font-weight: 600;
+        }
+        .figure-viewer {
+            position: fixed; inset: 0; z-index: 130;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.94);
+            padding: calc(12px + var(--safe-top)) 8px calc(12px + var(--safe-bottom));
+        }
+        .figure-viewer-scroll {
+            width: 100%; flex: 1 1 auto; min-height: 0;
+            display: flex; align-items: center; justify-content: center;
+            overflow: auto; -webkit-overflow-scrolling: touch;
+        }
+        .figure-viewer-scroll img {
+            display: block; width: 100%; max-width: 100%; height: auto;
+            background: #fff; border-radius: 8px; cursor: zoom-in;
+            touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+        .figure-viewer.zoomed .figure-viewer-scroll { align-items: flex-start; justify-content: flex-start; }
+        .figure-viewer.zoomed .figure-viewer-scroll img { width: 200%; max-width: none; cursor: zoom-out; }
+        .figure-viewer-close {
+            position: absolute; top: calc(10px + var(--safe-top)); right: 10px; z-index: 2;
+            width: 44px; height: 44px; padding: 0; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.14);
+            color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            touch-action: manipulation;
+        }
+        .figure-viewer-caption {
+            flex: 0 0 auto; color: #fff; font-size: 12px; line-height: 1.35;
+            text-align: center; max-width: 560px; padding: 8px 10px 0;
+        }
+        .figure-viewer-hint { margin-top: 4px; font-size: 10px; opacity: 0.65; }
         .error-info-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .error-info-code {
             padding: 3px 8px; border-radius: 8px;
@@ -1141,6 +1188,7 @@
             <div class="error-info-text" id="errorInfoText"></div>
             <div class="traffic-gallery" id="errorInfoGallery" hidden></div>
             <div class="traffic-groups" id="errorInfoSignGroups" hidden></div>
+            <div class="exercise-figures" id="errorInfoFigures" hidden></div>
         </div>
         <div class="share-modal-actions">
             <button class="share-cancel-btn" id="errorInfoCloseBtn" type="button">Понятно</button>
@@ -1216,6 +1264,14 @@
     </div>
 </div>
 
+<div class="figure-viewer" id="figureModal" hidden>
+    <button type="button" class="figure-viewer-close" id="figureViewerCloseBtn" aria-label="Закрыть" title="Закрыть">×</button>
+    <div class="figure-viewer-scroll" id="figureViewerScroll">
+        <img id="figureViewerImg" alt="">
+    </div>
+    <div class="figure-viewer-caption" id="figureViewerCaption"></div>
+</div>
+
 <div class="share-modal" id="confirmModal" hidden>
     <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
         <div class="share-modal-title" id="confirmTitle">Удалить метку?</div>
@@ -1252,7 +1308,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=6"></script>
-<script src="data.js?v=9"></script>
+<script src="data.js?v=10"></script>
 <script src="references.js?v=2"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
@@ -2880,6 +2936,95 @@
         });
     }
 
+    function renderOrderFigures(container, code) {
+        if (!container) return;
+        container.innerHTML = '';
+        var figures = window.TGBOT_ORDER_FIGURES || {};
+        var sets = window.TGBOT_ORDER_FIGURE_SETS || {};
+        var keys = (sets[code] || []).filter(function (key) { return !!figures[key]; });
+        if (!keys.length) {
+            container.hidden = true;
+            return;
+        }
+        container.hidden = false;
+        var title = document.createElement('div');
+        title.className = 'traffic-gallery-title';
+        title.textContent = 'Схемы из приказа МВД России № 80';
+        container.appendChild(title);
+        keys.forEach(function (key) {
+            var fig = figures[key];
+            var card = document.createElement('div');
+            card.className = 'exercise-figure';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'exercise-figure-btn';
+            btn.setAttribute('aria-label', fig.caption || 'Схема маневра');
+            btn.title = 'Открыть схему';
+            var img = document.createElement('img');
+            img.src = fig.src;
+            img.alt = fig.caption || 'Схема маневра';
+            img.loading = 'lazy';
+            btn.appendChild(img);
+            btn.addEventListener('click', function () {
+                openFigureViewer(fig);
+            });
+            card.appendChild(btn);
+            var caption = document.createElement('div');
+            caption.className = 'exercise-figure-caption';
+            caption.textContent = fig.caption || '';
+            card.appendChild(caption);
+            container.appendChild(card);
+        });
+    }
+
+    function openFigureViewer(fig) {
+        var modal = document.getElementById('figureModal');
+        if (!modal || !fig) return;
+        modal.classList.remove('zoomed');
+        var img = document.getElementById('figureViewerImg');
+        if (img) {
+            img.src = fig.src;
+            img.alt = fig.caption || 'Схема маневра';
+        }
+        var caption = document.getElementById('figureViewerCaption');
+        if (caption) {
+            caption.innerHTML = '';
+            var text = document.createElement('div');
+            text.textContent = fig.caption || '';
+            caption.appendChild(text);
+            var hint = document.createElement('div');
+            hint.className = 'figure-viewer-hint';
+            hint.textContent = 'Нажмите на схему, чтобы увеличить';
+            caption.appendChild(hint);
+        }
+        var scroll = document.getElementById('figureViewerScroll');
+        if (scroll) {
+            scroll.scrollLeft = 0;
+            scroll.scrollTop = 0;
+        }
+        modal.hidden = false;
+    }
+
+    function toggleFigureZoom() {
+        var modal = document.getElementById('figureModal');
+        if (!modal || modal.hidden) return;
+        var zoomed = modal.classList.toggle('zoomed');
+        var scroll = document.getElementById('figureViewerScroll');
+        if (zoomed && scroll) {
+            scroll.scrollLeft = 0;
+            scroll.scrollTop = 0;
+        }
+        var hint = modal.querySelector('.figure-viewer-hint');
+        if (hint) hint.textContent = zoomed ? 'Нажмите на схему, чтобы уменьшить' : 'Нажмите на схему, чтобы увеличить';
+    }
+
+    function closeFigureViewer() {
+        var modal = document.getElementById('figureModal');
+        if (!modal) return;
+        modal.hidden = true;
+        modal.classList.remove('zoomed');
+    }
+
     function appendRefChips(container, refs, extraText, filterKind) {
         var refsBox = document.createElement('div');
         refsBox.className = 'error-info-refs';
@@ -3012,6 +3157,7 @@
         }
         renderTrafficGallery(document.getElementById('errorInfoGallery'), extractTrafficMentions(itemText));
         renderTrafficGroups(document.getElementById('errorInfoSignGroups'), extractTrafficCategories(itemText), null);
+        renderOrderFigures(document.getElementById('errorInfoFigures'), item.code);
         modal.hidden = false;
         var body = modal.querySelector('.error-info-body');
         if (body) body.scrollTop = 0;
@@ -3774,6 +3920,10 @@
             showToast('Локальные отчёты очищены.', 'success', 2200);
         });
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('figureModal').hidden) {
+                closeFigureViewer();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('clauseModal').hidden) {
                 closeClause();
                 return;
@@ -3824,6 +3974,14 @@
         document.getElementById('appHelpCloseBtn').addEventListener('click', closeAppHelp);
         document.getElementById('appHelpModal').addEventListener('click', function (e) {
             if (e.target === this) closeAppHelp();
+        });
+        document.getElementById('figureViewerImg').addEventListener('click', toggleFigureZoom);
+        document.getElementById('figureViewerScroll').addEventListener('click', function (e) {
+            if (e.target === this) closeFigureViewer();
+        });
+        document.getElementById('figureViewerCloseBtn').addEventListener('click', closeFigureViewer);
+        document.getElementById('figureModal').addEventListener('click', function (e) {
+            if (e.target === this) closeFigureViewer();
         });
         document.getElementById('clauseBackBtn').addEventListener('click', closeClause);
         document.getElementById('clauseCloseBtn').addEventListener('click', closeClause);
