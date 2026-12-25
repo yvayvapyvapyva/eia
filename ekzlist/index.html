@@ -511,6 +511,28 @@
             display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
             gap: 8px;
         }
+        .traffic-gallery-title {
+            grid-column: 1 / -1; font-size: 10px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
+        }
+        .traffic-groups { display: flex; flex-direction: column; gap: 7px; }
+        .traffic-group {
+            border: 1px solid var(--border); border-radius: 11px;
+            background: var(--surface-soft-2); overflow: hidden;
+        }
+        .traffic-group > summary {
+            padding: 9px 11px; cursor: pointer; list-style: none;
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 800; color: var(--text);
+            touch-action: manipulation;
+        }
+        .traffic-group > summary::-webkit-details-marker { display: none; }
+        .traffic-group > summary::after {
+            content: '›'; margin-left: auto; font-size: 19px; line-height: 1;
+            color: var(--muted); transition: transform .15s ease;
+        }
+        .traffic-group[open] > summary::after { transform: rotate(90deg); }
+        .traffic-group > .traffic-gallery { padding: 0 8px 8px; }
         .traffic-item {
             display: flex; flex-direction: column; align-items: center; gap: 4px;
             padding: 7px 5px; border-radius: 11px;
@@ -1166,6 +1188,7 @@
             <div class="error-info-order" id="errorInfoOrder" hidden></div>
             <div class="error-info-text" id="errorInfoText"></div>
             <div class="traffic-gallery" id="errorInfoGallery" hidden></div>
+            <div class="traffic-groups" id="errorInfoSignGroups" hidden></div>
         </div>
         <div class="share-modal-actions">
             <button class="share-cancel-btn" id="errorInfoCloseBtn" type="button">Понятно</button>
@@ -1182,6 +1205,7 @@
         <div class="error-info-body">
             <div class="clause-text" id="clauseText"></div>
             <div class="traffic-gallery" id="clauseGallery" hidden></div>
+            <div class="traffic-groups" id="clauseSignGroups" hidden></div>
         </div>
         <div class="share-modal-actions">
             <button class="share-cancel-btn" id="clauseCloseBtn" type="button">Назад</button>
@@ -3071,6 +3095,23 @@
         return out;
     }
 
+    function createTrafficItem(key) {
+        var info = (window.TGBOT_TRAFFIC_IMAGES || {})[key];
+        if (!info) return null;
+        var item = document.createElement('div');
+        item.className = 'traffic-item';
+        var img = document.createElement('img');
+        img.src = info.src;
+        img.alt = info.caption || key;
+        img.loading = 'lazy';
+        var caption = document.createElement('div');
+        caption.className = 'traffic-caption';
+        caption.textContent = info.caption || key;
+        item.appendChild(img);
+        item.appendChild(caption);
+        return item;
+    }
+
     function renderTrafficGallery(container, keys) {
         if (!container) return;
         container.innerHTML = '';
@@ -3081,20 +3122,61 @@
             return;
         }
         container.hidden = false;
+        var title = document.createElement('div');
+        title.className = 'traffic-gallery-title';
+        title.textContent = 'Знаки и разметка';
+        container.appendChild(title);
         available.forEach(function (key) {
-            var info = images[key];
-            var item = document.createElement('div');
-            item.className = 'traffic-item';
-            var img = document.createElement('img');
-            img.src = info.src;
-            img.alt = info.caption || key;
-            img.loading = 'lazy';
-            var caption = document.createElement('div');
-            caption.className = 'traffic-caption';
-            caption.textContent = info.caption || key;
-            item.appendChild(img);
-            item.appendChild(caption);
-            container.appendChild(item);
+            var item = createTrafficItem(key);
+            if (item) container.appendChild(item);
+        });
+    }
+
+    function extractTrafficCategories(text) {
+        var cats = [];
+        if (!text) return cats;
+        if (/знак[а-яё]*\s+приоритет/i.test(text)) cats.push('sign2');
+        if (/запрещающ[а-яё]*[^.;\n]{0,40}знак/i.test(text)) cats.push('sign3');
+        if (/предписывающ[а-яё]*[^.;\n]{0,40}знак/i.test(text)) cats.push('sign4');
+        if (/особых\s+предписаний/i.test(text)) cats.push('sign5');
+        return cats;
+    }
+
+    function renderTrafficGroups(container, categoryKeys, filterKind) {
+        if (!container) return;
+        container.innerHTML = '';
+        if (filterKind === 'mark') {
+            container.hidden = true;
+            return;
+        }
+        var categories = window.TGBOT_TRAFFIC_CATEGORIES || {};
+        var available = (categoryKeys || []).filter(function (key) {
+            return categories[key] && categories[key].keys && categories[key].keys.length;
+        });
+        if (!available.length) {
+            container.hidden = true;
+            return;
+        }
+        container.hidden = false;
+        var title = document.createElement('div');
+        title.className = 'traffic-gallery-title';
+        title.textContent = 'Дорожные знаки по категориям';
+        container.appendChild(title);
+        available.forEach(function (key) {
+            var cat = categories[key];
+            var details = document.createElement('details');
+            details.className = 'traffic-group';
+            var summary = document.createElement('summary');
+            summary.textContent = cat.title + ' (' + cat.keys.length + ')';
+            details.appendChild(summary);
+            var gallery = document.createElement('div');
+            gallery.className = 'traffic-gallery';
+            cat.keys.forEach(function (imgKey) {
+                var item = createTrafficItem(imgKey);
+                if (item) gallery.appendChild(item);
+            });
+            details.appendChild(gallery);
+            container.appendChild(details);
         });
     }
 
@@ -3149,6 +3231,7 @@
             imageKeys = imageKeys.filter(function (key) { return key.indexOf(filterKind + ':') === 0; });
         }
         renderTrafficGallery(document.getElementById('clauseGallery'), imageKeys);
+        renderTrafficGroups(document.getElementById('clauseSignGroups'), extractTrafficCategories(galleryText), filterKind);
         var modal = document.getElementById('clauseModal');
         modal.hidden = false;
         var body = modal.querySelector('.error-info-body');
@@ -3228,6 +3311,7 @@
             text.textContent = explanation;
         }
         renderTrafficGallery(document.getElementById('errorInfoGallery'), extractTrafficMentions(itemText));
+        renderTrafficGroups(document.getElementById('errorInfoSignGroups'), extractTrafficCategories(itemText), null);
         modal.hidden = false;
         var body = modal.querySelector('.error-info-body');
         if (body) body.scrollTop = 0;
