@@ -454,6 +454,28 @@
             border: 1px solid var(--danger-border); background: var(--danger-soft-2);
             color: var(--danger-text); font-size: 12px; font-weight: 700; line-height: 1.35;
         }
+        .error-info-card { max-height: min(82vh, 680px); }
+        .error-info-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .error-info-code {
+            padding: 3px 8px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface-soft);
+            color: var(--muted); font-size: 12px; font-weight: 800;
+        }
+        .error-info-points {
+            padding: 3px 8px; border-radius: 999px;
+            background: var(--danger-soft); color: var(--danger-text);
+            font-size: 11px; font-weight: 800;
+        }
+        .error-info-pdd {
+            padding: 9px 11px; border-radius: 11px;
+            border: 1px solid var(--border); background: var(--surface-soft-2);
+            color: var(--text); font-size: 12px; font-weight: 700; line-height: 1.4;
+        }
+        .error-info-text {
+            flex: 1 1 auto; min-height: 0; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            font-size: 14px; line-height: 1.45; color: var(--text);
+        }
         .share-modal-actions { display: flex; flex-direction: column; gap: 8px; }
         .share-tg-btn, .share-copy-btn, .share-cancel-btn, .confirm-delete-btn {
             width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px;
@@ -500,6 +522,18 @@
         .stats-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
         .error-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+        .error-row { display: flex; align-items: stretch; gap: 6px; }
+        .error-row .error-btn { flex: 1 1 auto; min-width: 0; }
+        .error-info-btn {
+            flex: 0 0 42px; width: 42px; padding: 0;
+            border: 1px solid var(--border); border-radius: 13px;
+            background: var(--panel); color: var(--muted);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .error-info-btn:active { transform: scale(0.94); background: var(--surface-hover); }
+        .error-info-btn svg { width: 20px; height: 20px; display: block; }
         .error-btn {
             width: 100%; max-width: 100%; min-width: 0; min-height: 62px;
             display: flex; align-items: center; gap: 10px;
@@ -1021,6 +1055,21 @@
     </div>
 </div>
 
+<div class="share-modal" id="errorInfoModal" hidden>
+    <div class="share-modal-card error-info-card" role="dialog" aria-modal="true" aria-labelledby="errorInfoTitle">
+        <div class="error-info-head">
+            <span class="error-info-code" id="errorInfoCode"></span>
+            <span class="error-info-points" id="errorInfoPoints"></span>
+        </div>
+        <div class="share-modal-title" id="errorInfoTitle"></div>
+        <div class="error-info-pdd" id="errorInfoPdd" hidden></div>
+        <div class="error-info-text" id="errorInfoText"></div>
+        <div class="share-modal-actions">
+            <button class="share-cancel-btn" id="errorInfoCloseBtn" type="button">Понятно</button>
+        </div>
+    </div>
+</div>
+
 <div class="share-modal" id="confirmModal" hidden>
     <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
         <div class="share-modal-title" id="confirmTitle">Удалить метку?</div>
@@ -1063,7 +1112,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=6"></script>
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
 <script src="report.js"></script>
@@ -2581,6 +2630,9 @@
         list.setAttribute('role', 'tabpanel');
         enabledItems.forEach(function (item) {
             var count = errorCount(item.code);
+            var row = document.createElement('div');
+            row.className = 'error-row';
+
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'error-btn' + (count > 0 ? ' used' : '');
@@ -2605,7 +2657,20 @@
             btn.addEventListener('click', function () {
                 handleErrorSelect(selected, item, btn);
             });
-            list.appendChild(btn);
+            row.appendChild(btn);
+
+            var infoBtn = document.createElement('button');
+            infoBtn.type = 'button';
+            infoBtn.className = 'error-info-btn';
+            infoBtn.setAttribute('aria-label', 'Пояснение к нарушению ' + item.code);
+            infoBtn.title = 'Пояснение';
+            infoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
+            infoBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                openErrorInfo(selected, item);
+            });
+            row.appendChild(infoBtn);
+            list.appendChild(row);
         });
         container.appendChild(list);
     }
@@ -2622,6 +2687,39 @@
         }
         markActionPending(btn);
         saveMistakeWithCapture(group, item, btn);
+    }
+
+    function openErrorInfo(group, item) {
+        var modal = document.getElementById('errorInfoModal');
+        if (!modal || !item) return;
+        document.getElementById('errorInfoCode').textContent = item.code;
+        document.getElementById('errorInfoPoints').textContent = pluralPoints(Number(group && group.points) || 0);
+        document.getElementById('errorInfoTitle').textContent = item.title;
+        var pdd = document.getElementById('errorInfoPdd');
+        if (pdd) {
+            if (item.pdd) {
+                pdd.hidden = false;
+                pdd.textContent = 'Основание: ' + item.pdd;
+            } else {
+                pdd.hidden = true;
+                pdd.textContent = '';
+            }
+        }
+        var text = document.getElementById('errorInfoText');
+        if (text) {
+            text.textContent = item.explanation || 'Пояснение пока не добавлено.';
+            text.scrollTop = 0;
+        }
+        modal.hidden = false;
+        var closeBtn = document.getElementById('errorInfoCloseBtn');
+        if (closeBtn) {
+            try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
+        }
+    }
+
+    function closeErrorInfo() {
+        var modal = document.getElementById('errorInfoModal');
+        if (modal) modal.hidden = true;
     }
 
     function getTelegramStartParam() {
@@ -3269,6 +3367,10 @@
         document.getElementById('statsBtn').addEventListener('click', openStats);
         document.getElementById('statsBackBtn').addEventListener('click', closeStats);
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('errorInfoModal').hidden) {
+                closeErrorInfo();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('confirmModal').hidden) {
                 closeConfirmDelete();
                 return;
@@ -3290,6 +3392,10 @@
         document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmDelete);
         document.getElementById('confirmModal').addEventListener('click', function (e) {
             if (e.target === this) closeConfirmDelete();
+        });
+        document.getElementById('errorInfoCloseBtn').addEventListener('click', closeErrorInfo);
+        document.getElementById('errorInfoModal').addEventListener('click', function (e) {
+            if (e.target === this) closeErrorInfo();
         });
         document.getElementById('mapModeBtn').addEventListener('click', function () {
             var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
