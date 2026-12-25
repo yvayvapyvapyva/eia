@@ -329,6 +329,19 @@
             background: var(--bg);
         }
         .list-sticky .pane-head { margin-bottom: 0; }
+        .list-pane-head { justify-content: space-between; }
+        .list-memo-btn {
+            margin-left: auto; flex: 0 0 auto;
+            display: inline-flex; align-items: center; gap: 5px;
+            min-height: 30px; padding: 0 10px; border-radius: 999px;
+            border: 1px solid var(--tg-border); background: var(--tg-soft);
+            color: var(--tg-button-text); font-family: inherit;
+            font-size: 11px; font-weight: 800; line-height: 1.1;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .list-memo-btn:active { transform: scale(0.95); background: var(--tg-soft-active); }
+        .list-memo-btn svg { width: 15px; height: 15px; display: block; flex: 0 0 auto; }
         .pane-head {
             flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
@@ -380,6 +393,20 @@
             color: var(--danger-text); font-size: 12px; font-weight: 700; line-height: 1.35;
         }
         .error-info-card { max-height: min(82vh, 680px); }
+        .memo-card { max-height: min(86vh, 720px); }
+        .memo-body { gap: 10px; }
+        .memo-section {
+            border: 1px solid var(--border); border-radius: 12px;
+            background: var(--surface-soft-2); padding: 10px 12px;
+        }
+        .memo-section-title {
+            font-size: 12px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.4px; color: var(--muted); margin-bottom: 8px;
+        }
+        .memo-item + .memo-item {
+            margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+        }
+        .memo-item-text { font-size: 13px; line-height: 1.45; color: var(--text); }
         .error-info-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .error-info-code {
             padding: 3px 8px; border-radius: 8px;
@@ -979,8 +1006,12 @@
 <main class="split" id="listScreen">
     <section class="pane list-pane" id="listPane">
         <div class="list-sticky" id="listSticky">
-            <div class="pane-head">
+            <div class="pane-head list-pane-head">
                 <div class="pane-title">Экзаменационный лист</div>
+                <button type="button" class="list-memo-btn" id="examMemoBtn" aria-label="Как проходит практический экзамен" title="Как проходит практический экзамен">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>
+                    <span>О экзамене</span>
+                </button>
             </div>
         </div>
         <div class="exam-inner" id="examSheetBody"></div>
@@ -1096,6 +1127,19 @@
     </div>
 </div>
 
+<div class="share-modal" id="examMemoModal" hidden>
+    <div class="share-modal-card error-info-card memo-card" role="dialog" aria-modal="true" aria-labelledby="examMemoTitle">
+        <div class="error-info-head">
+            <span class="error-info-code">Приказ МВД России № 80</span>
+        </div>
+        <div class="share-modal-title" id="examMemoTitle">Практический экзамен</div>
+        <div class="error-info-body memo-body" id="examMemoBody"></div>
+        <div class="share-modal-actions">
+            <button class="share-cancel-btn" id="examMemoCloseBtn" type="button">Понятно</button>
+        </div>
+    </div>
+</div>
+
 <div class="share-modal clause-modal" id="clauseModal" hidden>
     <div class="share-modal-card error-info-card" role="dialog" aria-modal="true" aria-labelledby="clauseTitle">
         <div class="clause-head">
@@ -1150,7 +1194,7 @@
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=6"></script>
 <script src="data.js?v=5"></script>
-<script src="references.js?v=1"></script>
+<script src="references.js?v=2"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
 <script src="report.js"></script>
@@ -2628,18 +2672,23 @@
         orderInfo.order.split(';').forEach(function (raw) {
             var part = raw.trim();
             if (!part) return;
-            if (/приложение\s*№\s*8/i.test(part)) {
+            var appMatch = /приложение\s*№\s*(\d+)/i.exec(part);
+            if (appMatch && ['4', '5', '8'].indexOf(appMatch[1]) >= 0) {
+                var appNo = appMatch[1];
                 var lead = /пп?\.\s*(.+)$/i.exec(part);
                 if (!lead) { base.push(part); return; }
+                var appPrefix = appNo === '4'
+                    ? 'Приложение № 4 (экзаменационный лист), '
+                    : (appNo === '5' ? 'Приложение № 5 (Контрольная таблица), ' : 'Приложение № 8 к Административному регламенту, ');
                 collectRefGroups(lead[1], true).forEach(function (g) {
-                    var keys = g.keys.map(function (n) { return 'app8:' + n; }).filter(function (k) {
+                    var keys = g.keys.map(function (n) { return 'app' + appNo + ':' + n; }).filter(function (k) {
                         return window.TGBOT_ORDER_TEXTS && window.TGBOT_ORDER_TEXTS[k];
                     });
                     if (!keys.length) return;
                     var many = keys.length > 1 || g.label.indexOf('–') >= 0;
                     refs.push({
-                        label: 'прил. № 8, ' + (many ? 'пп. ' : 'п. ') + g.label,
-                        title: 'Приложение № 8 к Административному регламенту, ' + (many ? 'пп. ' : 'п. ') + g.label,
+                        label: 'прил. № ' + appNo + ', ' + (many ? 'пп. ' : 'п. ') + g.label,
+                        title: appPrefix + (many ? 'пп. ' : 'п. ') + g.label,
                         keys: keys
                     });
                 });
@@ -2913,6 +2962,67 @@
     function closeErrorInfo() {
         closeClause();
         var modal = document.getElementById('errorInfoModal');
+        if (modal) modal.hidden = true;
+    }
+
+    function orderRefByKey(key) {
+        var texts = window.TGBOT_ORDER_TEXTS || {};
+        if (!texts[key]) return null;
+        var label = texts[key].title || key;
+        if (key.indexOf('reg:') === 0) label = 'п. ' + key.slice(4) + ' регламента';
+        else if (key.indexOf('app8:') === 0) label = 'прил. № 8, п. ' + key.slice(5);
+        else if (key.indexOf('app4:') === 0) label = 'прил. № 4, п. ' + key.slice(5);
+        else if (key.indexOf('app5:') === 0) label = 'прил. № 5, п. ' + key.slice(5);
+        return { label: label, title: texts[key].title || key, keys: [key] };
+    }
+
+    function renderExamMemo() {
+        var body = document.getElementById('examMemoBody');
+        if (!body) return;
+        body.innerHTML = '';
+        var memo = window.TGBOT_EXAM_MEMO;
+        if (!memo || !memo.sections) return;
+        var titleEl = document.getElementById('examMemoTitle');
+        if (titleEl) titleEl.textContent = memo.title || 'Практический экзамен';
+        memo.sections.forEach(function (section) {
+            var sec = document.createElement('div');
+            sec.className = 'memo-section';
+            var title = document.createElement('div');
+            title.className = 'memo-section-title';
+            title.textContent = section.title || '';
+            sec.appendChild(title);
+            (section.items || []).forEach(function (item) {
+                var wrap = document.createElement('div');
+                wrap.className = 'memo-item';
+                var text = document.createElement('div');
+                text.className = 'memo-item-text';
+                text.textContent = item.text || '';
+                wrap.appendChild(text);
+                var refs = (item.refs || []).map(orderRefByKey).filter(Boolean);
+                if (refs.length) appendRefChips(wrap, refs, null, null);
+                sec.appendChild(wrap);
+            });
+            body.appendChild(sec);
+        });
+    }
+
+    function openExamMemo() {
+        closeClause();
+        renderExamMemo();
+        var modal = document.getElementById('examMemoModal');
+        if (!modal) return;
+        modal.hidden = false;
+        var body = document.getElementById('examMemoBody');
+        if (body) body.scrollTop = 0;
+        var closeBtn = document.getElementById('examMemoCloseBtn');
+        if (closeBtn) {
+            try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
+        }
+    }
+
+    function closeExamMemo() {
+        closeClause();
+        var modal = document.getElementById('examMemoModal');
         if (modal) modal.hidden = true;
     }
 
@@ -3594,6 +3704,10 @@
                 closeErrorInfo();
                 return;
             }
+            if (e.key === 'Escape' && !document.getElementById('examMemoModal').hidden) {
+                closeExamMemo();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('confirmModal').hidden) {
                 closeConfirmDelete();
                 return;
@@ -3618,6 +3732,11 @@
         document.getElementById('errorInfoCloseBtn').addEventListener('click', closeErrorInfo);
         document.getElementById('errorInfoModal').addEventListener('click', function (e) {
             if (e.target === this) closeErrorInfo();
+        });
+        document.getElementById('examMemoBtn').addEventListener('click', openExamMemo);
+        document.getElementById('examMemoCloseBtn').addEventListener('click', closeExamMemo);
+        document.getElementById('examMemoModal').addEventListener('click', function (e) {
+            if (e.target === this) closeExamMemo();
         });
         document.getElementById('clauseBackBtn').addEventListener('click', closeClause);
         document.getElementById('clauseCloseBtn').addEventListener('click', closeClause);
