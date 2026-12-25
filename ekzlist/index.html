@@ -674,14 +674,6 @@
         .setting-toggle input:focus-visible + .setting-toggle-track { outline: 2px solid var(--tg); outline-offset: 2px; }
         .setting-toggle.disabled { opacity: 0.5; cursor: default; }
         .setting-hint { padding: 0 14px 10px; font-size: 11px; line-height: 1.35; color: var(--muted); }
-        .pick-bulk { display: flex; gap: 6px; padding: 4px 10px 6px; }
-        .pick-bulk-btn {
-            flex: 1 1 0; min-height: 36px; padding: 0 8px; border-radius: 10px;
-            border: 1px solid var(--border); background: var(--surface-soft-2);
-            color: var(--text); font-size: 12px; font-weight: 700;
-            cursor: pointer; touch-action: manipulation;
-        }
-        .pick-bulk-btn:active { background: var(--surface-hover); }
         .pick-list { padding: 0 6px 8px; }
         .pick-group-title {
             padding: 8px 6px 4px; font-size: 11px; font-weight: 800;
@@ -1003,18 +995,10 @@
         </div>
         <div class="pick-block" id="tasksPick">
             <div class="pick-head"><span id="tasksPickSummary">Задания</span></div>
-            <div class="pick-bulk">
-                <button type="button" class="pick-bulk-btn" data-pick-bulk="tasks" data-bulk="show">Показать все</button>
-                <button type="button" class="pick-bulk-btn" data-pick-bulk="tasks" data-bulk="hide">Скрыть все</button>
-            </div>
             <div class="pick-list" id="tasksPickList"></div>
         </div>
         <div class="pick-block" id="errorsPick">
             <div class="pick-head"><span id="errorsPickSummary">Ошибки</span></div>
-            <div class="pick-bulk">
-                <button type="button" class="pick-bulk-btn" data-pick-bulk="errors" data-bulk="show">Показать все</button>
-                <button type="button" class="pick-bulk-btn" data-pick-bulk="errors" data-bulk="hide">Скрыть все</button>
-            </div>
             <div class="pick-list" id="errorsPickList"></div>
         </div>
     </section>
@@ -1510,23 +1494,6 @@
     function applyEnabledChange() {
         saveEnabled();
         syncPickSummary();
-        renderExamSheet();
-    }
-
-    function applyBulkEnabled(kind, show) {
-        if (kind === 'tasks') {
-            taskCatalog().forEach(function (task) {
-                state.enabled.tasks[task.code] = !!show;
-            });
-        } else if (kind === 'errors') {
-            (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
-                (group.items || []).forEach(function (item) {
-                    state.enabled.errors[item.code] = !!show;
-                });
-            });
-        }
-        saveEnabled();
-        syncPickCheckboxes();
         renderExamSheet();
     }
 
@@ -3533,11 +3500,6 @@
             document.fonts.ready.then(syncPillIndicatorPosition);
         }
         buildPickLists();
-        document.querySelectorAll('[data-pick-bulk]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                applyBulkEnabled(btn.dataset.pickBulk, btn.dataset.bulk === 'show');
-            });
-        });
         document.querySelectorAll('.theme-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 applyTheme(btn.dataset.themeChoice);
