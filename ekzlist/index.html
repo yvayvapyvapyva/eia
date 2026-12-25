@@ -230,7 +230,7 @@
         .header-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
         .header-action {
             display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 3px; width: 80px; min-height: 50px; padding: 5px 6px;
+            gap: 3px; flex: 1 1 0; min-width: 0; max-width: 92px; min-height: 50px; padding: 5px 4px;
             border: 1px solid var(--border); background: var(--panel); color: var(--text);
             border-radius: 14px; cursor: pointer; touch-action: manipulation;
             font-weight: 800; line-height: 1.1;
@@ -550,6 +550,42 @@
             letter-spacing: 0.5px; color: var(--muted); margin-bottom: 6px;
         }
         .stats-empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+        .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+        .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); padding: 8px; }
+        .exam-section-title {
+            margin: 2px 4px 6px; font-size: 12px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
+        }
+        .exam-row {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 6px; border-radius: 9px;
+        }
+        .exam-row + .exam-row { border-top: 1px solid var(--border); border-radius: 0; }
+        .exam-row.used { background: var(--surface-soft); border-radius: 9px; }
+        .exam-row.used + .exam-row.used { border-top-color: transparent; }
+        .exam-row.task.used { background: var(--accent-soft); }
+        .exam-row.error.used { background: var(--danger-soft-3); }
+        .exam-name {
+            flex: 1 1 auto; min-width: 0;
+            font-size: 13px; font-weight: 600; line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+        .exam-count {
+            flex: 0 0 auto; padding: 2px 6px; border-radius: 999px;
+            font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap;
+        }
+        .exam-count.error { background: var(--danger-soft); color: var(--danger-text); }
+        .exam-count.task { background: var(--accent-badge); color: var(--accent); }
+        .exam-info-btn {
+            flex: 0 0 36px; width: 36px; height: 36px; padding: 0;
+            border: 1px solid var(--tg-border); border-radius: 10px;
+            background: var(--tg-soft); color: var(--tg-button-text);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .exam-info-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
+        .exam-info-btn svg { width: 18px; height: 18px; display: block; }
         .stats-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
         .stats-row + .stats-row { border-top: 1px solid var(--border); }
         .stats-rank { flex: 0 0 auto; width: 20px; text-align: right; font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -976,6 +1012,13 @@
             </svg>
             <span>Сводка</span>
         </button>
+        <button class="header-action header-sheet" id="examSheetBtn" type="button" aria-label="Экзаменационный лист" title="Экзаменационный лист">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 3h10v18H7z"></path>
+                <path d="M9.5 8h5M9.5 12h5M9.5 16h3"></path>
+            </svg>
+            <span>Экзам. лист</span>
+        </button>
         <button class="header-action header-share" id="shareReportBtn" type="button" aria-label="Поделиться отчётом" title="Поделиться отчётом">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3"></circle>
@@ -1084,6 +1127,15 @@
         <div class="stats-head-spacer"></div>
     </div>
     <div class="stats-body" id="statsBody"></div>
+</section>
+
+<section class="stats-screen" id="examSheetScreen" role="dialog" aria-modal="true" aria-labelledby="examSheetTitle" hidden>
+    <div class="stats-head">
+        <button class="stats-back-btn" id="examSheetBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
+        <div class="stats-title" id="examSheetTitle">Экзаменационный лист</div>
+        <div class="stats-head-spacer"></div>
+    </div>
+    <div class="stats-body" id="examSheetBody"></div>
 </section>
 
 <div class="share-modal" id="shareModal" hidden>
@@ -2583,6 +2635,7 @@
     }
 
     function openStats() {
+        closeExamSheet();
         renderStats();
         document.getElementById('statsScreen').hidden = false;
         document.body.classList.add('stats-fullscreen');
@@ -2592,6 +2645,94 @@
     function closeStats() {
         document.getElementById('statsScreen').hidden = true;
         document.body.classList.remove('stats-fullscreen');
+    }
+
+    function renderExamSheet() {
+        var body = document.getElementById('examSheetBody');
+        if (!body) return;
+        body.innerHTML = '';
+        var inner = document.createElement('div');
+        inner.className = 'exam-inner';
+        body.appendChild(inner);
+
+        var counts = {};
+        activeReports().forEach(function (r) {
+            var key = r.type + ':' + r.code;
+            counts[key] = (counts[key] || 0) + 1;
+        });
+
+        function addSection(title, rows) {
+            var section = document.createElement('div');
+            section.className = 'exam-section';
+            var heading = document.createElement('div');
+            heading.className = 'exam-section-title';
+            heading.textContent = title;
+            section.appendChild(heading);
+            rows.forEach(function (row) {
+                var count = counts[row.type + ':' + row.code] || 0;
+                var el = document.createElement('div');
+                el.className = 'exam-row ' + row.type + (count > 0 ? ' used' : '');
+
+                var code = document.createElement('span');
+                code.className = 'stats-code ' + row.type;
+                code.textContent = row.code;
+                el.appendChild(code);
+
+                var name = document.createElement('span');
+                name.className = 'exam-name';
+                name.textContent = row.title;
+                el.appendChild(name);
+
+                if (count > 0) {
+                    var badge = document.createElement('span');
+                    badge.className = 'exam-count ' + row.type;
+                    badge.textContent = '×' + (count > 99 ? '99+' : count);
+                    el.appendChild(badge);
+                }
+
+                var info = document.createElement('button');
+                info.type = 'button';
+                info.className = 'exam-info-btn';
+                info.setAttribute('aria-label', 'Пояснение к пункту ' + row.code);
+                info.title = 'Пояснение';
+                info.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
+                info.addEventListener('click', function () {
+                    openErrorInfo(row.group || null, row.item);
+                });
+                el.appendChild(info);
+                section.appendChild(el);
+            });
+            inner.appendChild(section);
+        }
+
+        var taskRows = (window.TGBOT_TASKS || []).filter(function (task) {
+            return task && task.code && task.title;
+        }).map(function (task) {
+            return { type: 'task', code: task.code, title: task.title, item: task, group: null };
+        });
+        addSection('1. Навыки управления транспортным средством, подлежащие проверке', taskRows);
+
+        (window.TGBOT_ERROR_GROUPS || []).forEach(function (group) {
+            var rows = (group.items || []).map(function (item) {
+                return { type: 'error', code: item.code, title: item.title, item: item, group: group };
+            });
+            addSection(group.title, rows);
+        });
+    }
+
+    function openExamSheet() {
+        closeStats();
+        renderExamSheet();
+        document.getElementById('examSheetScreen').hidden = false;
+        document.body.classList.add('stats-fullscreen');
+        document.getElementById('examSheetBody').scrollTop = 0;
+    }
+
+    function closeExamSheet() {
+        document.getElementById('examSheetScreen').hidden = true;
+        if (document.getElementById('statsScreen').hidden) {
+            document.body.classList.remove('stats-fullscreen');
+        }
     }
 
     function renderTasks() {
@@ -3746,6 +3887,8 @@
         });
         document.getElementById('statsBtn').addEventListener('click', openStats);
         document.getElementById('statsBackBtn').addEventListener('click', closeStats);
+        document.getElementById('examSheetBtn').addEventListener('click', openExamSheet);
+        document.getElementById('examSheetBackBtn').addEventListener('click', closeExamSheet);
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && !document.getElementById('clauseModal').hidden) {
                 closeClause();
@@ -3761,6 +3904,10 @@
             }
             if (e.key === 'Escape' && !document.getElementById('shareModal').hidden) {
                 closeShareModal();
+                return;
+            }
+            if (e.key === 'Escape' && !document.getElementById('examSheetScreen').hidden) {
+                closeExamSheet();
                 return;
             }
             if (e.key === 'Escape' && !document.getElementById('statsScreen').hidden) closeStats();
