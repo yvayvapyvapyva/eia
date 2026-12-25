@@ -466,25 +466,65 @@
             background: var(--danger-soft); color: var(--danger-text);
             font-size: 11px; font-weight: 800;
         }
-        .error-info-pdd {
+        .error-info-pdd, .error-info-order {
             padding: 9px 11px; border-radius: 11px;
-            border: 1px solid var(--border); background: var(--surface-soft-2);
-            color: var(--text); font-size: 12px; font-weight: 700; line-height: 1.4;
+            color: var(--text); font-size: 12px; line-height: 1.4;
         }
-        .error-info-order {
-            padding: 9px 11px; border-radius: 11px;
-            border: 1px solid var(--tg-border); background: var(--tg-soft-2);
-            color: var(--text); font-size: 12px; line-height: 1.45;
-        }
+        .error-info-pdd { border: 1px solid var(--border); background: var(--surface-soft-2); font-weight: 700; }
+        .error-info-order { border: 1px solid var(--tg-border); background: var(--tg-soft-2); font-weight: 600; }
         .error-info-order-title {
             font-size: 10px; font-weight: 800; text-transform: uppercase;
             letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px;
         }
         .error-info-order-body { white-space: pre-line; }
-        .error-info-text {
+        .error-info-body {
             flex: 1 1 auto; min-height: 0; overflow-y: auto;
             -webkit-overflow-scrolling: touch;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .error-info-text {
+            flex: 0 0 auto;
             font-size: 14px; line-height: 1.45; color: var(--text);
+        }
+        .error-info-refs {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px;
+        }
+        .ref-chip {
+            padding: 5px 9px; border-radius: 999px;
+            border: 1px solid var(--tg-border); background: var(--tg-soft);
+            color: var(--tg-button-text); font-family: inherit;
+            font-size: 11px; font-weight: 800; line-height: 1.2;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .ref-chip:active { transform: scale(0.96); background: var(--tg-soft-active); }
+        .error-info-order-base { margin-bottom: 6px; }
+        .clause-modal { z-index: 112; }
+        .clause-head { display: flex; align-items: center; gap: 8px; }
+        .clause-back-btn { width: 36px; height: 36px; font-size: 22px; border-radius: 11px; }
+        .clause-title { flex: 1 1 auto; min-width: 0; margin-right: 44px; text-align: center; }
+        .clause-text {
+            white-space: pre-line; font-size: 14px; line-height: 1.5;
+            color: var(--text);
+        }
+        .traffic-gallery {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+            gap: 8px;
+        }
+        .traffic-item {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            padding: 7px 5px; border-radius: 11px;
+            border: 1px solid var(--border); background: var(--surface-soft-2);
+            min-width: 0;
+        }
+        .traffic-item img {
+            display: block; max-width: 100%; max-height: 84px;
+            width: auto; height: auto; object-fit: contain;
+        }
+        .traffic-caption {
+            font-size: 10px; line-height: 1.25; text-align: center;
+            color: var(--muted); font-weight: 700;
+            overflow-wrap: anywhere;
         }
         .share-modal-actions { display: flex; flex-direction: column; gap: 8px; }
         .share-tg-btn, .share-copy-btn, .share-cancel-btn, .confirm-delete-btn {
@@ -1069,11 +1109,30 @@
             <span class="error-info-points" id="errorInfoPoints"></span>
         </div>
         <div class="share-modal-title" id="errorInfoTitle"></div>
-        <div class="error-info-pdd" id="errorInfoPdd" hidden></div>
-        <div class="error-info-order" id="errorInfoOrder" hidden></div>
-        <div class="error-info-text" id="errorInfoText"></div>
+        <div class="error-info-body">
+            <div class="error-info-pdd" id="errorInfoPdd" hidden></div>
+            <div class="error-info-order" id="errorInfoOrder" hidden></div>
+            <div class="error-info-text" id="errorInfoText"></div>
+            <div class="traffic-gallery" id="errorInfoGallery" hidden></div>
+        </div>
         <div class="share-modal-actions">
             <button class="share-cancel-btn" id="errorInfoCloseBtn" type="button">Понятно</button>
+        </div>
+    </div>
+</div>
+
+<div class="share-modal clause-modal" id="clauseModal" hidden>
+    <div class="share-modal-card error-info-card" role="dialog" aria-modal="true" aria-labelledby="clauseTitle">
+        <div class="clause-head">
+            <button class="stats-back-btn clause-back-btn" id="clauseBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
+            <div class="share-modal-title clause-title" id="clauseTitle"></div>
+        </div>
+        <div class="error-info-body">
+            <div class="clause-text" id="clauseText"></div>
+            <div class="traffic-gallery" id="clauseGallery" hidden></div>
+        </div>
+        <div class="share-modal-actions">
+            <button class="share-cancel-btn" id="clauseCloseBtn" type="button">Назад</button>
         </div>
     </div>
 </div>
@@ -1121,6 +1180,7 @@
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=6"></script>
 <script src="data.js?v=5"></script>
+<script src="references.js?v=1"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
 <script src="report.js"></script>
@@ -2722,54 +2782,314 @@
         return null;
     }
 
+    var TRAFFIC_NUM = '\\d+(?:\\.\\d+)+(?:\\(\\d+\\))?';
+    var TRAFFIC_LIST = TRAFFIC_NUM + '(?:\\s*(?:,|или|и|либо|–|-)\\s*' + TRAFFIC_NUM + ')*';
+
+    function rangeKeysFromMatch(a, b) {
+        if (!b) return [a];
+        var ap = a.split('.');
+        var bp = b.split('.');
+        if (ap.length !== bp.length || a.indexOf('(') >= 0 || b.indexOf('(') >= 0) return [a];
+        var prefix = ap.slice(0, -1).join('.');
+        var start = Number(ap[ap.length - 1]);
+        var end = Number(bp[bp.length - 1]);
+        if (!isFinite(start) || !isFinite(end) || end < start || end - start > 50) return [a];
+        var keys = [];
+        for (var i = start; i <= end; i++) {
+            keys.push(prefix ? prefix + '.' + i : String(i));
+        }
+        return keys;
+    }
+
+    function collectRefGroups(str, allowPlain) {
+        var re = allowPlain
+            ? /\b(\d+(?:\.\d+)*)(?:\s*[–-]\s*(\d+(?:\.\d+)*))?/g
+            : /\b(\d+\.\d+(?:\.\d+)*(?:\(\d+\))?)(?:\s*[–-]\s*(\d+\.\d+(?:\.\d+)*(?:\(\d+\))?))?/g;
+        var groups = [];
+        var m;
+        while ((m = re.exec(str))) {
+            var a = m[1];
+            var b = m[2];
+            groups.push({ label: b ? a + '–' + b : a, keys: rangeKeysFromMatch(a, b) });
+        }
+        return groups;
+    }
+
+    function parsePddRefs(str) {
+        var entries = [];
+        var firstAppendix = -1;
+        var appRe = /приложени[а-яё]*\s*(?:№\s*)?(\d+)(?:\s*и\s*(?:№\s*)?(\d+))?/gi;
+        var m;
+        while ((m = appRe.exec(str))) {
+            if (firstAppendix < 0) firstAppendix = m.index;
+            if (m[1] === '1' || m[1] === '2') {
+                entries.push({
+                    index: m.index,
+                    label: 'Приложение № ' + m[1],
+                    title: (m[1] === '1' ? 'Приложение № 1 к ПДД РФ (дорожные знаки)' : 'Приложение № 2 к ПДД РФ (дорожная разметка)'),
+                    keys: ['appendix' + m[1]],
+                    kind: m[1] === '1' ? 'sign' : 'mark'
+                });
+            }
+            if (m[2] === '1' || m[2] === '2') {
+                entries.push({
+                    index: m.index + 1,
+                    label: 'Приложение № ' + m[2],
+                    title: (m[2] === '1' ? 'Приложение № 1 к ПДД РФ (дорожные знаки)' : 'Приложение № 2 к ПДД РФ (дорожная разметка)'),
+                    keys: ['appendix' + m[2]],
+                    kind: m[2] === '1' ? 'sign' : 'mark'
+                });
+            }
+        }
+        var re = /\b(\d+\.\d+(?:\.\d+)*(?:\(\d+\))?)(?:\s*[–-]\s*(\d+\.\d+(?:\.\d+)*(?:\(\d+\))?))?/g;
+        while ((m = re.exec(str))) {
+            if (firstAppendix >= 0 && m.index >= firstAppendix) continue;
+            var a = m[1];
+            var b = m[2];
+            var keys = rangeKeysFromMatch(a, b);
+            if (!keys.length) continue;
+            entries.push({
+                index: m.index,
+                label: b ? a + '–' + b : a,
+                title: 'ПДД РФ, ' + (keys.length > 1 || b ? 'пп. ' : 'п. ') + (b ? a + '–' + b : a),
+                keys: keys
+            });
+        }
+        entries.sort(function (x, y) { return x.index - y.index; });
+        var out = [];
+        var seen = {};
+        entries.forEach(function (entry) {
+            var dedupe = entry.keys.join(',');
+            if (seen[dedupe]) return;
+            seen[dedupe] = true;
+            out.push(entry);
+        });
+        return out;
+    }
+
+    function parseOrderRefs(orderInfo) {
+        var base = [];
+        var refs = [];
+        if (!orderInfo || !orderInfo.order) return { base: '', refs: refs };
+        orderInfo.order.split(';').forEach(function (raw) {
+            var part = raw.trim();
+            if (!part) return;
+            if (/приложение\s*№\s*8/i.test(part)) {
+                var lead = /пп?\.\s*(.+)$/i.exec(part);
+                if (!lead) { base.push(part); return; }
+                collectRefGroups(lead[1], true).forEach(function (g) {
+                    var keys = g.keys.map(function (n) { return 'app8:' + n; }).filter(function (k) {
+                        return window.TGBOT_ORDER_TEXTS && window.TGBOT_ORDER_TEXTS[k];
+                    });
+                    if (!keys.length) return;
+                    var many = keys.length > 1 || g.label.indexOf('–') >= 0;
+                    refs.push({
+                        label: 'прил. № 8, ' + (many ? 'пп. ' : 'п. ') + g.label,
+                        title: 'Приложение № 8 к Административному регламенту, ' + (many ? 'пп. ' : 'п. ') + g.label,
+                        keys: keys
+                    });
+                });
+            } else if (/Административного регламента/i.test(part)) {
+                var before = part.split(/Административного регламента/i)[0].replace(/^пп?\.\s*/i, '');
+                collectRefGroups(before, true).forEach(function (g) {
+                    var keys = g.keys.map(function (n) { return 'reg:' + n; }).filter(function (k) {
+                        return window.TGBOT_ORDER_TEXTS && window.TGBOT_ORDER_TEXTS[k];
+                    });
+                    if (!keys.length) return;
+                    var many = keys.length > 1 || g.label.indexOf('–') >= 0;
+                    refs.push({
+                        label: 'регламент, ' + (many ? 'пп. ' : 'п. ') + g.label,
+                        title: 'Административный регламент, ' + (many ? 'пп. ' : 'п. ') + g.label,
+                        keys: keys
+                    });
+                });
+            } else {
+                base.push(part);
+            }
+        });
+        return { base: base.join('; '), refs: refs };
+    }
+
+    function extractTrafficMentions(text) {
+        var out = [];
+        var seen = {};
+        if (!text) return out;
+        var re = new RegExp('(знак[а-яё]*|табличк[а-яё]*|разметк[а-яё]*)\\s+(' + TRAFFIC_LIST + ')', 'gi');
+        var m;
+        while ((m = re.exec(text))) {
+            var kind = /разметк/i.test(m[1]) ? 'mark' : 'sign';
+            var nums = m[2].match(new RegExp(TRAFFIC_NUM, 'g')) || [];
+            for (var i = 0; i < nums.length; i++) {
+                var key = kind + ':' + nums[i];
+                if (!seen[key] && window.TGBOT_TRAFFIC_IMAGES && window.TGBOT_TRAFFIC_IMAGES[key]) {
+                    seen[key] = true;
+                    out.push(key);
+                }
+            }
+        }
+        return out;
+    }
+
+    function renderTrafficGallery(container, keys) {
+        if (!container) return;
+        container.innerHTML = '';
+        var images = window.TGBOT_TRAFFIC_IMAGES || {};
+        var available = (keys || []).filter(function (key) { return !!images[key]; });
+        if (!available.length) {
+            container.hidden = true;
+            return;
+        }
+        container.hidden = false;
+        available.forEach(function (key) {
+            var info = images[key];
+            var item = document.createElement('div');
+            item.className = 'traffic-item';
+            var img = document.createElement('img');
+            img.src = info.src;
+            img.alt = info.caption || key;
+            img.loading = 'lazy';
+            var caption = document.createElement('div');
+            caption.className = 'traffic-caption';
+            caption.textContent = info.caption || key;
+            item.appendChild(img);
+            item.appendChild(caption);
+            container.appendChild(item);
+        });
+    }
+
+    function appendRefChips(container, refs, extraText, filterKind) {
+        var refsBox = document.createElement('div');
+        refsBox.className = 'error-info-refs';
+        refs.forEach(function (ref) {
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'ref-chip';
+            chip.textContent = ref.label;
+            chip.title = ref.title || ref.label;
+            chip.addEventListener('click', function () {
+                openClauseRef(ref, extraText, ref.kind || filterKind);
+            });
+            refsBox.appendChild(chip);
+        });
+        container.appendChild(refsBox);
+    }
+
+    function openClauseRef(ref, extraText, filterKind) {
+        if (!ref) return;
+        var pddTexts = window.TGBOT_PDD_TEXTS || {};
+        var orderTexts = window.TGBOT_ORDER_TEXTS || {};
+        var entries = [];
+        (ref.keys || []).forEach(function (key) {
+            if (orderTexts[key]) {
+                entries.push({ title: orderTexts[key].title, text: orderTexts[key].text });
+            } else if (pddTexts[key]) {
+                entries.push({
+                    title: key === 'appendix1'
+                        ? 'Приложение № 1 к ПДД РФ'
+                        : (key === 'appendix2' ? 'Приложение № 2 к ПДД РФ' : 'Пункт ' + key + ' ПДД РФ'),
+                    text: pddTexts[key]
+                });
+            }
+        });
+        if (!entries.length) {
+            showToast('Текст пункта не найден.', 'error', 2200);
+            return;
+        }
+        var title = ref.title || (entries.length === 1 ? entries[0].title : ref.label || 'Документ');
+        document.getElementById('clauseTitle').textContent = title;
+        var textEl = document.getElementById('clauseText');
+        textEl.textContent = entries.length === 1
+            ? entries[0].text
+            : entries.map(function (entry) { return entry.title + '\n' + entry.text; }).join('\n\n');
+        var galleryText = entries.map(function (entry) { return entry.text; }).join('\n');
+        if (extraText) galleryText += '\n' + extraText;
+        var imageKeys = extractTrafficMentions(galleryText);
+        if (filterKind) {
+            imageKeys = imageKeys.filter(function (key) { return key.indexOf(filterKind + ':') === 0; });
+        }
+        renderTrafficGallery(document.getElementById('clauseGallery'), imageKeys);
+        var modal = document.getElementById('clauseModal');
+        modal.hidden = false;
+        var body = modal.querySelector('.error-info-body');
+        if (body) body.scrollTop = 0;
+        var back = document.getElementById('clauseBackBtn');
+        if (back) { try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }
+    }
+
+    function closeClause() {
+        var modal = document.getElementById('clauseModal');
+        if (modal) modal.hidden = true;
+    }
+
     function openErrorInfo(group, item) {
         var modal = document.getElementById('errorInfoModal');
         if (!modal || !item) return;
+        closeClause();
+        var orderInfo = (window.TGBOT_ORDER_INFO && window.TGBOT_ORDER_INFO[item.code]) || null;
+        var itemText = [item.pdd, item.explanation, orderInfo && orderInfo.summary, orderInfo && orderInfo.details]
+            .filter(Boolean).join('\n');
         document.getElementById('errorInfoCode').textContent = item.code;
         document.getElementById('errorInfoPoints').textContent = group && group.points != null
             ? pluralPoints(Number(group.points) || 0)
             : 'Задание';
         document.getElementById('errorInfoTitle').textContent = item.title;
+
         var pdd = document.getElementById('errorInfoPdd');
         if (pdd) {
-            if (item.pdd) {
+            pdd.innerHTML = '';
+            var pddRefs = item.pdd ? parsePddRefs(item.pdd) : [];
+            if (pddRefs.length) {
                 pdd.hidden = false;
-                pdd.textContent = 'Основание: ' + item.pdd;
+                var pddTitle = document.createElement('div');
+                pddTitle.className = 'error-info-order-title';
+                pddTitle.textContent = 'ПДД РФ';
+                pdd.appendChild(pddTitle);
+                appendRefChips(pdd, pddRefs, itemText, null);
             } else {
                 pdd.hidden = true;
-                pdd.textContent = '';
             }
         }
-        var orderInfo = (window.TGBOT_ORDER_INFO && window.TGBOT_ORDER_INFO[item.code]) || null;
+
         var order = document.getElementById('errorInfoOrder');
         if (order) {
+            order.innerHTML = '';
             if (orderInfo && (orderInfo.order || orderInfo.details)) {
                 order.hidden = false;
-                order.innerHTML = '';
                 var orderTitle = document.createElement('div');
                 orderTitle.className = 'error-info-order-title';
                 orderTitle.textContent = 'Приказ МВД России № 80';
                 order.appendChild(orderTitle);
-                var orderBody = document.createElement('div');
-                orderBody.className = 'error-info-order-body';
-                var orderParts = [];
-                if (orderInfo.order) orderParts.push('Основание: ' + orderInfo.order);
-                if (orderInfo.details) orderParts.push(orderInfo.details);
-                orderBody.textContent = orderParts.join('\n\n');
-                order.appendChild(orderBody);
+                var parsedOrder = parseOrderRefs(orderInfo);
+                if (parsedOrder.base) {
+                    var base = document.createElement('div');
+                    base.className = 'error-info-order-base';
+                    base.textContent = 'Основание: ' + parsedOrder.base;
+                    order.appendChild(base);
+                }
+                if (parsedOrder.refs.length) {
+                    appendRefChips(order, parsedOrder.refs, null, null);
+                }
+                if (orderInfo.details) {
+                    var orderBody = document.createElement('div');
+                    orderBody.className = 'error-info-order-body';
+                    orderBody.textContent = orderInfo.details;
+                    order.appendChild(orderBody);
+                }
             } else {
                 order.hidden = true;
-                order.innerHTML = '';
             }
         }
+
         var explanation = item.explanation || (orderInfo && orderInfo.summary) || '';
         var text = document.getElementById('errorInfoText');
         if (text) {
             text.hidden = !explanation;
             text.textContent = explanation;
-            text.scrollTop = 0;
         }
+        renderTrafficGallery(document.getElementById('errorInfoGallery'), extractTrafficMentions(itemText));
         modal.hidden = false;
+        var body = modal.querySelector('.error-info-body');
+        if (body) body.scrollTop = 0;
         var closeBtn = document.getElementById('errorInfoCloseBtn');
         if (closeBtn) {
             try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
@@ -2777,6 +3097,7 @@
     }
 
     function closeErrorInfo() {
+        closeClause();
         var modal = document.getElementById('errorInfoModal');
         if (modal) modal.hidden = true;
     }
@@ -3426,6 +3747,10 @@
         document.getElementById('statsBtn').addEventListener('click', openStats);
         document.getElementById('statsBackBtn').addEventListener('click', closeStats);
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('clauseModal').hidden) {
+                closeClause();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('errorInfoModal').hidden) {
                 closeErrorInfo();
                 return;
@@ -3455,6 +3780,11 @@
         document.getElementById('errorInfoCloseBtn').addEventListener('click', closeErrorInfo);
         document.getElementById('errorInfoModal').addEventListener('click', function (e) {
             if (e.target === this) closeErrorInfo();
+        });
+        document.getElementById('clauseBackBtn').addEventListener('click', closeClause);
+        document.getElementById('clauseCloseBtn').addEventListener('click', closeClause);
+        document.getElementById('clauseModal').addEventListener('click', function (e) {
+            if (e.target === this) closeClause();
         });
         document.getElementById('mapModeBtn').addEventListener('click', function () {
             var mode = typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat';
