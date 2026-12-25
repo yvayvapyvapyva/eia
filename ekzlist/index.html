@@ -642,6 +642,19 @@
         .pick-head {
             padding: 12px 14px 4px; font-size: 15px; font-weight: 800; line-height: 1.3;
         }
+        .admin-contact-block { margin-bottom: 10px; }
+        .admin-contact-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: calc(100% - 20px); min-height: 52px; margin: 4px 10px 10px; padding: 8px 12px;
+            border: none; border-radius: 14px; background: #2aabee; color: #fff;
+            font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+            touch-action: manipulation; transition: transform .12s ease, background .15s ease;
+        }
+        .admin-contact-btn:active { transform: scale(0.98); background: #1e96d6; }
+        .admin-contact-btn svg { width: 18px; height: 18px; flex: 0 0 auto; fill: currentColor; }
+        .admin-contact-text { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+        .admin-contact-title { font-weight: 800; }
+        .admin-contact-handle { margin-top: 1px; font-size: 12px; font-weight: 500; opacity: 0.85; }
         .theme-switch { display: flex; gap: 6px; padding: 6px 10px 10px; }
         .theme-btn {
             flex: 1 1 0; min-height: 44px; padding: 0 10px; border-radius: 12px;
@@ -976,6 +989,16 @@
 
 <main class="split" id="settingsScreen" hidden>
     <section class="pane settings-pane">
+        <div class="pick-block admin-contact-block">
+            <div class="pick-head">Вопросы и предложения</div>
+            <button type="button" class="admin-contact-btn" id="adminContactBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 3.4 2.9 10.7c-.9.35-.86 1.5.06 1.78l4.62 1.4 1.72 5.2c.26.79 1.24.99 1.78.36l2.4-2.8 4.36 3.2c.63.46 1.53.12 1.7-.65l3.28-14.6c.18-.8-.61-1.45-1.32-1.14zM9.2 13.2l8.9-5.6-7.3 6.6-.5 3.2-1.1-4.2z"/></svg>
+                <span class="admin-contact-text">
+                    <span class="admin-contact-title">Написать администратору</span>
+                    <span class="admin-contact-handle">@Eliseev_I_A</span>
+                </span>
+            </button>
+        </div>
         <div class="pick-block">
             <div class="pick-head">Тема</div>
             <div class="theme-switch" role="group" aria-label="Тема оформления">
@@ -3500,6 +3523,20 @@
             document.fonts.ready.then(syncPillIndicatorPosition);
         }
         buildPickLists();
+        var adminContactBtn = document.getElementById('adminContactBtn');
+        if (adminContactBtn) {
+            adminContactBtn.addEventListener('click', function () {
+                var url = 'https://t.me/Eliseev_I_A';
+                var wa = window.Telegram && window.Telegram.WebApp;
+                if (wa && wa.initData && typeof wa.openTelegramLink === 'function') {
+                    try {
+                        wa.openTelegramLink(url);
+                        return;
+                    } catch (e) {}
+                }
+                window.open(url, '_blank', 'noopener');
+            });
+        }
         document.querySelectorAll('.theme-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 applyTheme(btn.dataset.themeChoice);
