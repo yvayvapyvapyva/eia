@@ -342,6 +342,17 @@
         }
         .list-memo-btn:active { transform: scale(0.95); background: var(--tg-soft-active); }
         .list-memo-btn svg { width: 15px; height: 15px; display: block; flex: 0 0 auto; }
+        .list-geo-row { display: flex; align-items: center; margin-top: 6px; }
+        .geo-accuracy-chip {
+            display: inline-flex; align-items: center;
+            padding: 3px 9px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--surface-soft);
+            color: var(--muted); font-size: 11px; font-weight: 800; line-height: 1.2;
+            font-variant-numeric: tabular-nums; white-space: nowrap;
+        }
+        .geo-accuracy-chip.ok { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+        .geo-accuracy-chip.warn { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
+        .geo-accuracy-chip.waiting { color: var(--muted); }
         .pane-head {
             flex: 0 0 auto;
             display: flex; align-items: center; gap: 8px;
@@ -1069,6 +1080,9 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>
                     <span>О экзамене</span>
                 </button>
+            </div>
+            <div class="list-geo-row" id="listGeoRow">
+                <span class="geo-accuracy-chip waiting" id="geoAccuracyChip" aria-live="polite">Точность: определение…</span>
             </div>
         </div>
         <div class="exam-inner" id="examSheetBody"></div>
@@ -2072,6 +2086,37 @@
         });
     }
 
+    function updateGeoAccuracyChip() {
+        var el = document.getElementById('geoAccuracyChip');
+        if (!el) return;
+        el.classList.remove('ok', 'warn', 'waiting');
+        var point = geoState.point;
+        var error = geoState.error;
+        if (error && /запрещ/i.test(error)) {
+            el.textContent = 'Геолокация запрещена';
+            el.classList.add('warn');
+            return;
+        }
+        if (point) {
+            var fresh = isGeoPointUsable(point);
+            if (point.accuracy != null && isFinite(point.accuracy)) {
+                var meters = Math.max(0, Math.round(Number(point.accuracy)));
+                el.textContent = 'Точность: ±' + meters + ' м' + (!fresh && error ? ' (устарела)' : '');
+                if ((!fresh && error) || meters > 30) el.classList.add('warn');
+                else el.classList.add('ok');
+            } else {
+                el.textContent = 'Точность: —';
+                el.classList.add('waiting');
+            }
+        } else if (error) {
+            el.textContent = /запрещ/i.test(error) ? 'Геолокация запрещена' : 'Геолокация: нет данных';
+            el.classList.add('warn');
+        } else {
+            el.textContent = 'Точность: определение…';
+            el.classList.add('waiting');
+        }
+    }
+
     function handleGeoWatchSuccess(pos) {
         var point = normalizeGeoPoint(pos);
         if (!point) return;
@@ -2080,6 +2125,7 @@
         geoState.launchErrorShown = false;
         flushGeoWaiters();
         syncLiveGeoMarker();
+        updateGeoAccuracyChip();
         if (mapAwaitingInitialGeoCenter && state.screen === 'map' && !activeReports().length) {
             centerMapOnLiveGeo();
         }
@@ -2099,6 +2145,7 @@
                 showToast(message, 'error', 5000);
             }
         }
+        updateGeoAccuracyChip();
     }
 
     function startGeoWatch() {
@@ -2327,6 +2374,8 @@
         if (errorsPick) errorsPick.hidden = shared;
         var sharedNote = document.getElementById('sharedSettingsNote');
         if (sharedNote) sharedNote.hidden = !shared;
+        var geoRow = document.getElementById('listGeoRow');
+        if (geoRow) geoRow.hidden = shared;
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
         document.body.classList.toggle('settings-mode', isSettings);
@@ -4015,6 +4064,7 @@
             markerTouchDragging = false;
         }, { passive: true });
         window.addEventListener('padbaselayerchange', updateMapControls);
+        updateGeoAccuracyChip();
         renderExamSheet();
         setScreen('list');
         applySharedFromHash();
