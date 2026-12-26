@@ -329,12 +329,12 @@
             background: var(--bg);
         }
         .list-sticky .pane-head { margin-bottom: 0; }
-        .list-pane-head { justify-content: flex-start; flex-wrap: wrap; row-gap: 6px; }
-        .list-pane-head .pane-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+        .list-pane-head { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+        .list-pane-head .pane-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; font-size: 11px; letter-spacing: 0.25px; }
         .list-memo-btn {
             margin-left: auto; flex: 0 0 auto;
             display: inline-flex; align-items: center; gap: 5px;
-            min-height: 30px; padding: 0 10px; border-radius: 999px;
+            min-height: 30px; padding: 0 8px; border-radius: 999px;
             border: 1px solid var(--tg-border); background: var(--tg-soft);
             color: var(--tg-button-text); font-family: inherit;
             font-size: 11px; font-weight: 800; line-height: 1.1;
@@ -1075,8 +1075,8 @@
     <section class="pane list-pane" id="listPane">
         <div class="list-sticky" id="listSticky">
             <div class="pane-head list-pane-head">
-                <span class="geo-accuracy-chip waiting" id="geoAccuracyChip" aria-live="polite">GPS…</span>
                 <div class="pane-title">Экзаменационный лист</div>
+                <span class="geo-accuracy-chip waiting" id="geoAccuracyChip" aria-live="polite">GPS…</span>
                 <button type="button" class="list-memo-btn" id="examMemoBtn" aria-label="Как проходит практический экзамен" title="Как проходит практический экзамен">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>
                     <span>О экзамене</span>
