@@ -325,6 +325,7 @@
             gap: 2px; padding: 0 2px; cursor: pointer; touch-action: manipulation;
             font-size: 10px; font-weight: 600; line-height: 1.1;
             -webkit-tap-highlight-color: transparent;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
             transition: transform .32s cubic-bezier(.2,.9,.25,1.35), color .2s ease;
         }
         .pill-btn svg {
@@ -3718,6 +3719,31 @@
         return true;
     }
 
+    function unlockSharedMode() {
+        if (!state.sharedReports) return;
+        var sharedReports = state.sharedReports;
+        try {
+            if (state.reports.length) {
+                localStorage.setItem('tgbot_reports_backup_v1', JSON.stringify(state.reports));
+            }
+        } catch (e) {}
+        state.reports = sharedReports.map(function (r) {
+            return Object.assign({}, r);
+        });
+        state.sharedReports = null;
+        saveReports();
+        if (/^#report=/.test(location.hash)) {
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        }
+        setScreen(state.screen);
+        updateReportBadge();
+        startGeoWatch();
+        updateGeoAccuracyChip();
+        if (wakeLockEnabled) acquireWakeLock();
+        haptic('success');
+        showToast('Полный режим включён', 'success', 2600);
+    }
+
     function ensureReportMap() {
         if (reportMap) return Promise.resolve(reportMap);
         if (reportMapReady) return reportMapReady;
@@ -4084,6 +4110,41 @@
                 window.scrollTo(0, 0);
             });
         });
+        var settingsPillBtn = document.querySelector('#bottomPill [data-screen="settings"]');
+        if (settingsPillBtn) {
+            var unlockTimer = null;
+            var unlockStart = null;
+            var cancelUnlockTimer = function () {
+                if (unlockTimer) {
+                    clearTimeout(unlockTimer);
+                    unlockTimer = null;
+                }
+                unlockStart = null;
+            };
+            settingsPillBtn.addEventListener('pointerdown', function (e) {
+                if (!state.sharedReports) return;
+                if (e && e.button != null && e.button !== 0) return;
+                cancelUnlockTimer();
+                unlockStart = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0 };
+                unlockTimer = setTimeout(function () {
+                    unlockTimer = null;
+                    unlockStart = null;
+                    unlockSharedMode();
+                }, 1000);
+            });
+            settingsPillBtn.addEventListener('pointermove', function (e) {
+                if (!unlockTimer || !unlockStart) return;
+                var dx = (Number(e.clientX) || 0) - unlockStart.x;
+                var dy = (Number(e.clientY) || 0) - unlockStart.y;
+                if (dx * dx + dy * dy > 100) cancelUnlockTimer();
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
+                settingsPillBtn.addEventListener(evt, cancelUnlockTimer);
+            });
+            settingsPillBtn.addEventListener('contextmenu', function (e) {
+                if (state.sharedReports) e.preventDefault();
+            });
+        }
         window.addEventListener('resize', syncPillIndicatorPosition);
         window.addEventListener('orientationchange', function () {
             setTimeout(syncPillIndicatorPosition, 120);
