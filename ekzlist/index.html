@@ -3837,7 +3837,7 @@
         top.className = 'map-info-top';
 
         var pinWrap = document.createElement('span');
-        pinWrap.className = 'report-pin map-info-pin';
+        pinWrap.className = 'report-pin map-info-pin' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
         pinWrap.title = 'Точка №' + (index + 1);
         pinWrap.appendChild(createReportPin(report.type, index, report.points));
         top.appendChild(pinWrap);
