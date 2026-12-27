@@ -454,15 +454,14 @@
         .figure-viewer.zoomed .figure-viewer-scroll img { width: 200%; max-width: none; cursor: zoom-out; }
         .figure-viewer-close {
             position: absolute; top: calc(10px + var(--safe-top)); right: 10px; z-index: 5;
-            min-width: 44px; height: 44px; padding: 0 14px 0 10px; border-radius: 22px;
+            width: 44px; height: 44px; padding: 0; border-radius: 50%;
             border: 1px solid rgba(255,255,255,0.7); background: rgba(255,255,255,0.95);
-            color: #111827; font-family: inherit; font-size: 13px; font-weight: 800;
+            color: #111827; font-family: inherit; font-size: 26px; font-weight: 600;
             line-height: 1; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 4px;
+            display: flex; align-items: center; justify-content: center;
             box-shadow: 0 4px 14px rgba(0,0,0,0.45);
             touch-action: manipulation;
         }
-        .figure-viewer-close span:first-child { font-size: 21px; font-weight: 600; line-height: 1; }
         .figure-viewer-caption {
             flex: 0 0 auto; color: #fff; font-size: 12px; line-height: 1.35;
             text-align: center; max-width: 560px; padding: 8px 10px 0;
@@ -472,19 +471,7 @@
             flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
             padding-top: 8px;
         }
-        .sheet-viewer-nav { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
-        .sheet-nav-btn {
-            width: 44px; height: 44px; padding: 0; border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.14);
-            color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            touch-action: manipulation;
-        }
-        .sheet-nav-btn:disabled { opacity: 0.32; cursor: default; }
-        .sheet-counter {
-            min-width: 58px; text-align: center; color: #fff;
-            font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
-        }
+
         .memo-sheet-hint { margin-bottom: 8px; }
         .memo-sheet-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
         .memo-sheet-card {
@@ -1317,7 +1304,7 @@
 </div>
 
 <div class="figure-viewer" id="figureModal" hidden>
-    <button type="button" class="figure-viewer-close" id="figureViewerCloseBtn" aria-label="Закрыть" title="Закрыть"><span aria-hidden="true">×</span><span>Закрыть</span></button>
+    <button type="button" class="figure-viewer-close" id="figureViewerCloseBtn" aria-label="Закрыть" title="Закрыть"><span aria-hidden="true">×</span></button>
     <div class="figure-viewer-scroll" id="figureViewerScroll">
         <img id="figureViewerImg" alt="">
     </div>
@@ -1325,17 +1312,12 @@
 </div>
 
 <div class="figure-viewer sheet-viewer" id="examSheetViewer" hidden>
-    <button type="button" class="figure-viewer-close" id="examSheetViewerCloseBtn" aria-label="Закрыть" title="Закрыть"><span aria-hidden="true">×</span><span>Закрыть</span></button>
+    <button type="button" class="figure-viewer-close" id="examSheetViewerCloseBtn" aria-label="Закрыть" title="Закрыть"><span aria-hidden="true">×</span></button>
     <div class="figure-viewer-scroll" id="examSheetViewerScroll">
         <img id="examSheetViewerImg" alt="">
     </div>
     <div class="sheet-viewer-bottom">
         <div class="figure-viewer-caption" id="examSheetViewerCaption"></div>
-        <div class="sheet-viewer-nav">
-            <button type="button" class="sheet-nav-btn" id="examSheetPrevBtn" aria-label="Предыдущая страница" title="Предыдущая страница">‹</button>
-            <span class="sheet-counter" id="examSheetCounter">1 / 7</span>
-            <button type="button" class="sheet-nav-btn" id="examSheetNextBtn" aria-label="Следующая страница" title="Следующая страница">›</button>
-        </div>
     </div>
 </div>
 
@@ -3305,7 +3287,7 @@
             sheetSec.appendChild(sheetTitle);
             var sheetText = document.createElement('div');
             sheetText.className = 'memo-item-text memo-sheet-hint';
-            sheetText.textContent = 'Официальный бланк из приложения № 4 к приказу МВД России № 80. Нажмите на лист, чтобы увеличить.';
+            sheetText.textContent = 'Официальный бланк из приложения № 4 к приказу МВД России № 80. Нажмите на лист, чтобы открыть его.';
             sheetSec.appendChild(sheetText);
             var grid = document.createElement('div');
             grid.className = 'memo-sheet-grid';
@@ -3389,22 +3371,7 @@
             img.alt = page.caption || 'Экзаменационный лист';
         }
         var caption = document.getElementById('examSheetViewerCaption');
-        if (caption) {
-            caption.innerHTML = '';
-            var text = document.createElement('div');
-            text.textContent = page.caption || '';
-            caption.appendChild(text);
-            var hint = document.createElement('div');
-            hint.className = 'figure-viewer-hint';
-            hint.textContent = 'Нажмите на страницу, чтобы увеличить';
-            caption.appendChild(hint);
-        }
-        var counter = document.getElementById('examSheetCounter');
-        if (counter) counter.textContent = (examSheetPageIndex + 1) + ' / ' + pages.length;
-        var prev = document.getElementById('examSheetPrevBtn');
-        var next = document.getElementById('examSheetNextBtn');
-        if (prev) prev.disabled = examSheetPageIndex <= 0;
-        if (next) next.disabled = examSheetPageIndex >= pages.length - 1;
+        if (caption) caption.textContent = page.caption || '';
         var scroll = document.getElementById('examSheetViewerScroll');
         if (scroll) {
             scroll.scrollLeft = 0;
@@ -3421,28 +3388,6 @@
         if (!modal) return;
         modal.hidden = false;
         renderExamSheetViewerPage();
-    }
-
-    function stepExamSheetPage(delta) {
-        var sheet = window.TGBOT_EXAM_SHEET;
-        var pages = sheet && sheet.pages ? sheet.pages : [];
-        var next = examSheetPageIndex + delta;
-        if (next < 0 || next >= pages.length) return;
-        examSheetPageIndex = next;
-        renderExamSheetViewerPage();
-    }
-
-    function toggleExamSheetZoom() {
-        var modal = document.getElementById('examSheetViewer');
-        if (!modal || modal.hidden) return;
-        var zoomed = modal.classList.toggle('zoomed');
-        var scroll = document.getElementById('examSheetViewerScroll');
-        if (zoomed && scroll) {
-            scroll.scrollLeft = 0;
-            scroll.scrollTop = 0;
-        }
-        var hint = modal.querySelector('.figure-viewer-hint');
-        if (hint) hint.textContent = zoomed ? 'Нажмите на страницу, чтобы уменьшить' : 'Нажмите на страницу, чтобы увеличить';
     }
 
     function closeExamSheetViewer() {
@@ -4205,7 +4150,6 @@
         document.getElementById('figureModal').addEventListener('click', function (e) {
             if (e.target === this) closeFigureViewer();
         });
-        document.getElementById('examSheetViewerImg').addEventListener('click', toggleExamSheetZoom);
         document.getElementById('examSheetViewerScroll').addEventListener('click', function (e) {
             if (e.target === this) closeExamSheetViewer();
         });
@@ -4213,8 +4157,6 @@
         document.getElementById('examSheetViewer').addEventListener('click', function (e) {
             if (e.target === this) closeExamSheetViewer();
         });
-        document.getElementById('examSheetPrevBtn').addEventListener('click', function () { stepExamSheetPage(-1); });
-        document.getElementById('examSheetNextBtn').addEventListener('click', function () { stepExamSheetPage(1); });
         document.getElementById('clauseBackBtn').addEventListener('click', closeClause);
         document.getElementById('clauseCloseBtn').addEventListener('click', closeClause);
         document.getElementById('clauseModal').addEventListener('click', function (e) {
