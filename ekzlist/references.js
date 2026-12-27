@@ -898,16 +898,16 @@ window.TGBOT_EXAM_MEMO = {
 
 window.TGBOT_TRAFFIC_IMAGES = {
   "mark:1.1": {
-    "src": "assets/traffic/mark-1.1.png",
-    "caption": "Разметка 1.1"
+    "src": "assets/traffic/mark-1.1.svg",
+    "caption": "Разметка 1.1 — сплошная линия"
   },
   "mark:1.11": {
-    "src": "assets/traffic/mark-1.11.png",
-    "caption": "Разметка 1.11"
+    "src": "assets/traffic/mark-1.11.svg",
+    "caption": "Разметка 1.11 — сплошная и прерывистая линии"
   },
   "mark:1.12": {
-    "src": "assets/traffic/mark-1.12.png",
-    "caption": "Разметка 1.12"
+    "src": "assets/traffic/mark-1.12.svg",
+    "caption": "Разметка 1.12 — стоп-линия"
   },
   "mark:1.17.1": {
     "src": "assets/traffic/mark-1.17.1.svg",
@@ -930,8 +930,8 @@ window.TGBOT_TRAFFIC_IMAGES = {
     "caption": "Разметка 1.26 — «вафельница»"
   },
   "mark:1.3": {
-    "src": "assets/traffic/mark-1.3.png",
-    "caption": "Разметка 1.3"
+    "src": "assets/traffic/mark-1.3.svg",
+    "caption": "Разметка 1.3 — двойная сплошная линия"
   },
   "mark:1.9": {
     "src": "assets/traffic/mark-1.9.png",
