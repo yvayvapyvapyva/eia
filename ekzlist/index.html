@@ -905,15 +905,15 @@
         .report-card:active { background: var(--panel2); transform: scale(0.99); }
         .report-card:focus-visible { outline: 2px solid var(--tg); outline-offset: 2px; }
         .report-card-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 3px; row-gap: 4px; min-height: 44px; }
-        .report-index {
-            flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            border: 2px solid #111; box-sizing: border-box;
-            color: #fff; font-size: 11px; font-weight: 900; line-height: 1;
-            font-variant-numeric: tabular-nums;
+        .report-pin {
+            position: relative; display: block; flex: 0 0 auto;
+            width: 34px; height: 44px;
         }
-        .report-index.error { background: var(--pt, #ff453a); color: var(--pt-contrast, #fff); }
-        .report-index.task { background: #30d158; color: #08140b; }
+        .report-pin .map-pin {
+            left: 50%; bottom: 0;
+            transform: translateX(-50%) scale(0.85);
+            transform-origin: 50% 100%;
+        }
         .shared-report-mode .report-card-head { min-height: 34px; }
         .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .report-type {
@@ -2543,6 +2543,40 @@
         renderReportScreen();
     }
 
+    function createReportPin(type, index, points) {
+        var pin = document.createElement('div');
+        pin.className = 'map-pin ' + (type === 'error' ? 'error' : 'task');
+        var pinShape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        pinShape.setAttribute('class', 'map-pin-shape');
+        pinShape.setAttribute('viewBox', '0 0 40 52');
+        pinShape.setAttribute('aria-hidden', 'true');
+        var pinOuter = 'M20 2C10.6 2 3 9.6 3 19C3 32 20 51 20 51C20 51 37 32 37 19C37 9.6 29.4 2 20 2Z';
+        var pinFill = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pinFill.setAttribute('class', 'map-pin-fill');
+        pinFill.setAttribute('fill-rule', 'evenodd');
+        pinFill.setAttribute('d', pinOuter + ' M20 6a13 13 0 1 0 0 26a13 13 0 1 0 0-26Z');
+        pinShape.appendChild(pinFill);
+        var pinOutline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pinOutline.setAttribute('class', 'map-pin-outline');
+        pinOutline.setAttribute('d', pinOuter);
+        pinShape.appendChild(pinOutline);
+        pin.appendChild(pinShape);
+        var pinDisc = document.createElement('span');
+        pinDisc.className = 'map-pin-disc';
+        var pinNum = document.createElement('span');
+        pinNum.className = 'map-pin-num';
+        pinNum.textContent = String(index + 1);
+        pinDisc.appendChild(pinNum);
+        if (type === 'error') {
+            var pinPoints = document.createElement('span');
+            pinPoints.className = 'map-pin-points';
+            pinPoints.textContent = String(Number(points) || 0);
+            pinDisc.appendChild(pinPoints);
+        }
+        pin.appendChild(pinDisc);
+        return pin;
+    }
+
     function renderReportScreen() {
         var summary = document.getElementById('reportSummary');
         var list = document.getElementById('reportList');
@@ -2589,9 +2623,9 @@
             head.className = 'report-card-head';
 
             var pointNumber = document.createElement('span');
-            pointNumber.className = 'report-index ' + (report.type === 'error' ? 'error' : 'task');
-            pointNumber.textContent = String(index + 1);
+            pointNumber.className = 'report-pin';
             pointNumber.title = 'Точка №' + (index + 1);
+            pointNumber.appendChild(createReportPin(report.type, index, report.points));
             head.appendChild(pointNumber);
 
             var time = document.createElement('span');
@@ -3983,36 +4017,7 @@
             var editable = !state.sharedReports && mapMoveMode;
             var el = document.createElement('div');
             el.className = 'map-marker' + (editable ? ' draggable' : '') + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
-            var pin = document.createElement('div');
-            pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
-            var pinShape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            pinShape.setAttribute('class', 'map-pin-shape');
-            pinShape.setAttribute('viewBox', '0 0 40 52');
-            pinShape.setAttribute('aria-hidden', 'true');
-            var pinOuter = 'M20 2C10.6 2 3 9.6 3 19C3 32 20 51 20 51C20 51 37 32 37 19C37 9.6 29.4 2 20 2Z';
-            var pinFill = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            pinFill.setAttribute('class', 'map-pin-fill');
-            pinFill.setAttribute('fill-rule', 'evenodd');
-            pinFill.setAttribute('d', pinOuter + ' M20 6a13 13 0 1 0 0 26a13 13 0 1 0 0-26Z');
-            pinShape.appendChild(pinFill);
-            var pinOutline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            pinOutline.setAttribute('class', 'map-pin-outline');
-            pinOutline.setAttribute('d', pinOuter);
-            pinShape.appendChild(pinOutline);
-            pin.appendChild(pinShape);
-            var pinDisc = document.createElement('span');
-            pinDisc.className = 'map-pin-disc';
-            var pinNum = document.createElement('span');
-            pinNum.className = 'map-pin-num';
-            pinNum.textContent = String(index + 1);
-            pinDisc.appendChild(pinNum);
-            if (report.type === 'error') {
-                var pinPoints = document.createElement('span');
-                pinPoints.className = 'map-pin-points';
-                pinPoints.textContent = String(Number(report.points) || 0);
-                pinDisc.appendChild(pinPoints);
-            }
-            pin.appendChild(pinDisc);
+            var pin = createReportPin(report.type, index, report.points);
             el.appendChild(pin);
             el.addEventListener('click', function (event) {
                 event.stopPropagation();
