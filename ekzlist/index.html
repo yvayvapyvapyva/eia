@@ -1367,7 +1367,7 @@
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=6"></script>
 <script src="data.js?v=15"></script>
-<script src="references.js?v=5"></script>
+<script src="references.js?v=6"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
 <script src="report.js"></script>
@@ -3286,28 +3286,6 @@
         if (!memo || !memo.sections) return;
         var titleEl = document.getElementById('examMemoTitle');
         if (titleEl) titleEl.textContent = memo.title || 'Практический экзамен';
-        var sheet = window.TGBOT_EXAM_SHEET;
-        if (sheet && sheet.pages && sheet.pages.length) {
-            var sheetSec = document.createElement('div');
-            sheetSec.className = 'memo-section';
-            var sheetTitle = document.createElement('div');
-            sheetTitle.className = 'memo-section-title';
-            sheetTitle.textContent = 'Образец экзаменационного листа';
-            sheetSec.appendChild(sheetTitle);
-            var sheetText = document.createElement('div');
-            sheetText.className = 'memo-item-text';
-            sheetText.textContent = 'Официальный рекомендуемый образец из приложения № 4 к приказу МВД России № 80 — лицевая и оборотная стороны. Откройте бланк, чтобы рассмотреть его и увеличить текст.';
-            sheetSec.appendChild(sheetText);
-            var sheetBtn = document.createElement('button');
-            sheetBtn.type = 'button';
-            sheetBtn.className = 'memo-sheet-btn';
-            sheetBtn.textContent = 'Открыть образец бланка';
-            sheetBtn.addEventListener('click', function () {
-                openExamSheetViewer(0);
-            });
-            sheetSec.appendChild(sheetBtn);
-            body.appendChild(sheetSec);
-        }
         memo.sections.forEach(function (section) {
             var sec = document.createElement('div');
             sec.className = 'memo-section';
@@ -3328,6 +3306,28 @@
             });
             body.appendChild(sec);
         });
+        var sheet = window.TGBOT_EXAM_SHEET;
+        if (sheet && sheet.pages && sheet.pages.length) {
+            var sheetSec = document.createElement('div');
+            sheetSec.className = 'memo-section';
+            var sheetTitle = document.createElement('div');
+            sheetTitle.className = 'memo-section-title';
+            sheetTitle.textContent = (memo.sections.length + 1) + '. Образец экзаменационного листа';
+            sheetSec.appendChild(sheetTitle);
+            var sheetText = document.createElement('div');
+            sheetText.className = 'memo-item-text';
+            sheetText.textContent = 'Официальный рекомендуемый образец из приложения № 4 к приказу МВД России № 80 — лицевая и оборотная стороны. Откройте бланк, чтобы рассмотреть его и увеличить текст.';
+            sheetSec.appendChild(sheetText);
+            var sheetBtn = document.createElement('button');
+            sheetBtn.type = 'button';
+            sheetBtn.className = 'memo-sheet-btn';
+            sheetBtn.textContent = 'Открыть образец бланка';
+            sheetBtn.addEventListener('click', function () {
+                openExamSheetViewer(0);
+            });
+            sheetSec.appendChild(sheetBtn);
+            body.appendChild(sheetSec);
+        }
     }
 
     function openExamMemo() {
