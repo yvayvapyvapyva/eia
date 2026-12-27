@@ -921,6 +921,10 @@ window.TGBOT_TRAFFIC_IMAGES = {
     "src": "assets/traffic/mark-1.18.png",
     "caption": "Разметка 1.18"
   },
+  "mark:1.2": {
+    "src": "assets/traffic/mark-1.2.svg",
+    "caption": "Разметка 1.2 — край проезжей части"
+  },
   "mark:1.26": {
     "src": "assets/traffic/mark-1.26.svg",
     "caption": "Разметка 1.26 — «вафельница»"
