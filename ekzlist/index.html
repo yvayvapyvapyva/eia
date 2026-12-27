@@ -465,6 +465,33 @@
             text-align: center; max-width: 560px; padding: 8px 10px 0;
         }
         .figure-viewer-hint { margin-top: 4px; font-size: 10px; opacity: 0.65; }
+        .sheet-viewer-bottom {
+            flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+            padding-top: 8px;
+        }
+        .sheet-viewer-nav { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+        .sheet-nav-btn {
+            width: 44px; height: 44px; padding: 0; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.14);
+            color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            touch-action: manipulation;
+        }
+        .sheet-nav-btn:disabled { opacity: 0.32; cursor: default; }
+        .sheet-counter {
+            min-width: 58px; text-align: center; color: #fff;
+            font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+        }
+        .memo-sheet-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; min-height: 46px; margin-top: 9px; padding: 8px 12px;
+            border: 1px solid var(--tg-border); border-radius: 12px;
+            background: var(--tg-soft); color: var(--tg-button-text);
+            font-family: inherit; font-size: 13px; font-weight: 800;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .memo-sheet-btn:active { transform: scale(0.98); background: var(--tg-soft-active); }
         .error-info-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .error-info-code {
             padding: 3px 8px; border-radius: 8px;
@@ -1285,6 +1312,21 @@
     <div class="figure-viewer-caption" id="figureViewerCaption"></div>
 </div>
 
+<div class="figure-viewer sheet-viewer" id="examSheetViewer" hidden>
+    <button type="button" class="figure-viewer-close" id="examSheetViewerCloseBtn" aria-label="Закрыть" title="Закрыть">×</button>
+    <div class="figure-viewer-scroll" id="examSheetViewerScroll">
+        <img id="examSheetViewerImg" alt="">
+    </div>
+    <div class="sheet-viewer-bottom">
+        <div class="figure-viewer-caption" id="examSheetViewerCaption"></div>
+        <div class="sheet-viewer-nav">
+            <button type="button" class="sheet-nav-btn" id="examSheetPrevBtn" aria-label="Предыдущая страница" title="Предыдущая страница">‹</button>
+            <span class="sheet-counter" id="examSheetCounter">1 / 7</span>
+            <button type="button" class="sheet-nav-btn" id="examSheetNextBtn" aria-label="Следующая страница" title="Следующая страница">›</button>
+        </div>
+    </div>
+</div>
+
 <div class="share-modal" id="confirmModal" hidden>
     <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
         <div class="share-modal-title" id="confirmTitle">Удалить метку?</div>
@@ -1321,7 +1363,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js?v=6"></script>
-<script src="data.js?v=13"></script>
+<script src="data.js?v=14"></script>
 <script src="references.js?v=5"></script>
 <script src="telegram-config.js"></script>
 <script src="config.js"></script>
@@ -3241,6 +3283,28 @@
         if (!memo || !memo.sections) return;
         var titleEl = document.getElementById('examMemoTitle');
         if (titleEl) titleEl.textContent = memo.title || 'Практический экзамен';
+        var sheet = window.TGBOT_EXAM_SHEET;
+        if (sheet && sheet.pages && sheet.pages.length) {
+            var sheetSec = document.createElement('div');
+            sheetSec.className = 'memo-section';
+            var sheetTitle = document.createElement('div');
+            sheetTitle.className = 'memo-section-title';
+            sheetTitle.textContent = 'Образец экзаменационного листа';
+            sheetSec.appendChild(sheetTitle);
+            var sheetText = document.createElement('div');
+            sheetText.className = 'memo-item-text';
+            sheetText.textContent = 'Официальный рекомендуемый образец из приложения № 4 к приказу МВД России № 80 (' + sheet.pages.length + ' страниц). Откройте бланк, чтобы рассмотреть его и увеличить текст.';
+            sheetSec.appendChild(sheetText);
+            var sheetBtn = document.createElement('button');
+            sheetBtn.type = 'button';
+            sheetBtn.className = 'memo-sheet-btn';
+            sheetBtn.textContent = 'Открыть образец бланка';
+            sheetBtn.addEventListener('click', function () {
+                openExamSheetViewer(0);
+            });
+            sheetSec.appendChild(sheetBtn);
+            body.appendChild(sheetSec);
+        }
         memo.sections.forEach(function (section) {
             var sec = document.createElement('div');
             sec.className = 'memo-section';
@@ -3281,6 +3345,84 @@
         closeClause();
         var modal = document.getElementById('examMemoModal');
         if (modal) modal.hidden = true;
+    }
+
+    var examSheetPageIndex = 0;
+
+    function renderExamSheetViewerPage() {
+        var sheet = window.TGBOT_EXAM_SHEET;
+        var pages = sheet && sheet.pages ? sheet.pages : [];
+        var page = pages[examSheetPageIndex];
+        var modal = document.getElementById('examSheetViewer');
+        if (!page || !modal) return;
+        modal.classList.remove('zoomed');
+        var img = document.getElementById('examSheetViewerImg');
+        if (img) {
+            img.src = page.src;
+            img.alt = page.caption || 'Экзаменационный лист';
+        }
+        var caption = document.getElementById('examSheetViewerCaption');
+        if (caption) {
+            caption.innerHTML = '';
+            var text = document.createElement('div');
+            text.textContent = page.caption || '';
+            caption.appendChild(text);
+            var hint = document.createElement('div');
+            hint.className = 'figure-viewer-hint';
+            hint.textContent = 'Нажмите на страницу, чтобы увеличить';
+            caption.appendChild(hint);
+        }
+        var counter = document.getElementById('examSheetCounter');
+        if (counter) counter.textContent = (examSheetPageIndex + 1) + ' / ' + pages.length;
+        var prev = document.getElementById('examSheetPrevBtn');
+        var next = document.getElementById('examSheetNextBtn');
+        if (prev) prev.disabled = examSheetPageIndex <= 0;
+        if (next) next.disabled = examSheetPageIndex >= pages.length - 1;
+        var scroll = document.getElementById('examSheetViewerScroll');
+        if (scroll) {
+            scroll.scrollLeft = 0;
+            scroll.scrollTop = 0;
+        }
+    }
+
+    function openExamSheetViewer(index) {
+        var sheet = window.TGBOT_EXAM_SHEET;
+        var pages = sheet && sheet.pages ? sheet.pages : [];
+        if (!pages.length) return;
+        examSheetPageIndex = Math.max(0, Math.min(pages.length - 1, index || 0));
+        var modal = document.getElementById('examSheetViewer');
+        if (!modal) return;
+        modal.hidden = false;
+        renderExamSheetViewerPage();
+    }
+
+    function stepExamSheetPage(delta) {
+        var sheet = window.TGBOT_EXAM_SHEET;
+        var pages = sheet && sheet.pages ? sheet.pages : [];
+        var next = examSheetPageIndex + delta;
+        if (next < 0 || next >= pages.length) return;
+        examSheetPageIndex = next;
+        renderExamSheetViewerPage();
+    }
+
+    function toggleExamSheetZoom() {
+        var modal = document.getElementById('examSheetViewer');
+        if (!modal || modal.hidden) return;
+        var zoomed = modal.classList.toggle('zoomed');
+        var scroll = document.getElementById('examSheetViewerScroll');
+        if (zoomed && scroll) {
+            scroll.scrollLeft = 0;
+            scroll.scrollTop = 0;
+        }
+        var hint = modal.querySelector('.figure-viewer-hint');
+        if (hint) hint.textContent = zoomed ? 'Нажмите на страницу, чтобы уменьшить' : 'Нажмите на страницу, чтобы увеличить';
+    }
+
+    function closeExamSheetViewer() {
+        var modal = document.getElementById('examSheetViewer');
+        if (!modal) return;
+        modal.hidden = true;
+        modal.classList.remove('zoomed');
     }
 
     function openAppHelp() {
@@ -3969,6 +4111,10 @@
             showToast('Локальные отчёты очищены.', 'success', 2200);
         });
         document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !document.getElementById('examSheetViewer').hidden) {
+                closeExamSheetViewer();
+                return;
+            }
             if (e.key === 'Escape' && !document.getElementById('figureModal').hidden) {
                 closeFigureViewer();
                 return;
@@ -4032,6 +4178,16 @@
         document.getElementById('figureModal').addEventListener('click', function (e) {
             if (e.target === this) closeFigureViewer();
         });
+        document.getElementById('examSheetViewerImg').addEventListener('click', toggleExamSheetZoom);
+        document.getElementById('examSheetViewerScroll').addEventListener('click', function (e) {
+            if (e.target === this) closeExamSheetViewer();
+        });
+        document.getElementById('examSheetViewerCloseBtn').addEventListener('click', closeExamSheetViewer);
+        document.getElementById('examSheetViewer').addEventListener('click', function (e) {
+            if (e.target === this) closeExamSheetViewer();
+        });
+        document.getElementById('examSheetPrevBtn').addEventListener('click', function () { stepExamSheetPage(-1); });
+        document.getElementById('examSheetNextBtn').addEventListener('click', function () { stepExamSheetPage(1); });
         document.getElementById('clauseBackBtn').addEventListener('click', closeClause);
         document.getElementById('clauseCloseBtn').addEventListener('click', closeClause);
         document.getElementById('clauseModal').addEventListener('click', function (e) {

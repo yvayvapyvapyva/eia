@@ -435,3 +435,18 @@ window.TGBOT_ORDER_FIGURE_SETS = {
   '4.8': ['fig6'],
   '4.9': ['fig8', 'fig9']
 };
+
+// Официальный рекомендуемый образец экзаменационного листа
+// (приложение № 4 к приказу МВД России от 20.02.2021 № 80, ред. от 05.03.2024).
+window.TGBOT_EXAM_SHEET = {
+  title: 'Экзаменационный лист',
+  pages: [
+    { src: 'assets/order/exam-sheet-1.webp', caption: 'Страница 1 — шапка и задания 1.1–1.5' },
+    { src: 'assets/order/exam-sheet-2.webp', caption: 'Страница 2 — задания 1.6–1.19' },
+    { src: 'assets/order/exam-sheet-3.webp', caption: 'Страница 3 — ошибки 2.1–2.14' },
+    { src: 'assets/order/exam-sheet-4.webp', caption: 'Страница 4 — ошибки 3.1–4.8' },
+    { src: 'assets/order/exam-sheet-5.webp', caption: 'Страница 5 — ошибки 4.9–6.2' },
+    { src: 'assets/order/exam-sheet-6.webp', caption: 'Страница 6 — ошибки 6.3–6.4 и результат' },
+    { src: 'assets/order/exam-sheet-7.webp', caption: 'Страница 7 — подписи и примечание' }
+  ]
+};
