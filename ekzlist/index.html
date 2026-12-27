@@ -1006,8 +1006,11 @@
             padding: 12px 14px; color: var(--map-info-text);
             font-size: 13px; line-height: 1.35;
         }
-        .map-info-top { display: flex; align-items: center; gap: 8px; }
-        .map-info-title { display: block; margin-top: 6px; font-size: 14px; font-weight: 800; line-height: 1.3; }
+        .map-info-top { display: flex; align-items: flex-start; gap: 6px; }
+        .map-info-head-main { padding-top: 1px; }
+        .map-info-top .report-time { color: var(--map-info-muted); }
+        .map-info-info-btn { align-self: center; }
+        .map-info-title { display: block; margin-top: 5px; font-size: 14px; font-weight: 800; line-height: 1.3; }
         .map-info-title-text { display: block; min-width: 0; overflow-wrap: anywhere; }
         .map-info-info-btn {
             flex: 0 0 34px; width: 34px; height: 34px; padding: 0; margin-top: 0;
@@ -1019,8 +1022,6 @@
         }
         .map-info-info-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
         .map-info-info-btn svg { width: 18px; height: 18px; display: block; }
-        .map-info-meta-row { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-        .map-info-meta-row .report-time { color: var(--map-info-muted); }
         .map-nav {
             width: 100%; display: flex; align-items: center; gap: 2px;
             padding: 4px 8px 6px;
@@ -3835,12 +3836,25 @@
         var top = document.createElement('div');
         top.className = 'map-info-top';
 
-        var meta = document.createElement('div');
-        meta.className = 'map-info-meta-row' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
+        var pinWrap = document.createElement('span');
+        pinWrap.className = 'report-pin map-info-pin';
+        pinWrap.title = 'Точка №' + (index + 1);
+        pinWrap.appendChild(createReportPin(report.type, index, report.points));
+        top.appendChild(pinWrap);
+
+        var headMain = document.createElement('div');
+        headMain.className = 'report-head-main map-info-head-main';
+
+        var timeRow = document.createElement('div');
+        timeRow.className = 'report-head-row';
         var time = document.createElement('span');
         time.className = 'report-time';
         time.textContent = formatDateTime(report.timestamp);
-        meta.appendChild(time);
+        timeRow.appendChild(time);
+        headMain.appendChild(timeRow);
+
+        var meta = document.createElement('div');
+        meta.className = 'report-head-meta' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
         var type = document.createElement('span');
         type.className = 'report-type ' + (report.type === 'error' ? 'error' : 'task');
         type.textContent = report.type === 'error' ? 'Ошибка' : 'Задание';
@@ -3851,7 +3865,8 @@
             pts.textContent = pluralPoints(Number(report.points) || 0);
             meta.appendChild(pts);
         }
-        top.appendChild(meta);
+        headMain.appendChild(meta);
+        top.appendChild(headMain);
 
         if (mapInfoEntry && mapInfoEntry.item) {
             var mapInfoBtn = document.createElement('button');
