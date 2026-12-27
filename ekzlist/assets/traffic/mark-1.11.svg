@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120" role="img" aria-label="Разметка 1.11 — сплошная и прерывистая линии">
-  <rect width="160" height="120" rx="10" fill="#2b3038"/>
-  <path d="M22 52h116" stroke="#fff" stroke-width="5"/>
-  <path d="M22 68h116" stroke="#fff" stroke-width="5" stroke-dasharray="20 12"/>
-</svg>
+<svg width="260" height="54" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path fill="#838383" fill-rule="nonzero" d="M0 0h260v54H0z"/><path d="M40 22v3H0v-3h40zm60 0v3H60v-3h40zm60 0v3h-40v-3h40zm60 0v3h-40v-3h40zm40 0v3h-20v-3h20zM0 29h260v3H0z" fill="#FFF"/></g></svg>

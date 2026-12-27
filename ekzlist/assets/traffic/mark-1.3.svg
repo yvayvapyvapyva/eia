@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120" role="img" aria-label="Разметка 1.3 — двойная сплошная линия">
-  <rect width="160" height="120" rx="10" fill="#2b3038"/>
-  <path d="M22 54h116M22 66h116" stroke="#fff" stroke-width="5"/>
-</svg>
+<svg width="260" height="54" xmlns="http://www.w3.org/2000/svg"><g fill="none" fill-rule="evenodd"><path fill="#838383" d="M0 0h260v54H0z"/><path d="M0 22.862h260M0 30.034h260" stroke="#FFF" stroke-width="3"/></g></svg>

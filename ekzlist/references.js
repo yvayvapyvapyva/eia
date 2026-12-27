@@ -918,8 +918,8 @@ window.TGBOT_TRAFFIC_IMAGES = {
     "caption": "Разметка 1.17.2 — места остановок трамваев"
   },
   "mark:1.18": {
-    "src": "assets/traffic/mark-1.18.png",
-    "caption": "Разметка 1.18"
+    "src": "assets/traffic/mark-1.18.svg",
+    "caption": "Разметка 1.18 — направления движения по полосам"
   },
   "mark:1.2": {
     "src": "assets/traffic/mark-1.2.svg",
@@ -934,8 +934,8 @@ window.TGBOT_TRAFFIC_IMAGES = {
     "caption": "Разметка 1.3 — двойная сплошная линия"
   },
   "mark:1.9": {
-    "src": "assets/traffic/mark-1.9.png",
-    "caption": "Разметка 1.9"
+    "src": "assets/traffic/mark-1.9.svg",
+    "caption": "Разметка 1.9 — границы реверсивных полос"
   },
   "sign:1.13": {
     "src": "assets/traffic/sign-1.13.png",
