@@ -135,6 +135,26 @@
             --danger-soft-3: rgba(255,69,58,0.07);
             --danger-border: rgba(255,69,58,0.35);
             --danger-text: #ff8a82;
+            --p7: #ff453a;
+            --p7-soft: rgba(255,69,58,0.18);
+            --p7-border: rgba(255,69,58,0.38);
+            --p7-text: #ff8a82;
+            --p4: #ff9f0a;
+            --p4-soft: rgba(255,159,10,0.18);
+            --p4-border: rgba(255,159,10,0.42);
+            --p4-text: #ffbe5c;
+            --p3: #ffd60a;
+            --p3-soft: rgba(255,214,10,0.16);
+            --p3-border: rgba(255,214,10,0.42);
+            --p3-text: #ffe066;
+            --p2: #0a84ff;
+            --p2-soft: rgba(10,132,255,0.18);
+            --p2-border: rgba(10,132,255,0.45);
+            --p2-text: #6cb6ff;
+            --p1: #8e8e93;
+            --p1-soft: rgba(142,142,147,0.18);
+            --p1-border: rgba(142,142,147,0.42);
+            --p1-text: #c7c7cc;
             --tg-soft: rgba(42,171,238,0.18);
             --tg-soft-2: rgba(42,171,238,0.14);
             --tg-soft-active: rgba(42,171,238,0.28);
@@ -186,6 +206,26 @@
             --danger-soft-3: rgba(217,45,32,0.06);
             --danger-border: rgba(217,45,32,0.35);
             --danger-text: #b42318;
+            --p7: #d92d20;
+            --p7-soft: rgba(217,45,32,0.13);
+            --p7-border: rgba(217,45,32,0.38);
+            --p7-text: #b42318;
+            --p4: #d97706;
+            --p4-soft: rgba(217,119,6,0.14);
+            --p4-border: rgba(217,119,6,0.42);
+            --p4-text: #9a4f02;
+            --p3: #eab308;
+            --p3-soft: rgba(234,179,8,0.18);
+            --p3-border: rgba(202,138,4,0.5);
+            --p3-text: #7a5c00;
+            --p2: #0a84ff;
+            --p2-soft: rgba(10,132,255,0.13);
+            --p2-border: rgba(10,132,255,0.45);
+            --p2-text: #0b5f8a;
+            --p1: #6e7781;
+            --p1-soft: rgba(110,119,129,0.14);
+            --p1-border: rgba(110,119,129,0.42);
+            --p1-text: #4b5563;
             --tg-soft: rgba(26,143,209,0.14);
             --tg-soft-2: rgba(26,143,209,0.10);
             --tg-soft-active: rgba(26,143,209,0.20);
@@ -201,6 +241,11 @@
             --map-nav-bg: rgba(255,255,255,0.92);
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        .points-7 { --pt: var(--p7); --pt-soft: var(--p7-soft); --pt-border: var(--p7-border); --pt-text: var(--p7-text); --pt-contrast: #fff; }
+        .points-4 { --pt: var(--p4); --pt-soft: var(--p4-soft); --pt-border: var(--p4-border); --pt-text: var(--p4-text); --pt-contrast: #111; }
+        .points-3 { --pt: var(--p3); --pt-soft: var(--p3-soft); --pt-border: var(--p3-border); --pt-text: var(--p3-text); --pt-contrast: #111; }
+        .points-2 { --pt: var(--p2); --pt-soft: var(--p2-soft); --pt-border: var(--p2-border); --pt-text: var(--p2-text); --pt-contrast: #fff; }
+        .points-1 { --pt: var(--p1); --pt-soft: var(--p1-soft); --pt-border: var(--p1-border); --pt-text: var(--p1-text); --pt-contrast: #111; }
         html, body {
             margin: 0; height: 100%; overflow: hidden;
             background: var(--bg); color: var(--text);
@@ -499,7 +544,7 @@
         }
         .error-info-points {
             padding: 3px 8px; border-radius: 999px;
-            background: var(--danger-soft); color: var(--danger-text);
+            background: var(--pt-soft, var(--danger-soft)); color: var(--pt-text, var(--danger-text));
             font-size: 11px; font-weight: 800;
         }
         .error-info-points.task { background: var(--accent-badge); color: var(--accent); }
@@ -637,6 +682,11 @@
         .exam-row.used { background: var(--surface-soft); }
         .exam-row.task.used { background: var(--accent-soft); }
         .exam-row.error.used { background: var(--danger-soft-3); }
+        .exam-section[class*="points-"] { border-left: 3px solid var(--pt); }
+        .exam-section[class*="points-"] .exam-section-title { color: var(--pt-text); }
+        .exam-row[class*="points-"].used { background: var(--pt-soft); }
+        .exam-row[class*="points-"] .stats-code.error { border-color: var(--pt-border); background: var(--pt-soft); color: var(--pt-text); }
+        .exam-row[class*="points-"] .exam-count.error { background: var(--pt-soft); color: var(--pt-text); }
         .exam-add-btn {
             flex: 1 1 auto; min-width: 0; min-height: 44px;
             display: flex; align-items: center; gap: 8px;
@@ -862,7 +912,7 @@
             color: #fff; font-size: 11px; font-weight: 900; line-height: 1;
             font-variant-numeric: tabular-nums;
         }
-        .report-index.error { background: #ff453a; }
+        .report-index.error { background: var(--pt, #ff453a); color: var(--pt-contrast, #fff); }
         .report-index.task { background: #30d158; color: #08140b; }
         .shared-report-mode .report-card-head { min-height: 34px; }
         .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -870,11 +920,11 @@
             padding: 2px 5px; border-radius: 6px; font-size: 9px; font-weight: 800;
             text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap;
         }
-        .report-type.error { background: var(--danger-soft); color: var(--danger-text); }
+        .report-type.error { background: var(--pt-soft, var(--danger-soft)); color: var(--pt-text, var(--danger-text)); }
         .report-type.task { background: var(--accent-badge); color: var(--accent); }
         .report-points {
             margin-left: 0; padding: 2px 6px; border-radius: 999px;
-            background: var(--danger-soft); color: var(--danger-text);
+            background: var(--pt-soft, var(--danger-soft)); color: var(--pt-text, var(--danger-text));
             font-size: 10px; font-weight: 800; line-height: 1.15; white-space: nowrap;
         }
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
@@ -1032,7 +1082,7 @@
             pointer-events: none;
             user-select: none; -webkit-user-select: none;
         }
-        .map-pin.error { color: #ff453a; }
+        .map-pin.error { color: var(--pt, #ff453a); }
         .map-pin.task { color: #30d158; }
         .map-pin-shape {
             display: block; width: 40px; height: 52px; overflow: visible;
@@ -1060,7 +1110,7 @@
             display: inline-flex; align-items: center; justify-content: center;
             min-width: 15px; height: 15px; padding: 0 4px;
             border-radius: 999px;
-            background: #ff453a; color: #fff;
+            background: var(--pt, #ff453a); color: var(--pt-contrast, #fff);
             box-shadow: 0 0 0 1.5px #111;
             font-size: 8px; font-weight: 900; line-height: 1; white-space: nowrap;
         }
@@ -1248,7 +1298,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку — запись сразу добавится в отчёт. Зелёным подсвечиваются задания, красным — ошибки, счётчик «×N» показывает, сколько раз отмечен пункт. Кнопка «i» открывает пояснение из ПДД и приказа МВД № 80 и ничего не добавляет. Кнопка «О экзамене» в заголовке листа открывает памятку о порядке и сроках практического экзамена.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку — запись сразу добавится в отчёт. Зелёным обозначаются задания, а ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Кнопка «i» открывает пояснение из ПДД и приказа МВД № 80 и ничего не добавляет. Кнопка «О экзамене» в заголовке листа открывает памятку о порядке и сроках практического экзамена.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -2533,7 +2583,7 @@
         }
         reports.forEach(function (report, index) {
             var card = document.createElement('div');
-            card.className = 'report-card';
+            card.className = 'report-card' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
 
             var head = document.createElement('div');
             head.className = 'report-card-head';
@@ -2650,8 +2700,12 @@
             rows.forEach(function (row) {
                 if ((counts[row.type + ':' + row.code] || 0) > 0) markedItems += 1;
             });
+            var sectionPoints = null;
+            if (rows[0].type === 'error' && rows[0].group && rows[0].group.points != null) {
+                sectionPoints = Number(rows[0].group.points) || 0;
+            }
             var details = document.createElement('details');
-            details.className = 'exam-section';
+            details.className = 'exam-section' + (sectionPoints != null ? ' points-' + sectionPoints : '');
             details.dataset.section = sectionKey;
             if (sectionState[sectionKey] !== false) details.open = true;
 
@@ -2674,7 +2728,7 @@
             rows.forEach(function (row) {
                 var count = counts[row.type + ':' + row.code] || 0;
                 var el = document.createElement('div');
-                el.className = 'exam-row ' + row.type + (count > 0 ? ' used' : '');
+                el.className = 'exam-row ' + row.type + (count > 0 ? ' used' : '') + (sectionPoints != null ? ' points-' + sectionPoints : '');
 
                 var main = document.createElement('button');
                 main.type = 'button';
@@ -3185,7 +3239,7 @@
         document.getElementById('errorInfoCode').textContent = item.code;
         var pointsEl = document.getElementById('errorInfoPoints');
         pointsEl.textContent = isTaskInfo ? 'Задание' : pluralPoints(Number(group.points) || 0);
-        pointsEl.classList.toggle('task', isTaskInfo);
+        pointsEl.className = 'error-info-points' + (isTaskInfo ? ' task' : ' points-' + (Number(group.points) || 0));
         document.getElementById('errorInfoTitle').textContent = item.title;
 
         var pdd = document.getElementById('errorInfoPdd');
@@ -3928,7 +3982,7 @@
         activeReports().forEach(function (report, index) {
             var editable = !state.sharedReports && mapMoveMode;
             var el = document.createElement('div');
-            el.className = 'map-marker' + (editable ? ' draggable' : '');
+            el.className = 'map-marker' + (editable ? ' draggable' : '') + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
             var pin = document.createElement('div');
             pin.className = 'map-pin ' + (report.type === 'error' ? 'error' : 'task');
             var pinShape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
