@@ -904,7 +904,10 @@
         }
         .report-card:active { background: var(--panel2); transform: scale(0.99); }
         .report-card:focus-visible { outline: 2px solid var(--tg); outline-offset: 2px; }
-        .report-card-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 3px; row-gap: 4px; min-height: 44px; }
+        .report-card-head { display: flex; align-items: flex-start; gap: 6px; min-height: 44px; }
+        .report-head-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+        .report-head-row { display: flex; align-items: center; min-width: 0; }
+        .report-head-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
         .report-pin {
             position: relative; display: block; flex: 0 0 auto;
             width: 34px; height: 44px;
@@ -929,7 +932,7 @@
         }
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
-        .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+        .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; align-self: center; }
         .report-info-btn {
             width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
             border: 1px solid var(--tg-border); background: var(--tg-soft);
@@ -2632,18 +2635,26 @@
             time.className = 'report-time';
             time.textContent = formatDateTime(report.timestamp);
 
+            var headMain = document.createElement('div');
+            headMain.className = 'report-head-main';
+            var timeRow = document.createElement('div');
+            timeRow.className = 'report-head-row';
+            timeRow.appendChild(time);
+            headMain.appendChild(timeRow);
+
+            var meta = document.createElement('div');
+            meta.className = 'report-head-meta';
+
             var type = document.createElement('span');
             type.className = 'report-type ' + (report.type === 'error' ? 'error' : 'task');
             type.textContent = report.type === 'error' ? 'Ошибка' : 'Задание';
-
-            head.appendChild(time);
-            head.appendChild(type);
+            meta.appendChild(type);
 
             if (report.type === 'error') {
                 var pts = document.createElement('span');
                 pts.className = 'report-points';
                 pts.textContent = pluralPoints(Number(report.points) || 0);
-                head.appendChild(pts);
+                meta.appendChild(pts);
             }
 
             var accuracyText = formatAccuracy(report.accuracy);
@@ -2651,8 +2662,10 @@
                 var acc = document.createElement('span');
                 acc.className = 'report-accuracy' + (Number(report.accuracy) > 30 ? ' warning' : '');
                 acc.textContent = accuracyText;
-                head.appendChild(acc);
+                meta.appendChild(acc);
             }
+            headMain.appendChild(meta);
+            head.appendChild(headMain);
 
             var errorInfo = report.type === 'error' ? findErrorInfoByCode(report.code) : null;
             var taskInfo = report.type === 'task' ? findTaskInfoByCode(report.code) : null;
