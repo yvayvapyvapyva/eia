@@ -1018,7 +1018,8 @@
         }
         .map-info-info-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
         .map-info-info-btn svg { width: 18px; height: 18px; display: block; }
-        .map-info-meta { margin-top: 5px; color: var(--map-info-muted); font-size: 12px; }
+        .map-info-meta-row { margin-top: 5px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+        .map-info-meta-row .report-time { color: var(--map-info-muted); }
         .map-nav {
             width: 100%; display: flex; align-items: center; gap: 2px;
             padding: 4px 8px 6px;
@@ -3853,12 +3854,22 @@
         }
         info.appendChild(title);
 
-        var metaText = formatDateTime(report.timestamp);
-        if (report.type === 'error') metaText += ' · ' + pluralPoints(Number(report.points) || 0);
-
         var meta = document.createElement('div');
-        meta.className = 'map-info-meta';
-        meta.textContent = metaText;
+        meta.className = 'map-info-meta-row' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
+        var time = document.createElement('span');
+        time.className = 'report-time';
+        time.textContent = formatDateTime(report.timestamp);
+        meta.appendChild(time);
+        var type = document.createElement('span');
+        type.className = 'report-type ' + (report.type === 'error' ? 'error' : 'task');
+        type.textContent = report.type === 'error' ? 'Ошибка' : 'Задание';
+        meta.appendChild(type);
+        if (report.type === 'error') {
+            var pts = document.createElement('span');
+            pts.className = 'report-points';
+            pts.textContent = pluralPoints(Number(report.points) || 0);
+            meta.appendChild(pts);
+        }
         info.appendChild(meta);
     }
 
