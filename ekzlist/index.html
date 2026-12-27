@@ -485,16 +485,25 @@
             min-width: 58px; text-align: center; color: #fff;
             font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
         }
-        .memo-sheet-btn {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            width: 100%; min-height: 46px; margin-top: 9px; padding: 8px 12px;
-            border: 1px solid var(--tg-border); border-radius: 12px;
-            background: var(--tg-soft); color: var(--tg-button-text);
-            font-family: inherit; font-size: 13px; font-weight: 800;
-            cursor: pointer; touch-action: manipulation;
-            transition: transform .12s ease, background .15s ease;
+        .memo-sheet-hint { margin-bottom: 8px; }
+        .memo-sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .memo-sheet-card {
+            display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+            padding: 5px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--surface-soft-2); color: var(--text);
+            font-family: inherit; cursor: zoom-in; touch-action: manipulation;
+            transition: transform .12s ease, border-color .15s ease;
+            -webkit-tap-highlight-color: transparent;
         }
-        .memo-sheet-btn:active { transform: scale(0.98); background: var(--tg-soft-active); }
+        .memo-sheet-card:active { transform: scale(0.97); border-color: var(--tg-border); }
+        .memo-sheet-card img {
+            display: block; width: 100%; height: auto; aspect-ratio: 595 / 842;
+            object-fit: contain; background: #fff; border-radius: 6px;
+        }
+        .memo-sheet-caption {
+            font-size: 10px; font-weight: 800; line-height: 1.2;
+            text-align: center; color: var(--muted);
+        }
         .error-info-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .error-info-code {
             padding: 3px 8px; border-radius: 8px;
@@ -3286,6 +3295,43 @@
         if (!memo || !memo.sections) return;
         var titleEl = document.getElementById('examMemoTitle');
         if (titleEl) titleEl.textContent = memo.title || 'Практический экзамен';
+        var sheet = window.TGBOT_EXAM_SHEET;
+        if (sheet && sheet.pages && sheet.pages.length) {
+            var sheetSec = document.createElement('div');
+            sheetSec.className = 'memo-section memo-sheet-section';
+            var sheetTitle = document.createElement('div');
+            sheetTitle.className = 'memo-section-title';
+            sheetTitle.textContent = 'Образец экзаменационного листа';
+            sheetSec.appendChild(sheetTitle);
+            var sheetText = document.createElement('div');
+            sheetText.className = 'memo-item-text memo-sheet-hint';
+            sheetText.textContent = 'Официальный бланк из приложения № 4 к приказу МВД России № 80. Нажмите на лист, чтобы увеличить.';
+            sheetSec.appendChild(sheetText);
+            var grid = document.createElement('div');
+            grid.className = 'memo-sheet-grid';
+            sheet.pages.forEach(function (page, index) {
+                var label = index === 0 ? 'Лицевая сторона' : (index === 1 ? 'Оборотная сторона' : (page.caption || 'Страница'));
+                var card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'memo-sheet-card';
+                card.setAttribute('aria-label', label + ' — увеличить');
+                var img = document.createElement('img');
+                img.src = page.src;
+                img.alt = page.caption || label;
+                img.loading = 'lazy';
+                card.appendChild(img);
+                var caption = document.createElement('span');
+                caption.className = 'memo-sheet-caption';
+                caption.textContent = label;
+                card.appendChild(caption);
+                card.addEventListener('click', function () {
+                    openExamSheetViewer(index);
+                });
+                grid.appendChild(card);
+            });
+            sheetSec.appendChild(grid);
+            body.appendChild(sheetSec);
+        }
         memo.sections.forEach(function (section) {
             var sec = document.createElement('div');
             sec.className = 'memo-section';
@@ -3306,28 +3352,6 @@
             });
             body.appendChild(sec);
         });
-        var sheet = window.TGBOT_EXAM_SHEET;
-        if (sheet && sheet.pages && sheet.pages.length) {
-            var sheetSec = document.createElement('div');
-            sheetSec.className = 'memo-section';
-            var sheetTitle = document.createElement('div');
-            sheetTitle.className = 'memo-section-title';
-            sheetTitle.textContent = (memo.sections.length + 1) + '. Образец экзаменационного листа';
-            sheetSec.appendChild(sheetTitle);
-            var sheetText = document.createElement('div');
-            sheetText.className = 'memo-item-text';
-            sheetText.textContent = 'Официальный рекомендуемый образец из приложения № 4 к приказу МВД России № 80 — лицевая и оборотная стороны. Откройте бланк, чтобы рассмотреть его и увеличить текст.';
-            sheetSec.appendChild(sheetText);
-            var sheetBtn = document.createElement('button');
-            sheetBtn.type = 'button';
-            sheetBtn.className = 'memo-sheet-btn';
-            sheetBtn.textContent = 'Открыть образец бланка';
-            sheetBtn.addEventListener('click', function () {
-                openExamSheetViewer(0);
-            });
-            sheetSec.appendChild(sheetBtn);
-            body.appendChild(sheetSec);
-        }
     }
 
     function openExamMemo() {
