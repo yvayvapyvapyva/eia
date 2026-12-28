@@ -694,7 +694,9 @@
             background: transparent; color: var(--text); text-align: left;
             cursor: pointer; touch-action: manipulation; position: relative;
             transition: transform .12s ease, background .15s ease;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
         }
+        .exam-add-btn * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         .exam-add-btn:active:not(:disabled) { transform: scale(0.985); background: var(--surface-hover); }
         .exam-add-btn:disabled { cursor: default; }
         .exam-name {
