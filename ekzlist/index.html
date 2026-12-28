@@ -1070,6 +1070,21 @@
             box-shadow: inset 0 0 0 1px var(--map-info-border);
         }
         .map-nav-pin.active .map-pin { transform: translateX(-50%) scale(0.9); }
+        .map-picker-panel { width: 100%; padding: 12px 14px; color: var(--map-info-text); font-size: 13px; line-height: 1.35; }
+        .map-picker-title { font-size: 13px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+        .map-picker-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .map-picker-actions button {
+            flex: 1 1 0; min-height: 42px; padding: 0 10px; border-radius: 12px;
+            font-family: inherit; font-size: 13px; font-weight: 800;
+            cursor: pointer; touch-action: manipulation;
+        }
+        .map-picker-cancel { border: 1px solid var(--map-info-border); background: transparent; color: var(--map-info-text); }
+        .map-picker-save { border: 1px solid var(--tg-border); background: var(--tg); color: #fff; }
+        .map-pick-mode .map-marker:not(.map-picker-marker) { opacity: 0.35; pointer-events: none; }
+        .map-picker-marker { z-index: 5; pointer-events: auto; }
+        .map-picker-marker .map-pin { cursor: grab; }
+        .map-picker-marker.dragging .map-pin { cursor: grabbing; }
+        .exam-add-btn.hold-pending { background: var(--tg-soft); }
         .map-marker { position: absolute; top: 0; left: 0; width: 48px; height: 56px; cursor: pointer; will-change: transform; z-index: 2; }
         .map-marker.selected { z-index: 3; }
         .map-marker.draggable { cursor: grab; touch-action: none; }
@@ -1274,6 +1289,13 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"></path></svg>
                 </button>
             </div>
+            <div class="map-picker-panel" id="mapPickerPanel" hidden>
+                <div class="map-picker-title" id="mapPickerTitle"></div>
+                <div class="map-picker-actions">
+                    <button type="button" class="map-picker-cancel" id="mapPickerCancelBtn">Отмена</button>
+                    <button type="button" class="map-picker-save" id="mapPickerSaveBtn">Сохранить</button>
+                </div>
+            </div>
         </div>
     </div>
 </section>
@@ -1328,7 +1350,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку — запись сразу добавится в отчёт. Зелёным обозначаются задания, а ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Кнопка «i» открывает пояснение из ПДД и приказа МВД № 80 и ничего не добавляет. Кнопка «О экзамене» в заголовке листа открывает памятку о порядке и сроках практического экзамена.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку — запись сразу добавится в отчёт. Зелёным обозначаются задания, а ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Кнопка «i» открывает пояснение из ПДД и приказа МВД № 80 и ничего не добавляет. Кнопка «О экзамене» в заголовке листа открывает памятку о порядке и сроках практического экзамена. Длительное нажатие на строку задания или ошибки (более 1 секунды) открывает выбор места на карте: нажмите на нужную точку или перетащите метку и сохраните.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -1464,6 +1486,8 @@
     var mapInfoAnimFinish = null;
     var mapInfoAnimTimer = null;
     var mapInfoSwipe = null;
+    var mapPicker = null;
+    var mapPickerMarker = null;
     var markerTouchDragging = false;
     var liveGeoMarker = null;
     var mapAwaitingInitialGeoCenter = false;
@@ -2478,6 +2502,7 @@
         var isSettings = screen === 'settings';
         if (!isMap) {
             if (typeof cancelMapStepSequence === 'function') cancelMapStepSequence();
+            if (mapPicker) cleanupMapPickerUi();
             mapMoveMode = false;
             markerTouchDragging = false;
             mapAwaitingInitialGeoCenter = false;
@@ -2516,26 +2541,31 @@
                 }
                 renderReportMap();
                 updateMapControls();
-                var openingAtPoint = mapFocusIndex != null;
-                if (openingAtPoint) {
-                    var focusIndex = mapFocusIndex;
-                    mapFocusIndex = null;
-                    focusMapPoint(focusIndex);
-                } else if (activeReports().length) {
-                    selectMapReport(0);
+                if (mapPicker) {
+                    startMapPickerOnMap();
+                    mapAwaitingInitialGeoCenter = false;
                 } else {
-                    updateMapNav();
-                }
-                if (!openingAtPoint && !activeReports().length) {
-                    if (geoState.point) {
-                        centerMapOnLiveGeo();
-                    } else if (geoState.watching) {
-                        mapAwaitingInitialGeoCenter = true;
+                    var openingAtPoint = mapFocusIndex != null;
+                    if (openingAtPoint) {
+                        var focusIndex = mapFocusIndex;
+                        mapFocusIndex = null;
+                        focusMapPoint(focusIndex);
+                    } else if (activeReports().length) {
+                        selectMapReport(0);
+                    } else {
+                        updateMapNav();
+                    }
+                    if (!openingAtPoint && !activeReports().length) {
+                        if (geoState.point) {
+                            centerMapOnLiveGeo();
+                        } else if (geoState.watching) {
+                            mapAwaitingInitialGeoCenter = true;
+                        } else {
+                            mapAwaitingInitialGeoCenter = false;
+                        }
                     } else {
                         mapAwaitingInitialGeoCenter = false;
                     }
-                } else {
-                    mapAwaitingInitialGeoCenter = false;
                 }
             }).catch(function (err) {
                 showToast('Не удалось открыть карту: ' + (err.message || 'ошибка'), 'error', 5000);
@@ -2763,6 +2793,63 @@
         });
     }
 
+    function attachExamRowLongPress(btn, row) {
+        var timer = null;
+        var showTimer = null;
+        var start = null;
+        var triggered = false;
+        function cancel() {
+            if (timer) {
+                clearTimeout(timer);
+                timer = null;
+            }
+            if (showTimer) {
+                clearTimeout(showTimer);
+                showTimer = null;
+            }
+            btn.classList.remove('hold-pending');
+            start = null;
+        }
+        btn.addEventListener('pointerdown', function (e) {
+            if (state.sharedReports || state.busy) return;
+            if (e && e.button != null && e.button !== 0) return;
+            cancel();
+            triggered = false;
+            start = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0 };
+            showTimer = setTimeout(function () {
+                showTimer = null;
+                if (timer) btn.classList.add('hold-pending');
+            }, 300);
+            timer = setTimeout(function () {
+                timer = null;
+                var ok = !state.sharedReports && !state.busy && state.screen === 'list';
+                cancel();
+                if (!ok) return;
+                triggered = true;
+                haptic('success');
+                openMapPicker(row);
+            }, 1000);
+        });
+        btn.addEventListener('pointermove', function (e) {
+            if (!timer || !start) return;
+            var dx = (Number(e.clientX) || 0) - start.x;
+            var dy = (Number(e.clientY) || 0) - start.y;
+            if (dx * dx + dy * dy > 100) cancel();
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
+            btn.addEventListener(evt, cancel);
+        });
+        btn.addEventListener('contextmenu', function (e) {
+            if (timer || triggered) e.preventDefault();
+        });
+        btn.addEventListener('click', function (e) {
+            if (!triggered) return;
+            triggered = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }, true);
+    }
+
     function renderExamSheet() {
         var body = document.getElementById('examSheetBody');
         if (!body) return;
@@ -2842,6 +2929,7 @@
                     main.addEventListener('click', function () {
                         handleExamRowClick(row, main);
                     });
+                    attachExamRowLongPress(main, row);
                 }
                 el.appendChild(main);
 
@@ -3801,6 +3889,12 @@
             });
             reportMap.addChild(new YMapDefaultFeaturesLayer({ zIndex: 100000 }));
             reportMap._map.on('click', function (e) {
+                if (mapPicker) {
+                    if (e && e.lngLat && isFinite(e.lngLat.lng) && isFinite(e.lngLat.lat)) {
+                        setMapPickerCoords(Number(e.lngLat.lng), Number(e.lngLat.lat));
+                    }
+                    return;
+                }
                 var target = e && e.originalEvent && e.originalEvent.target;
                 if (target && target.closest && target.closest('.maplibregl-marker')) return;
                 clearMapSelection();
@@ -3849,10 +3943,12 @@
         var bottom = document.getElementById('mapBottom');
         var info = document.getElementById('mapInfo');
         var nav = document.getElementById('mapNav');
+        var picker = document.getElementById('mapPickerPanel');
         if (!bottom) return;
         var infoHidden = !info || info.hidden;
         var navHidden = !nav || nav.hidden;
-        bottom.hidden = infoHidden && navHidden;
+        var pickerHidden = !picker || picker.hidden;
+        bottom.hidden = infoHidden && navHidden && pickerHidden;
     }
 
     function buildMapInfoContent(report, index) {
@@ -4219,7 +4315,7 @@
     function updateMapMoveButton() {
         var btn = document.getElementById('mapMoveBtn');
         if (!btn) return;
-        var canMove = !state.sharedReports && activeReports().length > 0;
+        var canMove = !state.sharedReports && !mapPicker && activeReports().length > 0;
         if (!canMove) mapMoveMode = false;
         btn.hidden = !canMove;
         btn.classList.toggle('active', mapMoveMode);
@@ -4278,6 +4374,11 @@
         var next = document.getElementById('mapNextBtn');
         var pins = document.getElementById('mapNavPins');
         if (!nav || !prev || !next || !pins) return;
+        if (mapPicker) {
+            nav.hidden = true;
+            syncMapBottomVisibility();
+            return;
+        }
         var reports = activeReports();
         var count = reports.length;
         var has = count > 0;
@@ -4468,6 +4569,167 @@
         window.scrollTo(0, 0);
     }
 
+    function removeMapPickerMarker() {
+        if (mapPickerMarker && reportMap) {
+            try { reportMap.removeChild(mapPickerMarker); } catch (e) {}
+        }
+        mapPickerMarker = null;
+    }
+
+    function cleanupMapPickerUi() {
+        removeMapPickerMarker();
+        var panel = document.getElementById('mapPickerPanel');
+        if (panel) panel.hidden = true;
+        var screenEl = document.getElementById('mapScreen');
+        if (screenEl) screenEl.classList.remove('map-pick-mode');
+        mapPicker = null;
+        updateMapMoveButton();
+        syncMapBottomVisibility();
+    }
+
+    function openMapPicker(row) {
+        if (state.sharedReports || !row) return;
+        if (mapPicker) cleanupMapPickerUi();
+        var lon = NaN;
+        var lat = NaN;
+        if (reportMap && reportMap._map && typeof reportMap._map.getCenter === 'function') {
+            var center = reportMap._map.getCenter();
+            if (center) {
+                lon = Number(center.lng);
+                lat = Number(center.lat);
+            }
+        }
+        if ((!isFinite(lon) || !isFinite(lat)) && geoState.point) {
+            lon = Number(geoState.point.lon);
+            lat = Number(geoState.point.lat);
+        }
+        if (!isFinite(lon) || !isFinite(lat)) {
+            var reports = activeReports();
+            if (reports.length) {
+                lon = Number(reports[0].lon);
+                lat = Number(reports[0].lat);
+            }
+        }
+        if (!isFinite(lon) || !isFinite(lat)) {
+            lon = 43.9968;
+            lat = 56.3269;
+        }
+        mapPicker = {
+            row: row,
+            type: row.type,
+            code: row.code,
+            title: row.title,
+            points: row.type === 'error' ? Number(row.group && row.group.points) || 0 : 0,
+            lon: lon,
+            lat: lat,
+            returnScreen: state.screen === 'map' ? 'list' : state.screen
+        };
+        reportMapSelected = null;
+        reportMapMarkers.forEach(function (entry) {
+            entry.el.classList.remove('selected');
+        });
+        renderMapInfo(null);
+        var nav = document.getElementById('mapNav');
+        if (nav) nav.hidden = true;
+        syncMapBottomVisibility();
+        setScreen('map');
+        window.scrollTo(0, 0);
+    }
+
+    function startMapPickerOnMap() {
+        if (!mapPicker || !reportMap || typeof ymaps3 === 'undefined') return;
+        removeMapPickerMarker();
+        var markerEl = document.createElement('div');
+        markerEl.className = 'map-marker map-picker-marker draggable' + (mapPicker.type === 'error' ? ' points-' + mapPicker.points : '');
+        var pin = createReportPin(mapPicker.type, 0, mapPicker.points, true);
+        var pinNum = pin.querySelector('.map-pin-num');
+        if (pinNum) pinNum.textContent = '+';
+        markerEl.appendChild(pin);
+        mapPickerMarker = new ymaps3.YMapMarker({
+            coordinates: [mapPicker.lon, mapPicker.lat],
+            anchor: 'bottom',
+            draggable: true,
+            onDragStart: function () {
+                markerEl.classList.add('dragging');
+            },
+            onDragEnd: function (coords) {
+                markerEl.classList.remove('dragging');
+                if (!mapPicker) return;
+                var lon = Number(coords && coords[0]);
+                var lat = Number(coords && coords[1]);
+                if (!isFinite(lon) || !isFinite(lat)) return;
+                mapPicker.lon = Math.round(lon * 1e5) / 1e5;
+                mapPicker.lat = Math.round(lat * 1e5) / 1e5;
+            }
+        }, markerEl);
+        reportMap.addChild(mapPickerMarker);
+        var screenEl = document.getElementById('mapScreen');
+        if (screenEl) screenEl.classList.add('map-pick-mode');
+        var panel = document.getElementById('mapPickerPanel');
+        if (panel) {
+            panel.hidden = false;
+            var title = document.getElementById('mapPickerTitle');
+            if (title) title.textContent = (mapPicker.type === 'error' ? 'Новая ошибка: ' : 'Новое задание: ') + mapPicker.code + '. ' + mapPicker.title;
+        }
+        var info = document.getElementById('mapInfo');
+        if (info) info.hidden = true;
+        var nav = document.getElementById('mapNav');
+        if (nav) nav.hidden = true;
+        syncMapBottomVisibility();
+        updateMapMoveButton();
+        var map = reportMap._map;
+        var zoom = map && typeof map.getZoom === 'function' ? Number(map.getZoom()) : 17;
+        if (!isFinite(zoom)) zoom = 17;
+        zoom = Math.max(16, Math.min(20, zoom));
+        reportMap.update({ location: { center: [mapPicker.lon, mapPicker.lat], zoom: zoom, duration: 0 } });
+    }
+
+    function setMapPickerCoords(lon, lat) {
+        if (!mapPicker || !isFinite(lon) || !isFinite(lat)) return;
+        mapPicker.lon = Math.round(lon * 1e5) / 1e5;
+        mapPicker.lat = Math.round(lat * 1e5) / 1e5;
+        if (mapPickerMarker && typeof mapPickerMarker.setLngLat === 'function') {
+            mapPickerMarker.setLngLat([mapPicker.lon, mapPicker.lat]);
+        }
+    }
+
+    function saveMapPicker() {
+        if (!mapPicker) return;
+        var picker = mapPicker;
+        var report = {
+            id: makeReportId(),
+            type: picker.type,
+            code: picker.code,
+            title: picker.title,
+            lat: picker.lat,
+            lon: picker.lon,
+            accuracy: null,
+            timestamp: Date.now(),
+            manual: true
+        };
+        if (picker.type === 'error') report.points = picker.points;
+        cleanupMapPickerUi();
+        state.reports.push(report);
+        saveReports();
+        renderExamSheet();
+        updateReportBadge();
+        renderReportScreen();
+        if (state.screen === 'map') {
+            renderReportMap();
+            var idx = state.reports.length - 1;
+            focusMapPoint(idx);
+        }
+        haptic('success');
+        showToast('Метка установлена', 'success', 2200);
+    }
+
+    function cancelMapPicker() {
+        if (!mapPicker) return;
+        var returnScreen = mapPicker.returnScreen || 'list';
+        cleanupMapPickerUi();
+        if (state.screen === 'map') setScreen(returnScreen);
+    }
+
     function handleMapMarkerDragEnd(index, coords) {
         if (state.sharedReports) return;
         var reports = activeReports();
@@ -4507,6 +4769,7 @@
             var pin = createReportPin(report.type, index, report.points);
             el.appendChild(pin);
             el.addEventListener('click', function (event) {
+                if (mapPicker) return;
                 event.stopPropagation();
                 mapAwaitingInitialGeoCenter = false;
                 selectMapReport(index);
@@ -4537,7 +4800,7 @@
         syncMapMarkerDragState();
         renderMapInfo(null);
         updateMapNav();
-        fitReportMap();
+        if (!mapPicker) fitReportMap();
     }
 
     function init() {
@@ -4760,6 +5023,8 @@
             mapInfoEl.addEventListener('touchend', mapInfoTouchEnd, { passive: true });
             mapInfoEl.addEventListener('touchcancel', mapInfoTouchCancel, { passive: true });
         }
+        document.getElementById('mapPickerSaveBtn').addEventListener('click', saveMapPicker);
+        document.getElementById('mapPickerCancelBtn').addEventListener('click', cancelMapPicker);
         document.getElementById('mapMoveBtn').addEventListener('click', function () {
             if (state.sharedReports || !activeReports().length) return;
             mapMoveMode = !mapMoveMode;
