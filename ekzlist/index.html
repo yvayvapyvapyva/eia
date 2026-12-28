@@ -1435,6 +1435,9 @@
     var reportMapSelected = null;
     var mapFocusIndex = null;
     var mapMoveMode = false;
+    var mapStepTimer = null;
+    var mapStepToken = 0;
+    var mapStepUserZoom = null;
     var markerTouchDragging = false;
     var liveGeoMarker = null;
     var mapAwaitingInitialGeoCenter = false;
@@ -2448,6 +2451,7 @@
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
         if (!isMap) {
+            if (typeof cancelMapStepSequence === 'function') cancelMapStepSequence();
             mapMoveMode = false;
             markerTouchDragging = false;
             mapAwaitingInitialGeoCenter = false;
@@ -3780,6 +3784,11 @@
                     mapAwaitingInitialGeoCenter = false;
                 });
             });
+            ['mousedown', 'touchstart', 'wheel'].forEach(function (eventName) {
+                reportMap._map.on(eventName, function () {
+                    cancelMapStepSequence();
+                });
+            });
             syncLiveGeoMarker();
             return reportMap;
         }).catch(function (err) {
@@ -3999,6 +4008,97 @@
         syncMapBottomVisibility();
     }
 
+    function mapMercatorY(lat) {
+        var clamped = Math.max(-85.05112878, Math.min(85.05112878, Number(lat) || 0));
+        var rad = clamped * Math.PI / 180;
+        return (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2;
+    }
+
+    function zoomToShowTarget(map, center, target, currentZoom) {
+        var w = (map.getCanvas && map.getCanvas().clientWidth) || window.innerWidth || 390;
+        var h = (map.getCanvas && map.getCanvas().clientHeight) || window.innerHeight || 700;
+        var padX = 40;
+        var padTop = 72;
+        var padBottom = 200;
+        var halfW = Math.max(40, w / 2 - padX);
+        var halfH = Math.max(40, Math.min(h / 2 - padTop, h / 2 - padBottom));
+        var cLon = Number(center.lng);
+        var cLat = Number(center.lat);
+        var x0 = (cLon + 180) / 360;
+        var x1 = (Number(target[0]) + 180) / 360;
+        var dx = Math.abs(x1 - x0);
+        if (dx > 0.5) dx = 1 - dx;
+        var dy = Math.abs(mapMercatorY(target[1]) - mapMercatorY(cLat));
+        var world = 512 * Math.pow(2, currentZoom);
+        var needed = currentZoom;
+        var margin = 0.82;
+        if (dx > 1e-12) {
+            var maxDx = halfW * margin;
+            if (dx * world > maxDx) needed = Math.min(needed, currentZoom + Math.log2(maxDx / (dx * world)));
+        }
+        if (dy > 1e-12) {
+            var maxDy = halfH * margin;
+            if (dy * world > maxDy) needed = Math.min(needed, currentZoom + Math.log2(maxDy / (dy * world)));
+        }
+        return Math.max(0, Math.min(currentZoom, needed));
+    }
+
+    function cancelMapStepSequence() {
+        if (mapStepTimer) {
+            clearTimeout(mapStepTimer);
+            mapStepTimer = null;
+        }
+        mapStepToken += 1;
+        mapStepUserZoom = null;
+    }
+
+    function focusMapPointWithTransition(index) {
+        var reports = activeReports();
+        var report = reports[index];
+        if (!report || !reportMap || !reportMap._map) return;
+        mapAwaitingInitialGeoCenter = false;
+        selectMapReport(index);
+        var map = reportMap._map;
+        var target = [Number(report.lon), Number(report.lat)];
+        if (!isFinite(target[0]) || !isFinite(target[1])) return;
+        var userZoom = mapStepUserZoom != null ? mapStepUserZoom : map.getZoom();
+        if (mapStepTimer) {
+            clearTimeout(mapStepTimer);
+            mapStepTimer = null;
+        }
+        if (typeof map.stop === 'function') map.stop();
+        var token = ++mapStepToken;
+        mapStepUserZoom = userZoom;
+        var center = map.getCenter();
+        var zOut = zoomToShowTarget(map, center, target, userZoom);
+        if (zOut >= userZoom - 0.05) {
+            map.easeTo({ center: target, zoom: userZoom, duration: 700 });
+            mapStepTimer = setTimeout(function () {
+                if (token !== mapStepToken) return;
+                mapStepTimer = null;
+                mapStepUserZoom = null;
+            }, 760);
+            return;
+        }
+        var zoomOutDur = 500;
+        var panDur = 550;
+        var zoomInDur = 500;
+        map.easeTo({ center: [center.lng, center.lat], zoom: zOut, duration: zoomOutDur });
+        mapStepTimer = setTimeout(function () {
+            if (token !== mapStepToken) return;
+            map.easeTo({ center: target, zoom: zOut, duration: panDur });
+            mapStepTimer = setTimeout(function () {
+                if (token !== mapStepToken) return;
+                map.easeTo({ center: target, zoom: userZoom, duration: zoomInDur });
+                mapStepTimer = setTimeout(function () {
+                    if (token !== mapStepToken) return;
+                    mapStepTimer = null;
+                    mapStepUserZoom = null;
+                }, zoomInDur + 60);
+            }, panDur + 40);
+        }, zoomOutDur + 40);
+    }
+
     function stepMapPoint(delta) {
         var reports = activeReports();
         if (!reports.length) return;
@@ -4006,7 +4106,7 @@
             ? (delta > 0 ? 0 : -1)
             : reportMapSelected + delta;
         if (next < 0 || next >= reports.length) return;
-        focusMapPoint(next, true);
+        focusMapPointWithTransition(next);
     }
 
     function fitReportMap() {
