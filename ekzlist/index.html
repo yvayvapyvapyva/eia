@@ -4431,6 +4431,26 @@
         return (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2;
     }
 
+    function mapDistanceMeters(lon1, lat1, lon2, lat2) {
+        var toRad = function (v) { return v * Math.PI / 180; };
+        var dLat = toRad(lat2 - lat1);
+        var dLon = toRad(lon2 - lon1);
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+            + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2))
+            * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+    }
+
+    function zoomDurationForDelta(delta) {
+        var d = Math.max(0, Number(delta) || 0);
+        return Math.round(Math.max(500, Math.min(2200, 500 + d * 220)));
+    }
+
+    function panDurationForDistance(meters) {
+        var d = Math.max(0, Number(meters) || 0);
+        return Math.round(Math.max(450, Math.min(2400, 380 + Math.log10(1 + d / 10) * 420)));
+    }
+
     function zoomToShowTarget(map, center, target, currentZoom) {
         var w = (map.getCanvas && map.getCanvas().clientWidth) || window.innerWidth || 390;
         var h = (map.getCanvas && map.getCanvas().clientHeight) || window.innerHeight || 700;
@@ -4486,19 +4506,22 @@
         var token = ++mapStepToken;
         mapStepUserZoom = userZoom;
         var center = map.getCenter();
+        var distance = mapDistanceMeters(Number(center.lng), Number(center.lat), target[0], target[1]);
         var zOut = zoomToShowTarget(map, center, target, userZoom);
         if (zOut >= userZoom - 0.05) {
-            map.easeTo({ center: target, zoom: userZoom, duration: 1000 });
+            var centerDur = panDurationForDistance(distance);
+            map.easeTo({ center: target, zoom: userZoom, duration: centerDur });
             mapStepTimer = setTimeout(function () {
                 if (token !== mapStepToken) return;
                 mapStepTimer = null;
                 mapStepUserZoom = null;
-            }, 1060);
+            }, centerDur + 60);
             return;
         }
-        var zoomOutDur = 700;
-        var panDur = 1000;
-        var zoomInDur = 700;
+        var zoomDelta = Math.max(0, userZoom - zOut);
+        var zoomOutDur = zoomDurationForDelta(zoomDelta);
+        var panDur = panDurationForDistance(distance);
+        var zoomInDur = zoomDurationForDelta(zoomDelta);
         map.easeTo({ center: [center.lng, center.lat], zoom: zOut, duration: zoomOutDur });
         mapStepTimer = setTimeout(function () {
             if (token !== mapStepToken) return;
