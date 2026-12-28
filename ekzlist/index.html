@@ -1413,7 +1413,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="mapEngine.js?v=6"></script>
+<script src="mapEngine.js?v=7"></script>
 <script src="data.js?v=15"></script>
 <script src="references.js?v=6"></script>
 <script src="telegram-config.js"></script>
@@ -3768,7 +3768,7 @@
             reportMap = new YMap(document.getElementById('reportMap'), {
                 location: { center: center, zoom: 17 },
                 zoomRounding: 'smooth',
-                zoomRange: { min: 0, max: 21 },
+                zoomRange: { min: 0, max: 20 },
                 mode: 'raster',
                 projection: api.projections.sphericalMercator,
                 behaviors: ['drag', 'scrollZoom', 'dblClick', 'pinchZoom']

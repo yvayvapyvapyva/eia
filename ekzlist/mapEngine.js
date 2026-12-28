@@ -9,7 +9,7 @@
     'use strict';
 
     const YANDEX_MERC_E = 0.0818191908426;
-    const MAX_ZOOM = 21;
+    const MAX_ZOOM = 20;
     const BASE_LAYER_KEY = 'ekzlistBaseLayer';
     const BASE_LAYER_MODES = ['sat', 'hybrid', 'map'];
 
