@@ -4072,17 +4072,17 @@
         var center = map.getCenter();
         var zOut = zoomToShowTarget(map, center, target, userZoom);
         if (zOut >= userZoom - 0.05) {
-            map.easeTo({ center: target, zoom: userZoom, duration: 700 });
+            map.easeTo({ center: target, zoom: userZoom, duration: 1000 });
             mapStepTimer = setTimeout(function () {
                 if (token !== mapStepToken) return;
                 mapStepTimer = null;
                 mapStepUserZoom = null;
-            }, 760);
+            }, 1060);
             return;
         }
-        var zoomOutDur = 500;
-        var panDur = 550;
-        var zoomInDur = 500;
+        var zoomOutDur = 700;
+        var panDur = 1000;
+        var zoomInDur = 700;
         map.easeTo({ center: [center.lng, center.lat], zoom: zOut, duration: zoomOutDur });
         mapStepTimer = setTimeout(function () {
             if (token !== mapStepToken) return;
