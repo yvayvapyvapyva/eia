@@ -1028,7 +1028,7 @@
             border-top: 1px solid transparent;
         }
         .map-info:not([hidden]) + .map-nav { border-top-color: var(--map-info-border); }
-        .map-nav button {
+        .map-nav > button {
             flex: 0 0 42px; width: 42px; height: 40px; min-height: 40px; padding: 0;
             border: none; border-radius: 13px; background: transparent;
             color: var(--map-info-text); cursor: pointer;
@@ -1036,17 +1036,44 @@
             touch-action: manipulation;
             transition: transform .14s ease, background .15s ease, opacity .15s ease;
         }
-        .map-nav button svg { width: 22px; height: 22px; display: block; }
-        .map-nav button:active:not(:disabled) { transform: scale(0.9); background: var(--pill-active-bg); }
-        .map-nav button:disabled { opacity: 0.32; cursor: default; }
-        .map-nav-counter {
+        .map-nav > button svg { width: 22px; height: 22px; display: block; }
+        .map-nav > button:active:not(:disabled) { transform: scale(0.9); background: var(--pill-active-bg); }
+        .map-nav > button:disabled { opacity: 0.32; cursor: default; }
+        .map-nav-dots {
             flex: 1 1 auto; min-width: 0; height: 40px;
-            display: flex; align-items: center; justify-content: center;
-            padding: 0 8px; border: none; background: transparent;
-            color: var(--map-info-text);
-            font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
-            letter-spacing: .3px;
+            display: flex; align-items: center; justify-content: flex-start;
+            gap: 0; padding: 0 2px;
+            overflow-x: auto; overflow-y: hidden;
+            scrollbar-width: none; -webkit-overflow-scrolling: touch;
         }
+        .map-nav-dots::-webkit-scrollbar { display: none; }
+        .map-nav-dot {
+            position: relative; flex: 0 0 auto; width: 12px; height: 34px;
+            padding: 0; border: none; background: transparent;
+            cursor: pointer; touch-action: manipulation;
+            transition: width .2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .map-nav-dot::before {
+            content: ''; position: absolute; left: 50%; top: 50%;
+            width: 8px; height: 8px; border-radius: 999px;
+            transform: translate(-50%, -50%) scale(1);
+            background: var(--dot-color, var(--map-info-muted));
+            opacity: 0.45;
+            transition: width .2s ease, opacity .18s ease, transform .12s ease;
+        }
+        .map-nav-dot.task { --dot-color: #30d158; }
+        .map-nav-dot.error { --dot-color: var(--pt, #ff453a); }
+        .map-nav-dot:active::before { transform: translate(-50%, -50%) scale(0.75); }
+        .map-nav-dot.active { width: 24px; }
+        .map-nav-dot.active::before {
+            width: 20px; opacity: 1;
+            box-shadow: 0 0 0 1px var(--map-info-border);
+        }
+        .map-nav-dots.dense .map-nav-dot { width: 10px; }
+        .map-nav-dots.dense .map-nav-dot::before { width: 6px; height: 6px; }
+        .map-nav-dots.dense .map-nav-dot.active { width: 18px; }
+        .map-nav-dots.dense .map-nav-dot.active::before { width: 15px; }
         .map-marker { position: absolute; top: 0; left: 0; width: 48px; height: 56px; cursor: pointer; will-change: transform; z-index: 2; }
         .map-marker.selected { z-index: 3; }
         .map-marker.draggable { cursor: grab; touch-action: none; }
@@ -1246,7 +1273,7 @@
                 <button type="button" id="mapPrevBtn" aria-label="Предыдущая точка" title="Предыдущая точка">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"></path></svg>
                 </button>
-                <span class="map-nav-counter" id="mapNavCounter">1 / 1</span>
+                <div class="map-nav-dots" id="mapNavDots" role="tablist" aria-label="Точки отчёта"></div>
                 <button type="button" id="mapNextBtn" aria-label="Следующая точка" title="Следующая точка">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"></path></svg>
                 </button>
@@ -3995,16 +4022,45 @@
         var nav = document.getElementById('mapNav');
         var prev = document.getElementById('mapPrevBtn');
         var next = document.getElementById('mapNextBtn');
-        var counter = document.getElementById('mapNavCounter');
-        if (!nav || !prev || !next || !counter) return;
-        var count = activeReports().length;
+        var dots = document.getElementById('mapNavDots');
+        if (!nav || !prev || !next || !dots) return;
+        var reports = activeReports();
+        var count = reports.length;
         var has = count > 0;
         nav.hidden = !has;
         prev.disabled = !has || reportMapSelected == null || reportMapSelected <= 0;
         next.disabled = !has || (reportMapSelected != null && reportMapSelected >= count - 1);
-        counter.textContent = has
-            ? (reportMapSelected == null ? '—' : String(reportMapSelected + 1)) + ' / ' + count
-            : '0 / 0';
+        dots.innerHTML = '';
+        dots.classList.toggle('dense', count > 12);
+        if (has) {
+            reports.forEach(function (report, idx) {
+                var dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'map-nav-dot ' + (report.type === 'error' ? 'error points-' + (Number(report.points) || 0) : 'task') + (idx === reportMapSelected ? ' active' : '');
+                dot.setAttribute('role', 'tab');
+                dot.setAttribute('aria-selected', idx === reportMapSelected ? 'true' : 'false');
+                dot.setAttribute('aria-label', 'Точка ' + (idx + 1) + ' из ' + count + (report.type === 'error' ? ', ошибка, ' + pluralPoints(Number(report.points) || 0) : ', задание'));
+                dot.title = 'Точка ' + (idx + 1);
+                dot.addEventListener('click', function () {
+                    if (idx === reportMapSelected) return;
+                    focusMapPointWithTransition(idx);
+                });
+                dots.appendChild(dot);
+            });
+            var activeDot = dots.querySelector('.map-nav-dot.active');
+            var centerActiveDot = function () {
+                if (!activeDot || !dots.clientWidth) return;
+                var targetLeft = activeDot.offsetLeft - (dots.clientWidth - activeDot.offsetWidth) / 2;
+                if (typeof dots.scrollTo === 'function') {
+                    try { dots.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' }); }
+                    catch (e) { dots.scrollLeft = Math.max(0, targetLeft); }
+                } else {
+                    dots.scrollLeft = Math.max(0, targetLeft);
+                }
+            };
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(centerActiveDot);
+            else centerActiveDot();
+        }
         syncMapBottomVisibility();
     }
 
@@ -4437,6 +4493,36 @@
         });
         document.getElementById('mapPrevBtn').addEventListener('click', function () { stepMapPoint(-1); });
         document.getElementById('mapNextBtn').addEventListener('click', function () { stepMapPoint(1); });
+        var mapInfoSwipe = null;
+        var mapInfoEl = document.getElementById('mapInfo');
+        if (mapInfoEl) {
+            mapInfoEl.addEventListener('touchstart', function (e) {
+                if (!e.touches || e.touches.length !== 1) {
+                    mapInfoSwipe = null;
+                    return;
+                }
+                if (e.target && e.target.closest && e.target.closest('button')) {
+                    mapInfoSwipe = null;
+                    return;
+                }
+                var t = e.touches[0];
+                mapInfoSwipe = { x: t.clientX, y: t.clientY, time: Date.now() };
+            }, { passive: true });
+            mapInfoEl.addEventListener('touchend', function (e) {
+                if (!mapInfoSwipe) return;
+                var start = mapInfoSwipe;
+                mapInfoSwipe = null;
+                var t = e.changedTouches && e.changedTouches[0];
+                if (!t) return;
+                var dx = t.clientX - start.x;
+                var dy = t.clientY - start.y;
+                if (Date.now() - start.time > 700) return;
+                if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+                if (dx < 0) stepMapPoint(1);
+                else stepMapPoint(-1);
+            }, { passive: true });
+            mapInfoEl.addEventListener('touchcancel', function () { mapInfoSwipe = null; }, { passive: true });
+        }
         document.getElementById('mapMoveBtn').addEventListener('click', function () {
             if (state.sharedReports || !activeReports().length) return;
             mapMoveMode = !mapMoveMode;
