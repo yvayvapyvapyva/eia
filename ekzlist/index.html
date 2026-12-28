@@ -4598,16 +4598,16 @@
         if (mapPicker) cleanupMapPickerUi();
         var lon = NaN;
         var lat = NaN;
-        if (reportMap && reportMap._map && typeof reportMap._map.getCenter === 'function') {
+        if (geoState.point) {
+            lon = Number(geoState.point.lon);
+            lat = Number(geoState.point.lat);
+        }
+        if ((!isFinite(lon) || !isFinite(lat)) && reportMap && reportMap._map && typeof reportMap._map.getCenter === 'function') {
             var center = reportMap._map.getCenter();
             if (center) {
                 lon = Number(center.lng);
                 lat = Number(center.lat);
             }
-        }
-        if ((!isFinite(lon) || !isFinite(lat)) && geoState.point) {
-            lon = Number(geoState.point.lon);
-            lat = Number(geoState.point.lat);
         }
         if (!isFinite(lon) || !isFinite(lat)) {
             var reports = activeReports();
