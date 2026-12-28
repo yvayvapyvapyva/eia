@@ -1066,11 +1066,6 @@
             box-shadow: inset 0 0 0 1px var(--map-info-border);
         }
         .map-nav-pin.active .map-pin { transform: translateX(-50%) scale(0.9); }
-        .map-nav-pins.dense .map-nav-pin { width: 34px; }
-        .map-nav-pins.dense .map-nav-pin .map-pin { transform: translateX(-50%) scale(0.66); }
-        .map-nav-pins.dense .map-nav-pin .map-pin-num { font-size: 17px; }
-        .map-nav-pins.dense .map-nav-pin.active { width: 38px; }
-        .map-nav-pins.dense .map-nav-pin.active .map-pin { transform: translateX(-50%) scale(0.76); }
         .map-marker { position: absolute; top: 0; left: 0; width: 48px; height: 56px; cursor: pointer; will-change: transform; z-index: 2; }
         .map-marker.selected { z-index: 3; }
         .map-marker.draggable { cursor: grab; touch-action: none; }
@@ -4028,7 +4023,6 @@
         prev.disabled = !has || reportMapSelected == null || reportMapSelected <= 0;
         next.disabled = !has || (reportMapSelected != null && reportMapSelected >= count - 1);
         pins.innerHTML = '';
-        pins.classList.toggle('dense', count > 12);
         if (has) {
             reports.forEach(function (report, idx) {
                 var pin = document.createElement('button');
