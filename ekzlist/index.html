@@ -1090,6 +1090,11 @@
         .map-marker.draggable .map-pin { transform: translateX(-50%) scale(1.05); }
         .map-marker.dragging { z-index: 4; cursor: grabbing; }
         .map-marker.dragging .map-pin { transform: translateX(-50%) scale(1.14); }
+        .map-marker.map-picker-marker,
+        .map-marker.map-picker-marker.selected { z-index: 6; }
+        .map-picker-marker.selected .map-pin-shape {
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.95)) drop-shadow(0 4px 10px rgba(0,0,0,0.55));
+        }
         .map-live-marker {
             position: absolute; top: 0; left: 0; width: 44px; height: 44px;
             z-index: 1; pointer-events: none; will-change: transform;
@@ -4613,6 +4618,7 @@
             lon = 43.9968;
             lat = 56.3269;
         }
+        var listScreen = document.getElementById('listScreen');
         mapPicker = {
             row: row,
             type: row.type,
@@ -4621,7 +4627,8 @@
             points: row.type === 'error' ? Number(row.group && row.group.points) || 0 : 0,
             lon: lon,
             lat: lat,
-            returnScreen: state.screen === 'map' ? 'list' : state.screen
+            returnScreen: state.screen === 'map' ? 'list' : state.screen,
+            returnScroll: state.screen === 'list' && listScreen ? listScreen.scrollTop : 0
         };
         reportMapSelected = null;
         reportMapMarkers.forEach(function (entry) {
@@ -4639,7 +4646,7 @@
         if (!mapPicker || !reportMap || typeof ymaps3 === 'undefined') return;
         removeMapPickerMarker();
         var markerEl = document.createElement('div');
-        markerEl.className = 'map-marker map-picker-marker draggable' + (mapPicker.type === 'error' ? ' points-' + mapPicker.points : '');
+        markerEl.className = 'map-marker map-picker-marker selected draggable' + (mapPicker.type === 'error' ? ' points-' + mapPicker.points : '');
         var pin = createReportPin(mapPicker.type, activeReports().length, mapPicker.points, true);
         markerEl.appendChild(pin);
         markerEl.addEventListener('touchstart', function () {
@@ -4695,6 +4702,17 @@
         }
     }
 
+    function returnFromMapPicker(picker) {
+        var returnScreen = picker && picker.returnScreen ? picker.returnScreen : 'list';
+        var returnScroll = picker && picker.returnScroll ? picker.returnScroll : 0;
+        setScreen(returnScreen);
+        if (returnScreen === 'list' && returnScroll > 0) {
+            var listScreen = document.getElementById('listScreen');
+            if (listScreen) listScreen.scrollTop = returnScroll;
+        }
+        window.scrollTo(0, 0);
+    }
+
     function saveMapPicker() {
         if (!mapPicker) return;
         var picker = mapPicker;
@@ -4716,20 +4734,16 @@
         renderExamSheet();
         updateReportBadge();
         renderReportScreen();
-        if (state.screen === 'map') {
-            renderReportMap();
-            var idx = state.reports.length - 1;
-            focusMapPoint(idx);
-        }
+        returnFromMapPicker(picker);
         haptic('success');
         showToast('Метка установлена', 'success', 2200);
     }
 
     function cancelMapPicker() {
         if (!mapPicker) return;
-        var returnScreen = mapPicker.returnScreen || 'list';
+        var picker = mapPicker;
         cleanupMapPickerUi();
-        if (state.screen === 'map') setScreen(returnScreen);
+        returnFromMapPicker(picker);
     }
 
     function handleMapMarkerDragEnd(index, coords) {
