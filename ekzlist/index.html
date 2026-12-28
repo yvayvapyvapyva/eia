@@ -258,7 +258,6 @@
             padding-bottom: 0;
         }
         body.pill-visible { padding-bottom: 0; }
-        body.pill-visible .toast { bottom: calc(94px + var(--safe-bottom)); }
         body.map-fullscreen { overflow: hidden; }
         body.map-fullscreen { overscroll-behavior: none; }
         button, input { font: inherit; }
@@ -785,16 +784,16 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
-            position: fixed; left: 12px; right: 12px; bottom: calc(74px + var(--safe-bottom));
-            margin: 0 auto; max-width: 440px; z-index: 120;
+            position: fixed; left: 50%; right: auto; top: calc(12px + var(--safe-top));
+            width: max-content; max-width: min(440px, calc(100vw - 24px)); z-index: 120;
             padding: 12px 14px; border-radius: 14px;
             background: var(--toast-bg); border: 1px solid var(--border);
             box-shadow: var(--floating-shadow);
             font-size: 14px; font-weight: 600; line-height: 1.35;
-            opacity: 0; transform: translateY(12px); pointer-events: none;
+            opacity: 0; transform: translate(-50%, -12px); pointer-events: none;
             transition: opacity .2s ease, transform .2s ease;
         }
-        .toast.visible { opacity: 1; transform: translateY(0); }
+        .toast.visible { opacity: 1; transform: translate(-50%, 0); }
         .toast.success { border-color: rgba(48,209,88,0.55); }
         .toast.error { border-color: rgba(255,69,58,0.6); }
 
@@ -4641,18 +4640,21 @@
         removeMapPickerMarker();
         var markerEl = document.createElement('div');
         markerEl.className = 'map-marker map-picker-marker draggable' + (mapPicker.type === 'error' ? ' points-' + mapPicker.points : '');
-        var pin = createReportPin(mapPicker.type, 0, mapPicker.points, true);
-        var pinNum = pin.querySelector('.map-pin-num');
-        if (pinNum) pinNum.textContent = '+';
+        var pin = createReportPin(mapPicker.type, activeReports().length, mapPicker.points, true);
         markerEl.appendChild(pin);
+        markerEl.addEventListener('touchstart', function () {
+            if (markerEl.classList.contains('draggable')) markerTouchDragging = true;
+        }, { passive: true });
         mapPickerMarker = new ymaps3.YMapMarker({
             coordinates: [mapPicker.lon, mapPicker.lat],
             anchor: 'bottom',
             draggable: true,
             onDragStart: function () {
+                markerTouchDragging = true;
                 markerEl.classList.add('dragging');
             },
             onDragEnd: function (coords) {
+                markerTouchDragging = false;
                 markerEl.classList.remove('dragging');
                 if (!mapPicker) return;
                 var lon = Number(coords && coords[0]);
