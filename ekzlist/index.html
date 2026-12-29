@@ -1085,7 +1085,6 @@
         .map-picker-marker { z-index: 5; pointer-events: auto; }
         .map-picker-marker .map-pin { cursor: grab; }
         .map-picker-marker.dragging .map-pin { cursor: grabbing; }
-        .exam-add-btn.hold-pending { background: var(--tg-soft); }
         .map-marker { position: absolute; top: 0; left: 0; width: 48px; height: 56px; cursor: pointer; will-change: transform; z-index: 2; }
         .map-marker.selected { z-index: 3; }
         .map-marker.draggable { cursor: grab; touch-action: none; }
@@ -1352,11 +1351,11 @@
         <div class="error-info-body memo-body" id="appHelpBody">
             <div class="memo-section">
                 <div class="memo-section-title">Геолокация</div>
-                <div class="memo-item-text">При первом запуске разрешите доступ к геолокации. Точка с координатами используется при добавлении записи в отчёт, а ваше текущее положение видно на карте.</div>
+                <div class="memo-item-text">При первом запуске разрешите доступ к геолокации. Ваше текущее положение видно на карте и используется как начальная точка при установке метки.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку — запись сразу добавится в отчёт. Зелёным обозначаются задания, а ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Кнопка «i» открывает пояснение из ПДД и приказа МВД № 80 и ничего не добавляет. Кнопка «О экзамене» в заголовке листа открывает памятку о порядке и сроках практического экзамена. Длительное нажатие на строку задания или ошибки (более 1 секунды) открывает выбор места на карте: нажмите на нужную точку или перетащите метку и сохраните.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку — откроется карта для выбора места метки: нажмите на нужную точку или перетащите метку и сохраните. Зелёным обозначаются задания, а ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Кнопка «i» открывает пояснение из ПДД и приказа МВД № 80 и ничего не добавляет. Кнопка «О экзамене» в заголовке листа открывает памятку о порядке и сроках практического экзамена.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -2373,52 +2372,6 @@
 
     var MIN_PENDING_MS = 500;
 
-    function handleExamRowClick(row, btn) {
-        if (state.sharedReports) return;
-        if (state.busy) return;
-        if (btn && (btn.classList.contains('is-pending') || btn.classList.contains('just-added'))) return;
-        haptic('tap');
-        if (!geoSupported()) {
-            flashActionFailed(btn);
-            haptic('error');
-            showToast('Этот браузер не поддерживает геолокацию.', 'error', 5000);
-            return;
-        }
-        markActionPending(btn);
-        setBusy(true);
-        requestGeoPoint(function (point) {
-            finishActionPending(btn, MIN_PENDING_MS, function () {
-                setBusy(false);
-                clearActionPending(btn);
-                var entry = {
-                    id: makeReportId(),
-                    type: row.type,
-                    code: row.code,
-                    title: row.title,
-                    lat: point.lat,
-                    lon: point.lon,
-                    accuracy: point.accuracy,
-                    timestamp: point.timestamp
-                };
-                if (row.type === 'error') entry.points = Number(row.group && row.group.points) || 0;
-                state.reports.push(entry);
-                saveReports();
-                renderExamSheet();
-                updateReportBadge();
-                flashActionAdded(row.type, row.code);
-                haptic('success');
-            });
-        }, function (message) {
-            finishActionPending(btn, MIN_PENDING_MS, function () {
-                setBusy(false);
-                clearActionPending(btn);
-                flashActionFailed(btn);
-                haptic('error');
-                showToast(message || 'Не удалось определить геопозицию.', 'error', 5000);
-            });
-        });
-    }
-
     function setPillBadge(id, count) {
         var badge = document.getElementById(id);
         if (!badge) return;
@@ -2799,63 +2752,6 @@
         });
     }
 
-    function attachExamRowLongPress(btn, row) {
-        var timer = null;
-        var showTimer = null;
-        var start = null;
-        var triggered = false;
-        function cancel() {
-            if (timer) {
-                clearTimeout(timer);
-                timer = null;
-            }
-            if (showTimer) {
-                clearTimeout(showTimer);
-                showTimer = null;
-            }
-            btn.classList.remove('hold-pending');
-            start = null;
-        }
-        btn.addEventListener('pointerdown', function (e) {
-            if (state.sharedReports || state.busy) return;
-            if (e && e.button != null && e.button !== 0) return;
-            cancel();
-            triggered = false;
-            start = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0 };
-            showTimer = setTimeout(function () {
-                showTimer = null;
-                if (timer) btn.classList.add('hold-pending');
-            }, 300);
-            timer = setTimeout(function () {
-                timer = null;
-                var ok = !state.sharedReports && !state.busy && state.screen === 'list';
-                cancel();
-                if (!ok) return;
-                triggered = true;
-                haptic('success');
-                openMapPicker(row);
-            }, 1000);
-        });
-        btn.addEventListener('pointermove', function (e) {
-            if (!timer || !start) return;
-            var dx = (Number(e.clientX) || 0) - start.x;
-            var dy = (Number(e.clientY) || 0) - start.y;
-            if (dx * dx + dy * dy > 100) cancel();
-        });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
-            btn.addEventListener(evt, cancel);
-        });
-        btn.addEventListener('contextmenu', function (e) {
-            if (timer || triggered) e.preventDefault();
-        });
-        btn.addEventListener('click', function (e) {
-            if (!triggered) return;
-            triggered = false;
-            e.preventDefault();
-            e.stopImmediatePropagation();
-        }, true);
-    }
-
     function renderExamSheet() {
         var body = document.getElementById('examSheetBody');
         if (!body) return;
@@ -2933,9 +2829,9 @@
 
                 if (!shared) {
                     main.addEventListener('click', function () {
-                        handleExamRowClick(row, main);
+                        haptic('tap');
+                        openMapPicker(row);
                     });
-                    attachExamRowLongPress(main, row);
                 }
                 el.appendChild(main);
 
