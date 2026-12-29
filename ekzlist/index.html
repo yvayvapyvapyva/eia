@@ -769,7 +769,14 @@
             background: var(--accent-soft);
             animation: actionSuccess .85s ease;
         }
+        .exam-row[class*="points-"] .exam-add-btn.error.just-added { background: var(--pt-soft); }
         .just-added .exam-count { animation: actionCountPop .5s ease; }
+        @keyframes rowRevealPulse {
+            0% { box-shadow: 0 0 0 0 var(--pt-border, var(--accent-border)); }
+            35% { box-shadow: 0 0 0 3px var(--pt-border, var(--accent-border)); }
+            100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+        }
+        .exam-row.row-reveal { z-index: 1; animation: rowRevealPulse 1.35s ease; }
         .exam-add-btn.action-failed {
             background: var(--danger-soft-2);
             animation: actionFail .4s ease;
@@ -783,6 +790,7 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.4); pointer-events: none;
         }
         .exam-add-btn.error .action-check { background: var(--danger); color: #fff; }
+        .exam-row[class*="points-"] .exam-add-btn.error .action-check { background: var(--pt); color: var(--pt-contrast); }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
@@ -2103,7 +2111,7 @@
         setTimeout(function () {
             btn.classList.remove('just-added');
             if (check.parentNode) check.parentNode.removeChild(check);
-        }, 900);
+        }, 1250);
     }
 
     function flashActionFailed(btn) {
@@ -4623,6 +4631,30 @@
         }
     }
 
+    function revealExamRow(type, code) {
+        var listScreen = document.getElementById('listScreen');
+        var btn = findActionButton(type, code);
+        if (!listScreen || !btn) return;
+        var row = btn.closest ? btn.closest('.exam-row') : null;
+        if (row) {
+            var listRect = listScreen.getBoundingClientRect();
+            var rowRect = row.getBoundingClientRect();
+            var targetTop = listScreen.scrollTop + (rowRect.top - listRect.top) - (listRect.height - rowRect.height) / 2;
+            targetTop = Math.max(0, targetTop);
+            if (typeof listScreen.scrollTo === 'function') {
+                try { listScreen.scrollTo({ top: targetTop, behavior: 'smooth' }); }
+                catch (e) { listScreen.scrollTop = targetTop; }
+            } else {
+                listScreen.scrollTop = targetTop;
+            }
+            row.classList.remove('row-reveal');
+            void row.offsetWidth;
+            row.classList.add('row-reveal');
+            setTimeout(function () { row.classList.remove('row-reveal'); }, 1400);
+        }
+        flashActionAdded(type, code);
+    }
+
     function returnFromMapPicker(picker) {
         var returnScreen = picker && picker.returnScreen ? picker.returnScreen : 'list';
         var returnScroll = picker && picker.returnScroll ? picker.returnScroll : 0;
@@ -4656,8 +4688,14 @@
         updateReportBadge();
         renderReportScreen();
         returnFromMapPicker(picker);
+        if (picker.returnScreen === 'list' || !picker.returnScreen) {
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(function () { revealExamRow(picker.type, picker.code); });
+            } else {
+                revealExamRow(picker.type, picker.code);
+            }
+        }
         haptic('success');
-        showToast('Метка установлена', 'success', 2200);
     }
 
     function cancelMapPicker() {
