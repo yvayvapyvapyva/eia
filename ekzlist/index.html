@@ -636,6 +636,7 @@
             font-family: inherit; font-size: 15px; font-weight: 800;
             cursor: pointer; touch-action: manipulation;
             transition: transform .15s ease, background .15s ease;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
         }
         .share-tg-btn:active, .share-copy-btn:active, .share-cancel-btn:active, .confirm-delete-btn:active { transform: scale(0.98); }
         .share-tg-btn {
@@ -3609,6 +3610,7 @@
     }
 
     var shareModalUrl = '';
+    var shareModalWebUrl = '';
 
     function selectShareLink() {
         var text = document.getElementById('shareLinkText');
@@ -3618,11 +3620,22 @@
         try { text.setSelectionRange(0, text.value.length); } catch (e) {}
     }
 
-    function openShareModal(url, included, total) {
+    function buildWebShareUrl(encoded) {
+        var base;
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+            base = location.origin + location.pathname;
+        } else {
+            base = location.href.split('#')[0].split('?')[0];
+        }
+        return base + '#report=' + encoded;
+    }
+
+    function openShareModal(url, included, total, encoded) {
         var modal = document.getElementById('shareModal');
         var text = document.getElementById('shareLinkText');
         if (!modal || !text) return;
         shareModalUrl = url;
+        shareModalWebUrl = encoded ? buildWebShareUrl(encoded) : '';
         text.value = url;
         var warning = document.getElementById('shareWarning');
         if (warning) {
@@ -3645,6 +3658,7 @@
         var modal = document.getElementById('shareModal');
         if (modal) modal.hidden = true;
         shareModalUrl = '';
+        shareModalWebUrl = '';
     }
 
     function copyShareLink() {
@@ -3657,6 +3671,35 @@
             showToast('Ссылка на отчёт скопирована.', 'success', 2600);
         }
         function fallbackCopy() {
+            var ok = false;
+            try {
+                selectShareLink();
+                ok = document.execCommand('copy');
+            } catch (e) {}
+            if (ok) {
+                success();
+            } else {
+                selectShareLink();
+                showToast('Не удалось скопировать автоматически. Скопируйте выделенный текст.', 'error', 4500);
+            }
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(url).then(success).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
+    }
+
+    function copyWebShareLink() {
+        if (!shareModalWebUrl) return;
+        var url = shareModalWebUrl;
+        function success() {
+            closeShareModal();
+            showToast('Ссылка на отчёт скопирована.', 'success', 2600);
+        }
+        function fallbackCopy() {
+            var text = document.getElementById('shareLinkText');
+            if (text) text.value = url;
             var ok = false;
             try {
                 selectShareLink();
@@ -3728,7 +3771,7 @@
             showToast('Не настроена Telegram-ссылка для отчёта.', 'error');
             return;
         }
-        openShareModal(url, fitted.included, fitted.total);
+        openShareModal(url, fitted.included, fitted.total, fitted.encoded);
     }
 
     function applySharedFromHash() {
@@ -4938,6 +4981,48 @@
         document.getElementById('shareReportBtn').addEventListener('click', shareReport);
         document.getElementById('shareTelegramBtn').addEventListener('click', shareToTelegram);
         document.getElementById('shareCopyBtn').addEventListener('click', copyShareLink);
+        var shareCopyBtn = document.getElementById('shareCopyBtn');
+        var shareCopyHoldTimer = null;
+        var shareCopyHoldStart = null;
+        var shareCopyHoldTriggered = false;
+        var cancelShareCopyHold = function () {
+            if (shareCopyHoldTimer) {
+                clearTimeout(shareCopyHoldTimer);
+                shareCopyHoldTimer = null;
+            }
+            shareCopyHoldStart = null;
+        };
+        shareCopyBtn.addEventListener('pointerdown', function (e) {
+            if (e && e.button != null && e.button !== 0) return;
+            if (!shareModalWebUrl || document.getElementById('shareModal').hidden) return;
+            cancelShareCopyHold();
+            shareCopyHoldTriggered = false;
+            shareCopyHoldStart = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0 };
+            shareCopyHoldTimer = setTimeout(function () {
+                shareCopyHoldTimer = null;
+                shareCopyHoldStart = null;
+                if (!shareModalWebUrl || document.getElementById('shareModal').hidden) return;
+                shareCopyHoldTriggered = true;
+                haptic('success');
+                copyWebShareLink();
+            }, 1000);
+        });
+        shareCopyBtn.addEventListener('pointermove', function (e) {
+            if (!shareCopyHoldTimer || !shareCopyHoldStart) return;
+            var dx = (Number(e.clientX) || 0) - shareCopyHoldStart.x;
+            var dy = (Number(e.clientY) || 0) - shareCopyHoldStart.y;
+            if (dx * dx + dy * dy > 100) cancelShareCopyHold();
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
+            shareCopyBtn.addEventListener(evt, cancelShareCopyHold);
+        });
+        shareCopyBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        shareCopyBtn.addEventListener('click', function (e) {
+            if (!shareCopyHoldTriggered) return;
+            shareCopyHoldTriggered = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }, true);
         document.getElementById('shareCancelBtn').addEventListener('click', closeShareModal);
         document.getElementById('shareModal').addEventListener('click', function (e) {
             if (e.target === this) closeShareModal();
