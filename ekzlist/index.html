@@ -4568,7 +4568,7 @@
         removeMapPickerMarker();
         var markerEl = document.createElement('div');
         markerEl.className = 'map-marker map-picker-marker selected draggable' + (mapPicker.type === 'error' ? ' points-' + mapPicker.points : '');
-        var pin = createReportPin(mapPicker.type, activeReports().length, mapPicker.points, true);
+        var pin = createReportPin(mapPicker.type, activeReports().length, mapPicker.points);
         markerEl.appendChild(pin);
         markerEl.addEventListener('touchstart', function () {
             if (markerEl.classList.contains('draggable')) markerTouchDragging = true;
