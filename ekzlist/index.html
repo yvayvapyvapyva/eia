@@ -376,10 +376,9 @@
         .geo-accuracy-chip.ok { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
         .geo-accuracy-chip.warn { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
         .geo-accuracy-chip.waiting { color: var(--muted); }
-        .report-score-badge {
+        .score-badge {
             background: linear-gradient(180deg, #ff6259 0%, #d92d20 100%);
             color: #fff;
-            box-shadow: 0 0 0 2px var(--panel);
         }
         .share-modal {
             position: fixed; inset: 0; z-index: 110;
@@ -1202,7 +1201,6 @@
                 <path d="M10 12h5M10 16h5"></path>
             </svg>
             <span>Отчёт</span>
-            <span class="pill-badge report-score-badge" id="reportScore" hidden></span>
         </button>
         <button class="header-action header-reset" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1376,7 +1374,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. На кнопке «Отчёт» показана текущая сумма баллов. Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. На кнопке «Лист» показана текущая сумма баллов. Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -1460,6 +1458,7 @@
     <button type="button" class="pill-btn" data-screen="list" aria-label="Лист" title="Экзаменационный лист">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18H7z"></path><path d="M9.5 8h5M9.5 12h5M9.5 16h3"></path></svg>
         <span class="pill-label">Лист</span>
+        <span class="pill-badge score-badge" id="listScore" hidden></span>
     </button>
     <button type="button" class="pill-btn" data-screen="map" aria-label="Карта" title="Карта">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
@@ -2231,7 +2230,7 @@
         reports.forEach(function (report) {
             if (report.type === 'error') points += Number(report.points) || 0;
         });
-        var scoreBadge = document.getElementById('reportScore');
+        var scoreBadge = document.getElementById('listScore');
         if (scoreBadge) {
             scoreBadge.hidden = points === 0;
             scoreBadge.textContent = String(points);
