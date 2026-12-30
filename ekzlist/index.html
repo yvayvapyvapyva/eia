@@ -366,7 +366,13 @@
             padding: 8px 10px;
         }
         .list-pane { padding-top: 8px; padding-bottom: calc(8px + var(--safe-bottom)); }
-        .geo-accuracy-chip {
+        .header-status {
+            flex: 0 0 auto;
+            display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+            gap: 4px;
+        }
+        .geo-accuracy-chip,
+        .point-score-chip {
             display: inline-flex; align-items: center; flex: 0 0 auto;
             padding: 2px 6px; border-radius: 999px;
             border: 1px solid var(--border); background: var(--surface-soft);
@@ -376,6 +382,9 @@
         .geo-accuracy-chip.ok { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
         .geo-accuracy-chip.warn { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
         .geo-accuracy-chip.waiting { color: var(--muted); }
+        .point-score-chip.has-score {
+            border-color: var(--tg-border); background: var(--tg-soft); color: var(--tg-button-text);
+        }
         .share-modal {
             position: fixed; inset: 0; z-index: 110;
             display: flex; align-items: center; justify-content: center;
@@ -1219,7 +1228,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>
             <span>О экзамене</span>
         </button>
-        <span class="geo-accuracy-chip waiting" id="geoAccuracyChip" aria-live="polite">GPS…</span>
+        <div class="header-status">
+            <span class="geo-accuracy-chip waiting" id="geoAccuracyChip" aria-live="polite">GPS…</span>
+            <span class="point-score-chip" id="pointScoreChip" aria-live="polite">Баллы: 0</span>
+        </div>
     </div>
 </header>
     <section class="pane list-pane">
@@ -1371,7 +1383,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. В верхней панели рядом с GPS отображается текущая сумма баллов. Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -2219,6 +2231,15 @@
     function updateReportBadge() {
         var reports = activeReports();
         setPillBadge('reportCount', reports.length);
+        var points = 0;
+        reports.forEach(function (report) {
+            if (report.type === 'error') points += Number(report.points) || 0;
+        });
+        var scoreChip = document.getElementById('pointScoreChip');
+        if (scoreChip) {
+            scoreChip.textContent = 'Баллы: ' + points;
+            scoreChip.classList.toggle('has-score', points > 0);
+        }
         var shareBtn = document.getElementById('shareReportBtn');
         if (shareBtn) {
             shareBtn.hidden = false;
