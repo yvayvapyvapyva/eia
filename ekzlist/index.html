@@ -919,15 +919,18 @@
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
         .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; align-self: center; }
-        .report-info-btn {
+        .report-info-btn,
+        .report-move-btn {
             width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
             border: 1px solid var(--tg-border); background: var(--tg-soft);
             color: var(--tg-button-text); cursor: pointer; touch-action: manipulation;
             display: flex; align-items: center; justify-content: center;
             transition: transform .12s ease, background .15s ease;
         }
-        .report-info-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
-        .report-info-btn svg { width: 20px; height: 20px; display: block; }
+        .report-info-btn:active,
+        .report-move-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
+        .report-info-btn svg,
+        .report-move-btn svg { width: 20px; height: 20px; display: block; }
         .report-del {
             width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: 0;
             border: 1px solid var(--danger-border); background: var(--danger-soft-2);
@@ -1013,6 +1016,17 @@
         .map-info-move-btn.active {
             background: var(--tg); border-color: var(--tg); color: #fff;
         }
+        .map-info-delete-btn {
+            flex: 0 0 34px; width: 34px; height: 34px; padding: 0; margin-top: 0;
+            align-self: center;
+            border: 1px solid var(--danger-border); border-radius: 10px;
+            background: var(--danger-soft-2); color: var(--danger-text);
+            font-family: inherit; font-size: 21px; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .map-info-delete-btn:active { transform: scale(0.94); background: var(--danger-soft); }
         .map-nav {
             width: 100%; display: flex; align-items: center; gap: 2px;
             padding: 4px 8px 6px;
@@ -1356,7 +1370,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
-                <div class="memo-item-text">Кнопка «Отчёт» открывает сводку и список выбранных точек. Нажатие на карточку показывает точку на карте, «×» удаляет запись. «Сброс» удаляет все отметки.</div>
+                <div class="memo-item-text">Кнопка «Отчёт» открывает сводку и список выбранных точек. Нажатие на карточку показывает точку на карте; кнопки на карточке удаляют запись, открывают её для перемещения и показывают пояснение. «Сброс» удаляет все отметки.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Поделиться</div>
@@ -1364,7 +1378,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
-                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки можно открыть пояснение «i», включить перемещение этой точки кнопкой слева от «i» и перейти к другим точкам стрелками или свайпом.</div>
+                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки можно удалить её, включить перемещение кнопкой слева от «i» и открыть пояснение «i»; переходить между точками помогают стрелки или свайп.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Настройки</div>
@@ -1472,6 +1486,7 @@
     var reportMapSelected = null;
     var mapFocusIndex = null;
     var mapMoveIndex = null;
+    var mapMoveAfterLoad = false;
     var mapStepTimer = null;
     var mapStepToken = 0;
     var mapStepUserZoom = null;
@@ -2289,6 +2304,7 @@
             if (typeof cancelMapStepSequence === 'function') cancelMapStepSequence();
             if (mapPicker) cleanupMapPickerUi();
             mapMoveIndex = null;
+            mapMoveAfterLoad = false;
             markerTouchDragging = false;
             mapAwaitingInitialGeoCenter = false;
             var mapScreenEl = document.getElementById('mapScreen');
@@ -2332,6 +2348,13 @@
                         var focusIndex = mapFocusIndex;
                         mapFocusIndex = null;
                         focusMapPoint(focusIndex);
+                        if (mapMoveAfterLoad) {
+                            mapMoveAfterLoad = false;
+                            if (canMoveReport(focusIndex)) {
+                                mapMoveIndex = focusIndex;
+                                syncMapMarkerDragState();
+                            }
+                        }
                     } else if (activeReports().length) {
                         selectMapReport(0);
                     } else {
@@ -2385,11 +2408,19 @@
     function deleteReport(index) {
         if (state.sharedReports) return;
         if (index < 0 || index >= state.reports.length) return;
+        var mapOpen = state.screen === 'map' && !mapPicker && reportMap && reportMap._map;
+        var nextIndex = mapOpen && state.reports.length > 1 ? Math.min(index, state.reports.length - 2) : null;
         state.reports.splice(index, 1);
         saveReports();
         renderExamSheet();
         updateReportBadge();
         renderReportScreen();
+        if (mapOpen) {
+            mapMoveIndex = null;
+            renderReportMap();
+            if (nextIndex != null) selectMapReport(nextIndex);
+            else updateMapNav();
+        }
     }
 
     function createReportPin(type, index, points, compact) {
@@ -2519,20 +2550,6 @@
                 var actions = document.createElement('div');
                 actions.className = 'report-card-actions';
 
-                if (infoItem) {
-                    var infoBtn = document.createElement('button');
-                    infoBtn.type = 'button';
-                    infoBtn.className = 'report-info-btn';
-                    infoBtn.setAttribute('aria-label', 'Пояснение к пункту ' + report.code);
-                    infoBtn.title = 'Пояснение';
-                    infoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
-                    infoBtn.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        openErrorInfo(infoGroup, infoItem);
-                    });
-                    actions.appendChild(infoBtn);
-                }
-
                 if (!state.sharedReports) {
                     var del = document.createElement('button');
                     del.type = 'button';
@@ -2545,6 +2562,32 @@
                         openConfirmDelete(index);
                     });
                     actions.appendChild(del);
+
+                    var moveBtn = document.createElement('button');
+                    moveBtn.type = 'button';
+                    moveBtn.className = 'report-move-btn';
+                    moveBtn.setAttribute('aria-label', 'Переместить точку');
+                    moveBtn.title = 'Переместить';
+                    moveBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>';
+                    moveBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openMapAt(index, { move: true });
+                    });
+                    actions.appendChild(moveBtn);
+                }
+
+                if (infoItem) {
+                    var infoBtn = document.createElement('button');
+                    infoBtn.type = 'button';
+                    infoBtn.className = 'report-info-btn';
+                    infoBtn.setAttribute('aria-label', 'Пояснение к пункту ' + report.code);
+                    infoBtn.title = 'Пояснение';
+                    infoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
+                    infoBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openErrorInfo(infoGroup, infoItem);
+                    });
+                    actions.appendChild(infoBtn);
                 }
                 head.appendChild(actions);
             }
@@ -3764,6 +3807,18 @@
         top.appendChild(headMain);
 
         if (!state.sharedReports) {
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'map-info-delete-btn';
+            delBtn.setAttribute('aria-label', 'Удалить точку');
+            delBtn.title = 'Удалить';
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                openConfirmDelete(index);
+            });
+            top.appendChild(delBtn);
+
             var moveBtn = document.createElement('button');
             moveBtn.type = 'button';
             var moving = mapMoveIndex === index;
@@ -4417,9 +4472,10 @@
         if (modal) modal.hidden = true;
     }
 
-    function openMapAt(index) {
+    function openMapAt(index, options) {
         closeReportModal();
         mapFocusIndex = index;
+        mapMoveAfterLoad = !!(options && options.move);
         mapMoveIndex = null;
         setScreen('map');
         window.scrollTo(0, 0);
