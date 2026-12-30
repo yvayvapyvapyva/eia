@@ -124,7 +124,6 @@
             --surface-soft: rgba(255,255,255,0.07);
             --surface-soft-2: rgba(255,255,255,0.03);
             --surface-hover: rgba(255,255,255,0.05);
-            --floating-bg: rgba(23,27,34,0.97);
             --toast-bg: rgba(23,27,34,0.98);
             --floating-shadow: 0 16px 40px rgba(0,0,0,0.5);
             --accent-soft: rgba(48,209,88,0.10);
@@ -160,14 +159,10 @@
             --tg-soft-active: rgba(42,171,238,0.28);
             --tg-border: rgba(42,171,238,0.65);
             --tg-button-text: #fff;
-            --map-control-bg: rgba(18,18,20,0.52);
-            --map-control-border: rgba(255,255,255,0.14);
-            --map-control-text: #fff;
             --map-info-bg: rgba(24,28,36,0.74);
             --map-info-border: rgba(255,255,255,0.24);
             --map-info-text: #fff;
             --map-info-muted: rgba(244,246,250,0.72);
-            --map-nav-bg: rgba(15,15,15,0.88);
             --tg-top: 0px;
             --tg-bottom: 0px;
             --safe-top: calc(env(safe-area-inset-top, 0px) + var(--tg-top));
@@ -195,7 +190,6 @@
             --surface-soft: rgba(15,23,42,0.06);
             --surface-soft-2: rgba(15,23,42,0.03);
             --surface-hover: rgba(15,23,42,0.05);
-            --floating-bg: rgba(255,255,255,0.97);
             --toast-bg: rgba(255,255,255,0.98);
             --floating-shadow: 0 16px 40px rgba(15,23,42,0.18);
             --accent-soft: rgba(31,157,69,0.12);
@@ -231,14 +225,10 @@
             --tg-soft-active: rgba(26,143,209,0.20);
             --tg-border: rgba(26,143,209,0.5);
             --tg-button-text: #0b5f8a;
-            --map-control-bg: rgba(255,255,255,0.62);
-            --map-control-border: rgba(15,23,42,0.12);
-            --map-control-text: #111827;
             --map-info-bg: rgba(255,255,255,0.78);
             --map-info-border: rgba(15,23,42,0.18);
             --map-info-text: #111827;
             --map-info-muted: rgba(17,24,39,0.65);
-            --map-nav-bg: rgba(255,255,255,0.92);
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         .points-7 { --pt: var(--p7); --pt-soft: var(--p7-soft); --pt-border: var(--p7-border); --pt-text: var(--p7-text); --pt-contrast: #fff; }
@@ -712,16 +702,6 @@
         .stats-code.error { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
         .stats-code.task { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
 
-        body.busy .exam-add-btn { pointer-events: none; opacity: 0.6; }
-        .exam-add-btn.is-pending { background: var(--tg-soft); }
-        body.busy .exam-add-btn.is-pending { opacity: 1; }
-        .action-spinner {
-            flex: 0 0 auto; width: 16px; height: 16px; margin-left: 4px;
-            border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--tg);
-            animation: spin .8s linear infinite;
-        }
-        .exam-add-btn.error .action-spinner { border-top-color: var(--danger); }
-        .exam-add-btn.task .action-spinner { border-top-color: var(--accent); }
         @keyframes actionSuccess {
             0% { box-shadow: 0 0 0 0 rgba(48,209,88,0.55); }
             45% { box-shadow: 0 0 0 6px rgba(48,209,88,0.16); }
@@ -731,13 +711,6 @@
             0% { box-shadow: 0 0 0 0 rgba(255,69,58,0.55); }
             45% { box-shadow: 0 0 0 6px rgba(255,69,58,0.16); }
             100% { box-shadow: 0 0 0 0 rgba(255,69,58,0); }
-        }
-        @keyframes actionFail {
-            0%, 100% { transform: translateX(0); }
-            20% { transform: translateX(-4px); }
-            40% { transform: translateX(4px); }
-            60% { transform: translateX(-3px); }
-            80% { transform: translateX(3px); }
         }
         @keyframes actionCountPop {
             0% { transform: scale(0.7); }
@@ -760,10 +733,6 @@
             100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); }
         }
         .exam-row.row-reveal { z-index: 1; animation: rowRevealPulse 1.35s ease; }
-        .exam-add-btn.action-failed {
-            background: var(--danger-soft-2);
-            animation: actionFail .4s ease;
-        }
         .action-check {
             position: absolute; right: 0; top: 1px; z-index: 2;
             width: 20px; height: 20px; border-radius: 50%;
@@ -774,7 +743,6 @@
         }
         .exam-add-btn.error .action-check { background: var(--danger); color: #fff; }
         .exam-row[class*="points-"] .exam-add-btn.error .action-check { background: var(--pt); color: var(--pt-contrast); }
-        @keyframes spin { to { transform: rotate(360deg); } }
 
         .toast {
             position: fixed; left: 50%; right: auto; top: calc(12px + var(--safe-top));
@@ -1226,7 +1194,7 @@
         <span class="geo-accuracy-chip waiting" id="geoAccuracyChip" aria-live="polite">GPS…</span>
     </div>
 </header>
-    <section class="pane list-pane" id="listPane">
+    <section class="pane list-pane">
         <div class="exam-inner" id="examSheetBody"></div>
     </section>
 </main>
@@ -1457,7 +1425,7 @@
 <div class="share-modal" id="confirmModal" hidden>
     <div class="share-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
         <div class="share-modal-title" id="confirmTitle">Удалить метку?</div>
-        <div class="confirm-text" id="confirmText">Запись будет удалена из отчёта.</div>
+        <div class="confirm-text">Запись будет удалена из отчёта.</div>
         <div class="share-modal-actions">
             <button class="confirm-delete-btn" id="confirmDeleteBtn" type="button">Удалить</button>
             <button class="share-cancel-btn" id="confirmCancelBtn" type="button">Отмена</button>
@@ -1499,7 +1467,7 @@
     var THEME_KEY = 'tgbot_theme_v1';
     var WAKE_LOCK_KEY = 'tgbot_wakelock_v1';
     var LIST_SECTIONS_KEY = 'tgbot_list_sections_v1';
-    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'list', busy: false, toastTimer: null };
+    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'list', toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
@@ -1565,22 +1533,6 @@
         try {
             localStorage.setItem(REPORTS_KEY, JSON.stringify(state.reports));
         } catch (e) {}
-    }
-
-    function taskCount(code) {
-        var count = 0;
-        state.reports.forEach(function (r) {
-            if (r.type === 'task' && r.code === code) count += 1;
-        });
-        return count;
-    }
-
-    function errorCount(code) {
-        var count = 0;
-        state.reports.forEach(function (r) {
-            if (r.type === 'error' && r.code === code) count += 1;
-        });
-        return count;
     }
 
     function activeReports() {
@@ -2073,36 +2025,6 @@
         else if (type === 'error') vibrate([30, 40, 30]);
     }
 
-    function markActionPending(btn) {
-        if (!btn || btn.classList.contains('is-pending')) return;
-        btn._pendingAt = Date.now();
-        btn.classList.add('is-pending');
-        btn.setAttribute('aria-busy', 'true');
-        var spinner = document.createElement('span');
-        spinner.className = 'action-spinner';
-        spinner.setAttribute('aria-hidden', 'true');
-        btn.appendChild(spinner);
-    }
-
-    function finishActionPending(btn, minMs, done) {
-        var started = btn && btn._pendingAt ? btn._pendingAt : Date.now();
-        var remaining = Math.max(0, (minMs || 0) - (Date.now() - started));
-        if (remaining > 0) {
-            setTimeout(done, remaining);
-        } else {
-            done();
-        }
-    }
-
-    function clearActionPending(btn) {
-        if (!btn) return;
-        btn.classList.remove('is-pending');
-        btn.removeAttribute('aria-busy');
-        btn._pendingAt = 0;
-        var spinner = btn.querySelector('.action-spinner');
-        if (spinner) spinner.remove();
-    }
-
     function findActionButton(type, code) {
         var nodes = document.querySelectorAll('#examSheetBody .exam-add-btn');
         for (var i = 0; i < nodes.length; i++) {
@@ -2114,7 +2036,6 @@
     function flashActionAdded(type, code) {
         var btn = findActionButton(type, code);
         if (!btn) return;
-        btn.classList.remove('action-failed');
         btn.classList.add('just-added');
         var check = document.createElement('span');
         check.className = 'action-check';
@@ -2127,13 +2048,6 @@
         }, 1250);
     }
 
-    function flashActionFailed(btn) {
-        if (!btn) return;
-        btn.classList.remove('just-added');
-        btn.classList.add('action-failed');
-        setTimeout(function () { btn.classList.remove('action-failed'); }, 450);
-    }
-
     function showToast(text, type, duration) {
         var el = document.getElementById('toast');
         el.textContent = text;
@@ -2142,11 +2056,6 @@
         state.toastTimer = setTimeout(function () {
             el.className = 'toast ' + (type || '');
         }, duration || 3600);
-    }
-
-    function setBusy(on) {
-        state.busy = !!on;
-        document.body.classList.toggle('busy', !!on);
     }
 
     function geoErrorMessage(err) {
@@ -2159,15 +2068,12 @@
 
     var GEO_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
     var GEO_FRESH_MS = 12000;
-    var GEO_FALLBACK_MAX_AGE_MS = 60000;
-    var GEO_WAIT_MS = 15000;
 
     var geoState = {
         watching: false,
         watchId: null,
         point: null,
         error: null,
-        waiters: [],
         launchErrorShown: false
     };
 
@@ -2189,72 +2095,9 @@
         };
     }
 
-    function accuracyRank(point) {
-        return point && point.accuracy != null && isFinite(point.accuracy) ? Number(point.accuracy) : Infinity;
-    }
-
-    function isBetterGeoPoint(candidate, current) {
-        if (!candidate) return false;
-        if (!current) return true;
-        var a = accuracyRank(candidate);
-        var b = accuracyRank(current);
-        if (a !== b) return a < b;
-        return candidate.timestamp > current.timestamp;
-    }
-
     function isGeoPointUsable(point) {
         if (!point) return false;
         return Date.now() - point.timestamp <= GEO_FRESH_MS;
-    }
-
-    function reportGeoPoint(point, eventTimestamp) {
-        return {
-            lat: point.lat,
-            lon: point.lon,
-            accuracy: point.accuracy,
-            timestamp: eventTimestamp
-        };
-    }
-
-    function removeGeoWaiter(waiter) {
-        var idx = geoState.waiters.indexOf(waiter);
-        if (idx >= 0) geoState.waiters.splice(idx, 1);
-    }
-
-    function finishGeoWaiter(waiter, ok, value) {
-        if (!waiter || waiter.done) return;
-        waiter.done = true;
-        if (waiter.timer) clearTimeout(waiter.timer);
-        removeGeoWaiter(waiter);
-        if (ok) waiter.ok(value);
-        else waiter.fail(value);
-    }
-
-    function resolveGeoWaiter(waiter, point) {
-        finishGeoWaiter(waiter, true, reportGeoPoint(point, waiter.eventTimestamp));
-    }
-
-    function failGeoWaiter(waiter, message) {
-        finishGeoWaiter(waiter, false, message);
-    }
-
-    function failAllGeoWaiters(message) {
-        geoState.waiters.slice().forEach(function (waiter) {
-            failGeoWaiter(waiter, message);
-        });
-    }
-
-    function flushGeoWaiters() {
-        if (!geoState.waiters.length) return;
-        var point = geoState.point;
-        if (!point) return;
-        var usable = isGeoPointUsable(point);
-        var freshEnough = Date.now() - point.timestamp <= GEO_FALLBACK_MAX_AGE_MS;
-        geoState.waiters.slice().forEach(function (waiter) {
-            if (waiter.done) return;
-            if (freshEnough && isBetterGeoPoint(point, waiter.best)) waiter.best = point;
-            if (usable) resolveGeoWaiter(waiter, point);
-        });
     }
 
     function updateGeoAccuracyChip() {
@@ -2294,7 +2137,6 @@
         geoState.point = point;
         geoState.error = null;
         geoState.launchErrorShown = false;
-        flushGeoWaiters();
         syncLiveGeoMarker();
         updateGeoAccuracyChip();
         if (mapAwaitingInitialGeoCenter && state.screen === 'map' && !activeReports().length) {
@@ -2306,12 +2148,10 @@
         var message = geoErrorMessage(err);
         geoState.error = message;
         if (err && err.code === 1) {
-            var hadWaiters = geoState.waiters.length > 0;
             stopGeoWatch();
-            failAllGeoWaiters(message);
             removeLiveGeoMarker();
             mapAwaitingInitialGeoCenter = false;
-            if (!hadWaiters && !geoState.launchErrorShown) {
+            if (!geoState.launchErrorShown) {
                 geoState.launchErrorShown = true;
                 showToast(message, 'error', 5000);
             }
@@ -2350,48 +2190,6 @@
         geoState.watching = false;
         geoState.watchId = null;
     }
-
-    function requestGeoPoint(ok, fail) {
-        var eventTimestamp = Date.now();
-        if (!geoSupported()) {
-            if (fail) fail('Этот браузер не поддерживает геолокацию.');
-            return null;
-        }
-        if (!startGeoWatch()) {
-            if (fail) fail(geoState.error || 'Не удалось определить геопозицию.');
-            return null;
-        }
-        var current = geoState.point;
-        if (isGeoPointUsable(current)) {
-            if (ok) ok(reportGeoPoint(current, eventTimestamp));
-            return null;
-        }
-        var waiter = {
-            ok: ok,
-            fail: fail,
-            eventTimestamp: eventTimestamp,
-            best: null,
-            done: false,
-            timer: null
-        };
-        if (current && Date.now() - current.timestamp <= GEO_FALLBACK_MAX_AGE_MS) waiter.best = current;
-        geoState.waiters.push(waiter);
-        waiter.timer = setTimeout(function () {
-            if (waiter.done) return;
-            var now = Date.now();
-            var best = waiter.best;
-            if (best && now - best.timestamp <= GEO_FALLBACK_MAX_AGE_MS) {
-                resolveGeoWaiter(waiter, best);
-            } else if (geoState.error) {
-                failGeoWaiter(waiter, geoState.error);
-            } else {
-                failGeoWaiter(waiter, 'Не удалось определить геопозицию.');
-            }
-        }, GEO_WAIT_MS);
-        return waiter;
-    }
-
-    var MIN_PENDING_MS = 500;
 
     function setPillBadge(id, count) {
         var badge = document.getElementById(id);
