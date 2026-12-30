@@ -4684,12 +4684,7 @@
             var rowRect = row.getBoundingClientRect();
             var targetTop = listScreen.scrollTop + (rowRect.top - listRect.top) - (listRect.height - rowRect.height) / 2;
             targetTop = Math.max(0, targetTop);
-            if (typeof listScreen.scrollTo === 'function') {
-                try { listScreen.scrollTo({ top: targetTop, behavior: 'smooth' }); }
-                catch (e) { listScreen.scrollTop = targetTop; }
-            } else {
-                listScreen.scrollTop = targetTop;
-            }
+            listScreen.scrollTop = targetTop;
             row.classList.remove('row-reveal');
             void row.offsetWidth;
             row.classList.add('row-reveal');
