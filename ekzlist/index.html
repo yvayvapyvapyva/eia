@@ -377,15 +377,6 @@
         .geo-accuracy-chip.ok { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
         .geo-accuracy-chip.warn { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
         .geo-accuracy-chip.waiting { color: var(--muted); }
-        .stats-back-btn {
-            width: 44px; height: 44px; padding: 0 0 3px; border-radius: 13px;
-            border: 1px solid var(--border); background: var(--panel2);
-            color: var(--text); font-size: 26px; line-height: 1;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; touch-action: manipulation; flex: 0 0 auto;
-        }
-        .stats-back-btn:active { transform: scale(0.94); }
-
         .share-modal {
             position: fixed; inset: 0; z-index: 110;
             display: flex; align-items: center; justify-content: center;
@@ -555,8 +546,7 @@
         .error-info-order-base { margin-bottom: 6px; }
         .clause-modal { z-index: 112; }
         .clause-head { display: flex; align-items: center; gap: 8px; }
-        .clause-back-btn { width: 36px; height: 36px; font-size: 22px; border-radius: 11px; }
-        .clause-title { flex: 1 1 auto; min-width: 0; margin-right: 44px; text-align: center; }
+        .clause-title { flex: 1 1 auto; min-width: 0; text-align: center; }
         .clause-text {
             white-space: pre-line; font-size: 14px; line-height: 1.5;
             color: var(--text);
@@ -1390,16 +1380,14 @@
 <div class="share-modal clause-modal" id="clauseModal" hidden>
     <div class="share-modal-card error-info-card" role="dialog" aria-modal="true" aria-labelledby="clauseTitle">
         <div class="clause-head">
-            <button class="stats-back-btn clause-back-btn" id="clauseBackBtn" type="button" aria-label="Назад" title="Назад">‹</button>
+            <div class="report-modal-spacer"></div>
             <div class="share-modal-title clause-title" id="clauseTitle"></div>
+            <button class="modal-close-btn" id="clauseCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
         </div>
         <div class="error-info-body">
             <div class="clause-text" id="clauseText"></div>
             <div class="traffic-gallery" id="clauseGallery" hidden></div>
             <div class="traffic-groups" id="clauseSignGroups" hidden></div>
-        </div>
-        <div class="share-modal-actions">
-            <button class="share-cancel-btn" id="clauseCloseBtn" type="button">Назад</button>
         </div>
     </div>
 </div>
@@ -3113,8 +3101,10 @@
         modal.hidden = false;
         var body = modal.querySelector('.error-info-body');
         if (body) body.scrollTop = 0;
-        var back = document.getElementById('clauseBackBtn');
-        if (back) { try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }
+        var closeBtn = document.getElementById('clauseCloseBtn');
+        if (closeBtn) {
+            try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
+        }
     }
 
     function closeClause() {
@@ -4905,7 +4895,6 @@
         document.getElementById('examSheetViewer').addEventListener('click', function (e) {
             if (e.target === this) closeExamSheetViewer();
         });
-        document.getElementById('clauseBackBtn').addEventListener('click', closeClause);
         document.getElementById('clauseCloseBtn').addEventListener('click', closeClause);
         document.getElementById('clauseModal').addEventListener('click', function (e) {
             if (e.target === this) closeClause();
