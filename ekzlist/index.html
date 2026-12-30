@@ -903,13 +903,12 @@
         }
         .report-card:active { background: var(--panel2); transform: scale(0.99); }
         .report-card:focus-visible { outline: 2px solid var(--tg); outline-offset: 2px; }
-        .report-card-head { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-        .report-head-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 3px; padding-top: 0; }
+        .report-card-head { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+        .report-head-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px; padding-top: 0; }
         .report-head-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
-        .shared-report-mode .report-card-head { min-height: 34px; }
         .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .report-type {
-            padding: 2px 5px; border-radius: 6px; font-size: 9px; font-weight: 800;
+            padding: 2px 4px; border-radius: 6px; font-size: 9px; font-weight: 800;
             text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap;
         }
         .report-type.error { background: var(--pt-soft, var(--danger-soft)); color: var(--pt-text, var(--danger-text)); }
@@ -921,20 +920,20 @@
         }
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
-        .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; align-self: center; }
+        .report-card-actions { margin-left: 0; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; align-self: center; }
         .report-move-btn {
-            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+            width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
             border: 1px solid var(--tg-border); background: var(--tg-soft);
             color: var(--tg-button-text); cursor: pointer; touch-action: manipulation;
             display: flex; align-items: center; justify-content: center;
             transition: transform .12s ease, background .15s ease;
         }
         .report-move-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
-        .report-move-btn svg { width: 20px; height: 20px; display: block; }
+        .report-move-btn svg { width: 18px; height: 18px; display: block; }
         .report-del {
-            width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: 0;
+            width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto; margin-left: 0;
             border: 1px solid var(--danger-border); background: var(--danger-soft-2);
-            color: var(--danger-text); font-size: 22px; line-height: 1; cursor: pointer;
+            color: var(--danger-text); font-size: 21px; line-height: 1; cursor: pointer;
             touch-action: manipulation;
         }
         .report-del:active { transform: scale(0.94); background: var(--danger-soft); }
@@ -1003,23 +1002,20 @@
         .map-info-top .report-time { color: var(--map-info-muted); }
         .point-number-badge {
             display: inline-flex; align-items: center; justify-content: center;
-            margin-right: 3px; padding: 2px 5px; border-radius: 999px;
-            border: 1px solid transparent; background: var(--surface-soft);
-            color: var(--muted); font-size: 10px; font-weight: 800;
-            font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap;
+            margin-right: 0; padding: 2px 4px; border: none; border-radius: 6px;
+            background: var(--surface-soft); color: var(--muted);
+            font-size: 9px; font-weight: 800; letter-spacing: 0.2px;
+            font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap;
         }
         .point-number-badge.task {
-            background: linear-gradient(180deg, #3ccf62 0%, #178a40 100%);
-            color: #fff;
+            background: var(--accent-badge); color: var(--accent);
         }
         .point-number-badge.error {
-            background: linear-gradient(180deg, #ff6259 0%, #d92d20 100%);
-            color: #fff;
+            background: var(--danger-soft); color: var(--danger-text);
         }
         .report-card[class*="points-"] .point-number-badge.error,
         .map-info-content[class*="points-"] .point-number-badge.error {
-            background: var(--pt-grad);
-            color: var(--pt-code-text);
+            background: var(--pt-soft); color: var(--pt-text);
         }
         .map-info-title {
             display: flex; align-items: center; gap: 8px; margin-top: 5px;
@@ -2542,11 +2538,11 @@
             }
 
             var accuracyText = formatAccuracy(report.accuracy);
+            var acc = null;
             if (accuracyText) {
-                var acc = document.createElement('span');
+                acc = document.createElement('span');
                 acc.className = 'report-accuracy' + (Number(report.accuracy) > 30 ? ' warning' : '');
                 acc.textContent = accuracyText;
-                meta.appendChild(acc);
             }
             headMain.appendChild(meta);
 
@@ -2588,6 +2584,7 @@
                     openMapAt(index, { move: true });
                 });
                 actions.appendChild(moveBtn);
+                head.appendChild(actions);
             }
             card.appendChild(head);
 
@@ -2616,7 +2613,7 @@
             titleText.className = 'report-title-text';
             titleText.textContent = report.title;
             title.appendChild(titleText);
-            if (actions) title.appendChild(actions);
+            if (acc) title.appendChild(acc);
             card.appendChild(title);
 
             card.tabIndex = 0;
