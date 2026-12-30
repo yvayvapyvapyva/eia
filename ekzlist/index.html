@@ -231,11 +231,11 @@
             --map-info-muted: rgba(17,24,39,0.65);
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        .points-7 { --pt: var(--p7); --pt-soft: var(--p7-soft); --pt-border: var(--p7-border); --pt-text: var(--p7-text); --pt-contrast: #fff; }
-        .points-4 { --pt: var(--p4); --pt-soft: var(--p4-soft); --pt-border: var(--p4-border); --pt-text: var(--p4-text); --pt-contrast: #111; }
-        .points-3 { --pt: var(--p3); --pt-soft: var(--p3-soft); --pt-border: var(--p3-border); --pt-text: var(--p3-text); --pt-contrast: #111; }
-        .points-2 { --pt: var(--p2); --pt-soft: var(--p2-soft); --pt-border: var(--p2-border); --pt-text: var(--p2-text); --pt-contrast: #fff; }
-        .points-1 { --pt: var(--p1); --pt-soft: var(--p1-soft); --pt-border: var(--p1-border); --pt-text: var(--p1-text); --pt-contrast: #111; }
+        .points-7 { --pt: var(--p7); --pt-soft: var(--p7-soft); --pt-border: var(--p7-border); --pt-text: var(--p7-text); --pt-contrast: #fff; --pt-grad: linear-gradient(180deg, #ff6259 0%, #d92d20 100%); --pt-code-text: #fff; }
+        .points-4 { --pt: var(--p4); --pt-soft: var(--p4-soft); --pt-border: var(--p4-border); --pt-text: var(--p4-text); --pt-contrast: #111; --pt-grad: linear-gradient(180deg, #ffb340 0%, #e07900 100%); --pt-code-text: #201400; }
+        .points-3 { --pt: var(--p3); --pt-soft: var(--p3-soft); --pt-border: var(--p3-border); --pt-text: var(--p3-text); --pt-contrast: #111; --pt-grad: linear-gradient(180deg, #ffe45c 0%, #f0b400 100%); --pt-code-text: #241b00; }
+        .points-2 { --pt: var(--p2); --pt-soft: var(--p2-soft); --pt-border: var(--p2-border); --pt-text: var(--p2-text); --pt-contrast: #fff; --pt-grad: linear-gradient(180deg, #4db8ff 0%, #0b6fe0 100%); --pt-code-text: #fff; }
+        .points-1 { --pt: var(--p1); --pt-soft: var(--p1-soft); --pt-border: var(--p1-border); --pt-text: var(--p1-text); --pt-contrast: #111; --pt-grad: linear-gradient(180deg, #a1a8b3 0%, #66707d 100%); --pt-code-text: #fff; }
         html, body {
             margin: 0; height: 100%; overflow: hidden;
             background: var(--bg); color: var(--text);
@@ -649,7 +649,11 @@
         .exam-section[class*="points-"] .exam-section-title { color: var(--pt-text); }
         .exam-row[class*="points-"].used { background: var(--pt-soft); }
         .exam-row[class*="points-"] .stats-code.error,
-        .map-info-content[class*="points-"] .stats-code.error { border-color: var(--pt-border); background: var(--pt-soft); color: var(--pt-text); }
+        .map-info-content[class*="points-"] .stats-code.error {
+            border-color: rgba(255,255,255,0.22);
+            background: var(--pt-grad);
+            color: var(--pt-code-text);
+        }
         .exam-row[class*="points-"] .exam-count.error { background: var(--pt-soft); color: var(--pt-text); }
         .exam-add-btn {
             flex: 1 1 auto; min-width: 0; min-height: 44px;
@@ -686,12 +690,22 @@
         .stats-code {
             display: inline-flex; align-items: center; justify-content: center;
             width: 40px; height: 40px; padding: 0; border-radius: 50%;
-            border: 1px solid var(--border); background: var(--surface-soft);
-            color: var(--muted); font-size: 12px; font-weight: 800; text-align: center;
+            border: 1px solid rgba(255,255,255,0.22);
+            background: linear-gradient(180deg, #a1a8b3 0%, #66707d 100%);
+            color: #fff; font-size: 12px; font-weight: 800; text-align: center;
             font-variant-numeric: tabular-nums; line-height: 1;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 5px rgba(0,0,0,0.18);
         }
-        .stats-code.error { border-color: var(--danger-border); background: var(--danger-soft-3); color: var(--danger-text); }
-        .stats-code.task { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+        .stats-code.error {
+            border-color: rgba(255,255,255,0.22);
+            background: linear-gradient(180deg, #ff6259 0%, #d92d20 100%);
+            color: #fff;
+        }
+        .stats-code.task {
+            border-color: rgba(255,255,255,0.22);
+            background: linear-gradient(180deg, #3ccf62 0%, #178a40 100%);
+            color: #fff;
+        }
 
         @keyframes actionSuccess {
             0% { box-shadow: 0 0 0 0 rgba(48,209,88,0.55); }
