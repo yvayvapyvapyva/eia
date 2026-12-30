@@ -4732,13 +4732,18 @@
             manual: true
         };
         if (picker.type === 'error') report.points = picker.points;
+        var placementZoom = 18;
+        if (reportMap && reportMap._map && typeof reportMap._map.getZoom === 'function') {
+            var currentZoom = Number(reportMap._map.getZoom());
+            if (isFinite(currentZoom)) placementZoom = currentZoom;
+        }
         cleanupMapPickerUi();
         state.reports.push(report);
         lastMapSelectedId = report.id;
         lastMapSelectedIndex = state.reports.length - 1;
         mapViewInitialized = true;
         if (reportMap && typeof reportMap.update === 'function') {
-            reportMap.update({ location: { center: [Number(report.lon), Number(report.lat)], zoom: 18, duration: 0 } });
+            reportMap.update({ location: { center: [Number(report.lon), Number(report.lat)], zoom: placementZoom, duration: 0 } });
         }
         saveReports();
         renderExamSheet();
