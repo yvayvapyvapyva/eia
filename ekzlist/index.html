@@ -273,6 +273,7 @@
         }
         .header-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
         .header-action {
+            position: relative;
             display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
             gap: 3px; flex: 1 1 0; min-width: 0; max-width: 92px; min-height: 50px; padding: 5px 4px;
             border: 1px solid var(--border); background: var(--panel); color: var(--text);
@@ -1222,6 +1223,7 @@
                 <path d="M10 12h5M10 16h5"></path>
             </svg>
             <span>Отчёт</span>
+            <span class="pill-badge" id="reportCount" hidden></span>
         </button>
         <button class="header-action header-reset" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2429,10 +2431,16 @@
 
     function updateReportBadge() {
         var reports = activeReports();
+        setPillBadge('reportCount', reports.length);
         var shareBtn = document.getElementById('shareReportBtn');
         if (shareBtn) {
             shareBtn.hidden = false;
             shareBtn.disabled = reports.length === 0;
+        }
+        var resetBtn = document.getElementById('resetBtn');
+        if (resetBtn) {
+            resetBtn.hidden = false;
+            resetBtn.disabled = !!state.sharedReports || reports.length === 0;
         }
     }
 
@@ -2523,11 +2531,6 @@
         document.getElementById('listScreen').hidden = !isList;
         document.getElementById('settingsScreen').hidden = !isSettings;
         document.getElementById('mapScreen').hidden = !isMap;
-        var resetBtn = document.getElementById('resetBtn');
-        if (resetBtn) {
-            resetBtn.hidden = false;
-            resetBtn.disabled = shared;
-        }
         var tasksPick = document.getElementById('tasksPick');
         if (tasksPick) tasksPick.hidden = shared;
         var errorsPick = document.getElementById('errorsPick');
