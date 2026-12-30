@@ -1494,6 +1494,10 @@
     var mapFocusIndex = null;
     var mapMoveIndex = null;
     var mapMoveAfterLoad = false;
+    var mapViewInitialized = false;
+    var mapViewBeforePicker = null;
+    var lastMapSelectedId = null;
+    var lastMapSelectedIndex = 0;
     var mapStepTimer = null;
     var mapStepToken = 0;
     var mapStepUserZoom = null;
@@ -2372,7 +2376,7 @@
                             }
                         }
                     } else if (activeReports().length) {
-                        selectMapReport(0);
+                        selectMapReport(getPreferredMapReportIndex());
                     } else {
                         updateMapNav();
                     }
@@ -4231,6 +4235,20 @@
         updateMapNav();
     }
 
+    function getPreferredMapReportIndex() {
+        var reports = activeReports();
+        if (!reports.length) return 0;
+        if (lastMapSelectedId != null) {
+            for (var i = 0; i < reports.length; i++) {
+                if (reports[i] && reports[i].id != null && String(reports[i].id) === String(lastMapSelectedId)) return i;
+            }
+        }
+        if (lastMapSelectedIndex != null && lastMapSelectedIndex >= 0 && lastMapSelectedIndex < reports.length) {
+            return lastMapSelectedIndex;
+        }
+        return 0;
+    }
+
     function selectMapReport(index, options) {
         var reports = activeReports();
         if (!reports[index]) return;
@@ -4240,6 +4258,8 @@
         }
         var previous = reportMapSelected;
         reportMapSelected = index;
+        lastMapSelectedId = reports[index].id != null ? reports[index].id : null;
+        lastMapSelectedIndex = index;
         reportMapMarkers.forEach(function (entry) {
             entry.el.classList.toggle('selected', entry.index === index);
         });
@@ -4450,6 +4470,7 @@
         if (!isFinite(west)) return;
         if (west === east && south === north) {
             reportMap.update({ location: { center: [west, south], zoom: 18, duration: 0 } });
+            mapViewInitialized = true;
             return;
         }
         var bottomPadding = document.body.classList.contains('pill-visible') ? 280 : 220;
@@ -4458,6 +4479,7 @@
             maxZoom: 18,
             duration: 0
         });
+        mapViewInitialized = true;
     }
 
     function focusMapPoint(index, preserveZoom) {
@@ -4514,6 +4536,10 @@
         if (screenEl) screenEl.classList.remove('map-pick-mode');
         mapPicker = null;
         mapMoveIndex = null;
+        if (mapViewBeforePicker && reportMap && reportMap._map) {
+            reportMap.update({ location: { center: mapViewBeforePicker.center, zoom: mapViewBeforePicker.zoom, duration: 0 } });
+        }
+        mapViewBeforePicker = null;
         syncMapMarkerDragState();
         syncMapBottomVisibility();
     }
@@ -4546,6 +4572,16 @@
             lat = 56.3269;
         }
         var listScreen = document.getElementById('listScreen');
+        mapViewBeforePicker = null;
+        if (reportMap && reportMap._map && mapViewInitialized) {
+            try {
+                var savedCenter = reportMap._map.getCenter();
+                var savedZoom = reportMap._map.getZoom();
+                if (savedCenter && isFinite(savedCenter.lng) && isFinite(savedCenter.lat) && isFinite(savedZoom)) {
+                    mapViewBeforePicker = { center: [Number(savedCenter.lng), Number(savedCenter.lat)], zoom: Number(savedZoom) };
+                }
+            } catch (e) {}
+        }
         mapPicker = {
             row: row,
             type: row.type,
@@ -4790,7 +4826,7 @@
         syncMapMarkerDragState();
         renderMapInfo(null);
         updateMapNav();
-        if (!mapPicker) fitReportMap();
+        if (!mapPicker && !mapViewInitialized) fitReportMap();
     }
 
     function init() {
@@ -4916,6 +4952,10 @@
             if (state.sharedReports) return;
             if (!window.confirm('Сбросить все отметки?')) return;
             state.reports = [];
+            mapViewInitialized = false;
+            mapViewBeforePicker = null;
+            lastMapSelectedId = null;
+            lastMapSelectedIndex = 0;
             saveReports();
             renderExamSheet();
             updateReportBadge();
