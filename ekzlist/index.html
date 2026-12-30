@@ -4734,6 +4734,12 @@
         if (picker.type === 'error') report.points = picker.points;
         cleanupMapPickerUi();
         state.reports.push(report);
+        lastMapSelectedId = report.id;
+        lastMapSelectedIndex = state.reports.length - 1;
+        mapViewInitialized = true;
+        if (reportMap && typeof reportMap.update === 'function') {
+            reportMap.update({ location: { center: [Number(report.lon), Number(report.lat)], zoom: 18, duration: 0 } });
+        }
         saveReports();
         renderExamSheet();
         updateReportBadge();
