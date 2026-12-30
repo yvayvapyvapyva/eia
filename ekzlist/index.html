@@ -648,7 +648,8 @@
         .exam-section[class*="points-"] { border-left: 3px solid var(--pt); }
         .exam-section[class*="points-"] .exam-section-title { color: var(--pt-text); }
         .exam-row[class*="points-"].used { background: var(--pt-soft); }
-        .exam-row[class*="points-"] .stats-code.error { border-color: var(--pt-border); background: var(--pt-soft); color: var(--pt-text); }
+        .exam-row[class*="points-"] .stats-code.error,
+        .map-info-content[class*="points-"] .stats-code.error { border-color: var(--pt-border); background: var(--pt-soft); color: var(--pt-text); }
         .exam-row[class*="points-"] .exam-count.error { background: var(--pt-soft); color: var(--pt-text); }
         .exam-add-btn {
             flex: 1 1 auto; min-width: 0; min-height: 44px;
@@ -997,9 +998,11 @@
         .map-info-top { display: flex; align-items: flex-start; gap: 6px; }
         .map-info-head-main { padding-top: 1px; }
         .map-info-top .report-time { color: var(--map-info-muted); }
-        .map-info-title { display: block; margin-top: 5px; font-size: 14px; font-weight: 800; line-height: 1.3; }
-        .map-info-title-text { display: block; min-width: 0; overflow-wrap: anywhere; }
-        .map-info-info-btn,
+        .map-info-title {
+            display: flex; align-items: center; gap: 8px; margin-top: 5px;
+            font-size: 14px; font-weight: 800; line-height: 1.3;
+        }
+        .map-info-title-text { display: block; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
         .map-info-move-btn {
             flex: 0 0 34px; width: 34px; height: 34px; padding: 0; margin-top: 0;
             align-self: center;
@@ -1009,9 +1012,7 @@
             cursor: pointer; touch-action: manipulation;
             transition: transform .12s ease, background .15s ease, color .15s ease;
         }
-        .map-info-info-btn:active,
         .map-info-move-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
-        .map-info-info-btn svg,
         .map-info-move-btn svg { width: 18px; height: 18px; display: block; }
         .map-info-move-btn.active {
             background: var(--tg); border-color: var(--tg); color: #fff;
@@ -1374,7 +1375,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
-                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки можно удалить её, включить перемещение кнопкой слева от «i» и открыть пояснение «i»; переходить между точками помогают стрелки или свайп.</div>
+                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки можно удалить её, включить перемещение и открыть пояснение нажатием на круг с номером пункта; переходить между точками помогают стрелки или свайп.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Настройки</div>
@@ -3761,7 +3762,7 @@
 
     function buildMapInfoContent(report, index) {
         var content = document.createElement('div');
-        content.className = 'map-info-content';
+        content.className = 'map-info-content' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
         var mapInfoEntry = report.type === 'error' ? findErrorInfoByCode(report.code) : { group: null, item: findTaskInfoByCode(report.code) };
         var top = document.createElement('div');
         top.className = 'map-info-top';
@@ -3783,19 +3784,19 @@
         timeRow.appendChild(time);
         headMain.appendChild(timeRow);
 
-        var meta = document.createElement('div');
-        meta.className = 'report-head-meta' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
-        var type = document.createElement('span');
-        type.className = 'report-type ' + (report.type === 'error' ? 'error' : 'task');
-        type.textContent = report.type === 'error' ? 'Ошибка' : 'Задание';
-        meta.appendChild(type);
         if (report.type === 'error') {
+            var meta = document.createElement('div');
+            meta.className = 'report-head-meta points-' + (Number(report.points) || 0);
+            var type = document.createElement('span');
+            type.className = 'report-type error';
+            type.textContent = 'Ошибка';
+            meta.appendChild(type);
             var pts = document.createElement('span');
             pts.className = 'report-points';
             pts.textContent = pluralPoints(Number(report.points) || 0);
             meta.appendChild(pts);
+            headMain.appendChild(meta);
         }
-        headMain.appendChild(meta);
         top.appendChild(headMain);
 
         if (!state.sharedReports) {
@@ -3828,28 +3829,32 @@
             top.appendChild(moveBtn);
         }
 
-        if (mapInfoEntry && mapInfoEntry.item) {
-            var mapInfoBtn = document.createElement('button');
-            mapInfoBtn.type = 'button';
-            mapInfoBtn.className = 'map-info-info-btn';
-            mapInfoBtn.setAttribute('aria-label', 'Пояснение к пункту ' + report.code);
-            mapInfoBtn.title = 'Пояснение';
-            mapInfoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
-            mapInfoBtn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                openErrorInfo(mapInfoEntry.group, mapInfoEntry.item);
-            });
-            top.appendChild(mapInfoBtn);
-        }
         content.appendChild(top);
 
         var title = document.createElement('div');
         title.className = 'map-info-title';
+        var codeEl;
+        if (mapInfoEntry && mapInfoEntry.item) {
+            codeEl = document.createElement('button');
+            codeEl.type = 'button';
+            codeEl.setAttribute('aria-label', 'Пояснение к пункту ' + report.code);
+            codeEl.title = 'Пояснение';
+            codeEl.addEventListener('click', function (e) {
+                e.stopPropagation();
+                openErrorInfo(mapInfoEntry.group, mapInfoEntry.item);
+            });
+        } else {
+            codeEl = document.createElement('span');
+        }
+        codeEl.className = 'exam-code-btn map-info-code-btn';
+        var codeBadge = document.createElement('span');
+        codeBadge.className = 'stats-code ' + report.type;
+        codeBadge.textContent = report.code;
+        codeEl.appendChild(codeBadge);
+        title.appendChild(codeEl);
         var titleText = document.createElement('span');
         titleText.className = 'map-info-title-text';
-        titleText.textContent = report.type === 'error'
-            ? report.code + '. ' + report.title
-            : 'Задание: ' + report.code + '. ' + report.title;
+        titleText.textContent = report.title;
         title.appendChild(titleText);
         content.appendChild(title);
         return content;
