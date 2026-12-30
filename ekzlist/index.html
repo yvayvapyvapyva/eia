@@ -1206,7 +1206,6 @@
                 <path d="M10 12h5M10 16h5"></path>
             </svg>
             <span>Отчёт</span>
-            <span class="pill-badge" id="reportCount" hidden></span>
         </button>
         <button class="header-action header-reset" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2231,7 +2230,8 @@
 
     function updateReportBadge() {
         var reports = activeReports();
-        setPillBadge('reportCount', reports.length);
+        var reportBtn = document.getElementById('reportOpenBtn');
+        if (reportBtn) reportBtn.disabled = reports.length === 0;
         setPillBadge('mapCount', reports.length);
         var points = 0;
         reports.forEach(function (report) {
@@ -4482,6 +4482,7 @@
     }
 
     function openReportModal() {
+        if (!activeReports().length) return;
         renderReportScreen();
         var modal = document.getElementById('reportModal');
         if (!modal) return;
