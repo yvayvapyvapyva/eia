@@ -280,7 +280,12 @@
             font-weight: 800; line-height: 1.1;
             transition: transform .15s ease, background .15s ease;
         }
-        .header-action:active { transform: scale(0.95); background: var(--panel2); }
+        .header-action:active:not(:disabled) { transform: scale(0.95); background: var(--panel2); }
+        .header-action:disabled {
+            background: var(--panel2); color: var(--muted);
+            opacity: 0.55; cursor: default;
+            transform: none;
+        }
         .header-action svg { display: block; flex: 0 0 auto; width: 18px; height: 18px; }
         .header-action span { font-size: 9px; white-space: nowrap; }
         .pill-badge {
@@ -2425,7 +2430,10 @@
     function updateReportBadge() {
         var reports = activeReports();
         var shareBtn = document.getElementById('shareReportBtn');
-        if (shareBtn) shareBtn.hidden = reports.length === 0;
+        if (shareBtn) {
+            shareBtn.hidden = false;
+            shareBtn.disabled = reports.length === 0;
+        }
     }
 
     var pillIndicatorScreen = '';
@@ -2515,7 +2523,11 @@
         document.getElementById('listScreen').hidden = !isList;
         document.getElementById('settingsScreen').hidden = !isSettings;
         document.getElementById('mapScreen').hidden = !isMap;
-        document.getElementById('resetBtn').hidden = shared || !isList;
+        var resetBtn = document.getElementById('resetBtn');
+        if (resetBtn) {
+            resetBtn.hidden = false;
+            resetBtn.disabled = shared;
+        }
         var tasksPick = document.getElementById('tasksPick');
         if (tasksPick) tasksPick.hidden = shared;
         var errorsPick = document.getElementById('errorsPick');
@@ -2649,8 +2661,6 @@
         var list = document.getElementById('reportList');
         if (!summary || !list) return;
         var reports = activeReports();
-        var shareBtn = document.getElementById('shareReportBtn');
-        if (shareBtn) shareBtn.hidden = reports.length === 0;
         summary.innerHTML = '';
         list.innerHTML = '';
         var tasks = 0;
@@ -4987,6 +4997,7 @@
             if (e.target === this) closeReportModal();
         });
         document.getElementById('resetBtn').addEventListener('click', function () {
+            if (state.sharedReports) return;
             if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
             state.reports = [];
             saveReports();
