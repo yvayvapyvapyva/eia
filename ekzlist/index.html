@@ -930,7 +930,6 @@
         .report-accuracy { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
         .report-accuracy.warning { color: var(--danger-text); }
         .report-card-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; align-self: center; }
-        .report-info-btn,
         .report-move-btn {
             width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
             border: 1px solid var(--tg-border); background: var(--tg-soft);
@@ -938,9 +937,7 @@
             display: flex; align-items: center; justify-content: center;
             transition: transform .12s ease, background .15s ease;
         }
-        .report-info-btn:active,
         .report-move-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
-        .report-info-btn svg,
         .report-move-btn svg { width: 20px; height: 20px; display: block; }
         .report-del {
             width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; margin-left: 0;
@@ -949,7 +946,11 @@
             touch-action: manipulation;
         }
         .report-del:active { transform: scale(0.94); background: var(--danger-soft); }
-        .report-title { font-size: 14px; font-weight: 700; line-height: 1.32; overflow-wrap: anywhere; word-break: break-word; }
+        .report-title {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 14px; font-weight: 700; line-height: 1.32;
+        }
+        .report-title-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
         .map-screen {
             position: fixed; inset: 0; z-index: 90;
             width: 100%; height: 100vh; height: 100dvh;
@@ -1377,7 +1378,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
-                <div class="memo-item-text">Кнопка «Отчёт» открывает сводку и список выбранных точек. Нажатие на карточку показывает точку на карте; кнопки на карточке удаляют запись, открывают её для перемещения и показывают пояснение. «Сброс» удаляет все отметки.</div>
+                <div class="memo-item-text">Кнопка «Отчёт» открывает сводку и список выбранных точек. Нажатие на карточку показывает точку на карте; кнопки на карточке удаляют запись и открывают её для перемещения, а пояснение открывается нажатием на круг с номером пункта. «Сброс» удаляет все отметки.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Поделиться</div>
@@ -2551,56 +2552,62 @@
             var taskInfo = report.type === 'task' ? findTaskInfoByCode(report.code) : null;
             var infoGroup = errorInfo ? errorInfo.group : null;
             var infoItem = errorInfo ? errorInfo.item : taskInfo;
-            if (infoItem || !state.sharedReports) {
+            if (!state.sharedReports) {
                 var actions = document.createElement('div');
                 actions.className = 'report-card-actions';
 
-                if (!state.sharedReports) {
-                    var del = document.createElement('button');
-                    del.type = 'button';
-                    del.className = 'report-del';
-                    del.setAttribute('aria-label', 'Удалить запись');
-                    del.title = 'Удалить';
-                    del.textContent = '×';
-                    del.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        openConfirmDelete(index);
-                    });
-                    actions.appendChild(del);
+                var del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'report-del';
+                del.setAttribute('aria-label', 'Удалить запись');
+                del.title = 'Удалить';
+                del.textContent = '×';
+                del.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    openConfirmDelete(index);
+                });
+                actions.appendChild(del);
 
-                    var moveBtn = document.createElement('button');
-                    moveBtn.type = 'button';
-                    moveBtn.className = 'report-move-btn';
-                    moveBtn.setAttribute('aria-label', 'Переместить точку');
-                    moveBtn.title = 'Переместить';
-                    moveBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>';
-                    moveBtn.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        openMapAt(index, { move: true });
-                    });
-                    actions.appendChild(moveBtn);
-                }
-
-                if (infoItem) {
-                    var infoBtn = document.createElement('button');
-                    infoBtn.type = 'button';
-                    infoBtn.className = 'report-info-btn';
-                    infoBtn.setAttribute('aria-label', 'Пояснение к пункту ' + report.code);
-                    infoBtn.title = 'Пояснение';
-                    infoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>';
-                    infoBtn.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        openErrorInfo(infoGroup, infoItem);
-                    });
-                    actions.appendChild(infoBtn);
-                }
+                var moveBtn = document.createElement('button');
+                moveBtn.type = 'button';
+                moveBtn.className = 'report-move-btn';
+                moveBtn.setAttribute('aria-label', 'Переместить точку');
+                moveBtn.title = 'Переместить';
+                moveBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>';
+                moveBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    openMapAt(index, { move: true });
+                });
+                actions.appendChild(moveBtn);
                 head.appendChild(actions);
             }
             card.appendChild(head);
 
             var title = document.createElement('div');
             title.className = 'report-title';
-            title.textContent = report.code + '. ' + report.title;
+            var codeEl;
+            if (infoItem) {
+                codeEl = document.createElement('button');
+                codeEl.type = 'button';
+                codeEl.setAttribute('aria-label', 'Пояснение к пункту ' + report.code);
+                codeEl.title = 'Пояснение';
+                codeEl.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    openErrorInfo(infoGroup, infoItem);
+                });
+            } else {
+                codeEl = document.createElement('span');
+            }
+            codeEl.className = 'exam-code-btn report-code-btn';
+            var codeBadge = document.createElement('span');
+            codeBadge.className = 'stats-code ' + report.type;
+            codeBadge.textContent = report.code;
+            codeEl.appendChild(codeBadge);
+            title.appendChild(codeEl);
+            var titleText = document.createElement('span');
+            titleText.className = 'report-title-text';
+            titleText.textContent = report.title;
+            title.appendChild(titleText);
             card.appendChild(title);
 
             card.tabIndex = 0;
