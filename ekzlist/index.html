@@ -1244,10 +1244,6 @@
             </label>
             <div class="setting-hint" id="wakeLockHint" hidden>Браузер не поддерживает удержание экрана включённым</div>
         </div>
-        <div class="pick-block" id="sharedSettingsNote" hidden>
-            <div class="pick-head">Режим просмотра</div>
-            <div class="setting-hint">Отчёт открыт по ссылке: все пункты листа показаны полностью, редактирование и фильтрация недоступны.</div>
-        </div>
         <details class="pick-block pick-collapsible" id="tasksPick">
             <summary class="pick-head pick-summary"><span id="tasksPickSummary">Задания</span></summary>
             <div class="pick-list" id="tasksPickList"></div>
@@ -2318,8 +2314,6 @@
         if (tasksPick) tasksPick.hidden = shared;
         var errorsPick = document.getElementById('errorsPick');
         if (errorsPick) errorsPick.hidden = shared;
-        var sharedNote = document.getElementById('sharedSettingsNote');
-        if (sharedNote) sharedNote.hidden = !shared;
         var geoChip = document.getElementById('geoAccuracyChip');
         if (geoChip) geoChip.hidden = shared;
         document.body.classList.toggle('shared-report-mode', shared);
