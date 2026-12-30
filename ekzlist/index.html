@@ -903,19 +903,10 @@
         }
         .report-card:active { background: var(--panel2); transform: scale(0.99); }
         .report-card:focus-visible { outline: 2px solid var(--tg); outline-offset: 2px; }
-        .report-card-head { display: flex; align-items: flex-start; gap: 6px; min-height: 44px; }
-        .report-head-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+        .report-card-head { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+        .report-head-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 3px; padding-top: 0; }
         .report-head-row { display: flex; align-items: center; min-width: 0; }
-        .report-head-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
-        .report-pin {
-            position: relative; display: block; flex: 0 0 auto;
-            width: 34px; height: 44px;
-        }
-        .report-pin .map-pin {
-            left: 50%; bottom: 0;
-            transform: translateX(-50%) scale(0.85);
-            transform-origin: 50% 100%;
-        }
+        .report-head-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
         .shared-report-mode .report-card-head { min-height: 34px; }
         .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .report-type {
@@ -1011,11 +1002,11 @@
         .map-info-top { display: flex; align-items: flex-start; gap: 6px; }
         .map-info-head-main { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 0; }
         .map-info-top .report-time { color: var(--map-info-muted); }
-        .map-point-number {
+        .point-number-badge {
             display: inline-flex; align-items: center; justify-content: center;
-            margin-right: 6px; padding: 2px 6px; border-radius: 999px;
-            border: 1px solid var(--map-info-border); background: var(--surface-soft);
-            color: var(--map-info-muted); font-size: 10px; font-weight: 800;
+            margin-right: 3px; padding: 2px 5px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--surface-soft);
+            color: var(--muted); font-size: 10px; font-weight: 800;
             font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap;
         }
         .map-info-title {
@@ -2025,7 +2016,7 @@
     function formatAccuracy(accuracy) {
         if (accuracy == null || !isFinite(Number(accuracy))) return '';
         var meters = Math.max(0, Math.round(Number(accuracy)));
-        return (meters > 30 ? '⚠️ ' : '📍 ') + '±' + meters + ' м';
+        return '±' + meters + ' м';
     }
 
     function vibrate(pattern) {
@@ -2516,20 +2507,17 @@
             var head = document.createElement('div');
             head.className = 'report-card-head';
 
-            var pointNumber = document.createElement('span');
-            pointNumber.className = 'report-pin';
-            pointNumber.title = 'Точка №' + (index + 1);
-            pointNumber.appendChild(createReportPin(report.type, index, report.points));
-            head.appendChild(pointNumber);
-
-            var time = document.createElement('span');
-            time.className = 'report-time';
-            time.textContent = formatDateTime(report.timestamp);
-
             var headMain = document.createElement('div');
             headMain.className = 'report-head-main';
             var timeRow = document.createElement('div');
             timeRow.className = 'report-head-row';
+            var pointNumber = document.createElement('span');
+            pointNumber.className = 'point-number-badge';
+            pointNumber.textContent = '№' + (index + 1);
+            timeRow.appendChild(pointNumber);
+            var time = document.createElement('span');
+            time.className = 'report-time';
+            time.textContent = formatDateTime(report.timestamp);
             timeRow.appendChild(time);
             headMain.appendChild(timeRow);
 
@@ -2562,8 +2550,9 @@
             var taskInfo = report.type === 'task' ? findTaskInfoByCode(report.code) : null;
             var infoGroup = errorInfo ? errorInfo.group : null;
             var infoItem = errorInfo ? errorInfo.item : taskInfo;
+            var actions = null;
             if (!state.sharedReports) {
-                var actions = document.createElement('div');
+                actions = document.createElement('div');
                 actions.className = 'report-card-actions';
 
                 var del = document.createElement('button');
@@ -2589,7 +2578,6 @@
                     openMapAt(index, { move: true });
                 });
                 actions.appendChild(moveBtn);
-                head.appendChild(actions);
             }
             card.appendChild(head);
 
@@ -2618,6 +2606,7 @@
             titleText.className = 'report-title-text';
             titleText.textContent = report.title;
             title.appendChild(titleText);
+            if (actions) title.appendChild(actions);
             card.appendChild(title);
 
             card.tabIndex = 0;
@@ -3800,7 +3789,7 @@
         var timeRow = document.createElement('div');
         timeRow.className = 'report-head-row';
         var pointNumber = document.createElement('span');
-        pointNumber.className = 'map-point-number';
+        pointNumber.className = 'point-number-badge';
         pointNumber.textContent = '№' + (index + 1);
         timeRow.appendChild(pointNumber);
         var time = document.createElement('span');
