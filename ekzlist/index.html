@@ -650,7 +650,8 @@
         .exam-row[class*="points-"].used { background: var(--pt-soft); }
         .exam-row[class*="points-"] .stats-code.error,
         .map-info-content[class*="points-"] .stats-code.error,
-        .report-card[class*="points-"] .stats-code.error {
+        .report-card[class*="points-"] .stats-code.error,
+        .map-picker-title[class*="points-"] .stats-code.error {
             background: var(--pt-grad);
             color: var(--pt-code-text);
         }
@@ -1085,7 +1086,8 @@
         }
         .map-nav-pin.active .map-pin { transform: translateX(-50%) scale(0.9); }
         .map-picker-panel { width: 100%; padding: 12px 14px; color: var(--map-info-text); font-size: 13px; line-height: 1.35; }
-        .map-picker-title { font-size: 13px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+        .map-picker-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; line-height: 1.3; }
+        .map-picker-title-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
         .map-picker-actions { display: flex; gap: 8px; margin-top: 10px; }
         .map-picker-actions button {
             flex: 1 1 0; min-height: 42px; padding: 0 10px; border-radius: 12px;
@@ -4602,7 +4604,36 @@
         if (panel) {
             panel.hidden = false;
             var title = document.getElementById('mapPickerTitle');
-            if (title) title.textContent = (mapPicker.type === 'error' ? 'Новая ошибка: ' : 'Новое задание: ') + mapPicker.code + '. ' + mapPicker.title;
+            if (title) {
+                title.innerHTML = '';
+                title.className = 'map-picker-title' + (mapPicker.type === 'error' ? ' points-' + mapPicker.points : '');
+                var pickerEntry = mapPicker.type === 'error'
+                    ? findErrorInfoByCode(mapPicker.code)
+                    : { group: null, item: findTaskInfoByCode(mapPicker.code) };
+                var codeEl;
+                if (pickerEntry && pickerEntry.item) {
+                    codeEl = document.createElement('button');
+                    codeEl.type = 'button';
+                    codeEl.setAttribute('aria-label', 'Пояснение к пункту ' + mapPicker.code);
+                    codeEl.title = 'Пояснение';
+                    codeEl.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        openErrorInfo(pickerEntry.group, pickerEntry.item);
+                    });
+                } else {
+                    codeEl = document.createElement('span');
+                }
+                codeEl.className = 'exam-code-btn map-picker-code-btn';
+                var codeBadge = document.createElement('span');
+                codeBadge.className = 'stats-code ' + mapPicker.type;
+                codeBadge.textContent = mapPicker.code;
+                codeEl.appendChild(codeBadge);
+                title.appendChild(codeEl);
+                var titleText = document.createElement('span');
+                titleText.className = 'map-picker-title-text';
+                titleText.textContent = mapPicker.title;
+                title.appendChild(titleText);
+            }
         }
         var info = document.getElementById('mapInfo');
         if (info) info.hidden = true;
