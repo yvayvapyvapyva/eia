@@ -650,7 +650,6 @@
         .exam-row[class*="points-"].used { background: var(--pt-soft); }
         .exam-row[class*="points-"] .stats-code.error,
         .map-info-content[class*="points-"] .stats-code.error {
-            border-color: rgba(255,255,255,0.22);
             background: var(--pt-grad);
             color: var(--pt-code-text);
         }
@@ -689,20 +688,17 @@
         .exam-code-btn:focus-visible { outline: 2px solid var(--tg); outline-offset: 1px; }
         .stats-code {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 40px; height: 40px; padding: 0; border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.22);
+            width: 40px; height: 40px; padding: 0; border: none; border-radius: 50%;
             background: linear-gradient(180deg, #a1a8b3 0%, #66707d 100%);
             color: #fff; font-size: 12px; font-weight: 800; text-align: center;
             font-variant-numeric: tabular-nums; line-height: 1;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 2px 5px rgba(0,0,0,0.18);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.16);
         }
         .stats-code.error {
-            border-color: rgba(255,255,255,0.22);
             background: linear-gradient(180deg, #ff6259 0%, #d92d20 100%);
             color: #fff;
         }
         .stats-code.task {
-            border-color: rgba(255,255,255,0.22);
             background: linear-gradient(180deg, #3ccf62 0%, #178a40 100%);
             color: #fff;
         }
