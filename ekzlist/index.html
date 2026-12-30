@@ -1392,7 +1392,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Поделиться</div>
-                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт. Получатель открывает его в режиме просмотра на карте: без редактирования, сброса, перемещения меток и запроса геолокации.</div>
+                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте: без редактирования, сброса, перемещения меток и запроса геолокации.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
@@ -2406,7 +2406,7 @@
         var shareBtn = document.getElementById('shareReportBtn');
         if (shareBtn) {
             shareBtn.hidden = false;
-            shareBtn.disabled = reports.length === 0;
+            shareBtn.disabled = false;
         }
         var resetBtn = document.getElementById('resetBtn');
         if (resetBtn) {
@@ -3598,7 +3598,7 @@
         if (!bot) return '';
         var link = 'https://t.me/' + encodeURIComponent(bot);
         if (app) link += '/' + encodeURIComponent(app);
-        return link + '?startapp=' + encoded;
+        return encoded ? link + '?startapp=' + encoded : link;
     }
 
     function fitShareReports(reports) {
@@ -3643,7 +3643,7 @@
         } else {
             base = location.href.split('#')[0].split('?')[0];
         }
-        return base + '#report=' + encoded;
+        return base + (encoded ? '#report=' + encoded : '');
     }
 
     function openShareModal(url, included, total, encoded) {
@@ -3651,8 +3651,10 @@
         var text = document.getElementById('shareLinkText');
         if (!modal || !text) return;
         shareModalUrl = url;
-        shareModalWebUrl = encoded ? buildWebShareUrl(encoded) : '';
+        shareModalWebUrl = buildWebShareUrl(encoded || '');
         text.value = url;
+        var title = document.getElementById('shareModalTitle');
+        if (title) title.textContent = encoded ? 'Ссылка на отчёт' : 'Ссылка на приложение';
         var warning = document.getElementById('shareWarning');
         if (warning) {
             if (included != null && total != null && included < total) {
@@ -3773,12 +3775,15 @@
 
     function shareReport() {
         var reports = activeReports();
-        if (!reports.length) return;
-        var fitted;
+        var fitted = null;
         var url;
         try {
-            fitted = fitShareReports(reports);
-            url = buildShareUrl(fitted.encoded);
+            if (reports.length) {
+                fitted = fitShareReports(reports);
+                url = buildShareUrl(fitted.encoded);
+            } else {
+                url = buildShareUrl('');
+            }
         } catch (e) {
             showToast('Не удалось сформировать ссылку на отчёт.', 'error');
             return;
@@ -3787,7 +3792,8 @@
             showToast('Не настроена Telegram-ссылка для отчёта.', 'error');
             return;
         }
-        openShareModal(url, fitted.included, fitted.total, fitted.encoded);
+        if (fitted) openShareModal(url, fitted.included, fitted.total, fitted.encoded);
+        else openShareModal(url, null, null, '');
     }
 
     function applySharedFromHash() {
