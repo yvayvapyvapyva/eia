@@ -3784,19 +3784,19 @@
         timeRow.appendChild(time);
         headMain.appendChild(timeRow);
 
+        var meta = document.createElement('div');
+        meta.className = 'report-head-meta' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
+        var type = document.createElement('span');
+        type.className = 'report-type ' + (report.type === 'error' ? 'error' : 'task');
+        type.textContent = report.type === 'error' ? 'Ошибка' : 'Задание';
+        meta.appendChild(type);
         if (report.type === 'error') {
-            var meta = document.createElement('div');
-            meta.className = 'report-head-meta points-' + (Number(report.points) || 0);
-            var type = document.createElement('span');
-            type.className = 'report-type error';
-            type.textContent = 'Ошибка';
-            meta.appendChild(type);
             var pts = document.createElement('span');
             pts.className = 'report-points';
             pts.textContent = pluralPoints(Number(report.points) || 0);
             meta.appendChild(pts);
-            headMain.appendChild(meta);
         }
+        headMain.appendChild(meta);
         top.appendChild(headMain);
 
         if (!state.sharedReports) {
