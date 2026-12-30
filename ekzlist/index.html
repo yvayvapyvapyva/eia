@@ -905,7 +905,6 @@
         .report-card:focus-visible { outline: 2px solid var(--tg); outline-offset: 2px; }
         .report-card-head { display: flex; align-items: center; gap: 6px; min-height: 44px; }
         .report-head-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 3px; padding-top: 0; }
-        .report-head-row { display: flex; align-items: center; min-width: 0; }
         .report-head-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
         .shared-report-mode .report-card-head { min-height: 34px; }
         .report-time { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1005,9 +1004,22 @@
         .point-number-badge {
             display: inline-flex; align-items: center; justify-content: center;
             margin-right: 3px; padding: 2px 5px; border-radius: 999px;
-            border: 1px solid var(--border); background: var(--surface-soft);
+            border: 1px solid transparent; background: var(--surface-soft);
             color: var(--muted); font-size: 10px; font-weight: 800;
             font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap;
+        }
+        .point-number-badge.task {
+            background: linear-gradient(180deg, #3ccf62 0%, #178a40 100%);
+            color: #fff;
+        }
+        .point-number-badge.error {
+            background: linear-gradient(180deg, #ff6259 0%, #d92d20 100%);
+            color: #fff;
+        }
+        .report-card[class*="points-"] .point-number-badge.error,
+        .map-info-content[class*="points-"] .point-number-badge.error {
+            background: var(--pt-grad);
+            color: var(--pt-code-text);
         }
         .map-info-title {
             display: flex; align-items: center; gap: 8px; margin-top: 5px;
@@ -2509,17 +2521,10 @@
 
             var headMain = document.createElement('div');
             headMain.className = 'report-head-main';
-            var timeRow = document.createElement('div');
-            timeRow.className = 'report-head-row';
             var pointNumber = document.createElement('span');
-            pointNumber.className = 'point-number-badge';
+            pointNumber.className = 'point-number-badge ' + report.type;
             pointNumber.textContent = '№' + (index + 1);
-            timeRow.appendChild(pointNumber);
-            var time = document.createElement('span');
-            time.className = 'report-time';
-            time.textContent = formatDateTime(report.timestamp);
-            timeRow.appendChild(time);
-            headMain.appendChild(timeRow);
+            headMain.appendChild(pointNumber);
 
             var meta = document.createElement('div');
             meta.className = 'report-head-meta';
@@ -2544,6 +2549,11 @@
                 meta.appendChild(acc);
             }
             headMain.appendChild(meta);
+
+            var time = document.createElement('span');
+            time.className = 'report-time';
+            time.textContent = formatDateTime(report.timestamp);
+            headMain.appendChild(time);
             head.appendChild(headMain);
 
             var errorInfo = report.type === 'error' ? findErrorInfoByCode(report.code) : null;
@@ -3786,17 +3796,10 @@
         var headMain = document.createElement('div');
         headMain.className = 'report-head-main map-info-head-main';
 
-        var timeRow = document.createElement('div');
-        timeRow.className = 'report-head-row';
         var pointNumber = document.createElement('span');
-        pointNumber.className = 'point-number-badge';
+        pointNumber.className = 'point-number-badge ' + report.type;
         pointNumber.textContent = '№' + (index + 1);
-        timeRow.appendChild(pointNumber);
-        var time = document.createElement('span');
-        time.className = 'report-time';
-        time.textContent = formatDateTime(report.timestamp);
-        timeRow.appendChild(time);
-        headMain.appendChild(timeRow);
+        headMain.appendChild(pointNumber);
 
         var meta = document.createElement('div');
         meta.className = 'report-head-meta' + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
@@ -3811,6 +3814,11 @@
             meta.appendChild(pts);
         }
         headMain.appendChild(meta);
+
+        var time = document.createElement('span');
+        time.className = 'report-time';
+        time.textContent = formatDateTime(report.timestamp);
+        headMain.appendChild(time);
         top.appendChild(headMain);
 
         if (!state.sharedReports) {
