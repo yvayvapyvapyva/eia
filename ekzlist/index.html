@@ -4972,7 +4972,7 @@
         });
         document.getElementById('resetBtn').addEventListener('click', function () {
             if (state.sharedReports) return;
-            if (!window.confirm('Удалить все локальные отчёты, отметки и счётчики?')) return;
+            if (!window.confirm('Сбросить все отметки?')) return;
             state.reports = [];
             saveReports();
             renderExamSheet();
