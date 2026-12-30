@@ -687,7 +687,7 @@
         .exam-section[class*="points-"] .exam-section-title { color: var(--pt-text); }
         .exam-row[class*="points-"].used { background: var(--pt-soft); }
         .exam-row[class*="points-"] .stats-code.error { border-color: var(--pt-border); background: var(--pt-soft); color: var(--pt-text); }
-        .exam-row[class*="points-"] .exam-count.error { background: var(--pt); color: var(--pt-contrast); font-weight: 900; box-shadow: 0 1px 4px rgba(0,0,0,0.22); }
+        .exam-row[class*="points-"] .exam-count.error { background: var(--pt-soft); color: var(--pt-text); }
         .exam-add-btn {
             flex: 1 1 auto; min-width: 0; min-height: 44px;
             display: flex; align-items: center; gap: 8px;
@@ -709,8 +709,8 @@
             flex: 0 0 auto; padding: 2px 6px; border-radius: 999px;
             font-size: 11px; font-weight: 800; line-height: 1.15; white-space: nowrap;
         }
-        .exam-count.error { background: var(--pt, var(--danger)); color: var(--pt-contrast, #fff); box-shadow: 0 1px 4px rgba(0,0,0,0.22); }
-        .exam-count.task { background: var(--accent); color: #06210f; font-weight: 900; box-shadow: 0 1px 4px rgba(0,0,0,0.22); }
+        .exam-count.error { background: var(--danger-soft); color: var(--danger-text); }
+        .exam-count.task { background: var(--accent-badge); color: var(--accent); }
         .exam-info-btn {
             flex: 0 0 36px; width: 36px; height: 36px; padding: 0;
             border: 1px solid var(--tg-border); border-radius: 10px;
