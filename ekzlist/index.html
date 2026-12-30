@@ -955,7 +955,6 @@
             right: calc(8px + var(--safe-right)); z-index: 10;
             display: flex; gap: 6px; pointer-events: none;
         }
-        .map-controls-left { left: calc(8px + var(--safe-left)); right: auto; }
         .map-controls button {
             width: 44px; height: 44px; padding: 0; border-radius: 14px;
             border: 1px solid var(--pill-border); background: var(--pill-bg);
@@ -969,9 +968,6 @@
         }
         .map-controls button svg { width: 22px; height: 22px; display: block; }
         .map-controls button:active { transform: scale(0.92); background: var(--pill-active-bg); }
-        .map-controls button.active {
-            background: var(--tg-soft); border-color: var(--tg-border); color: var(--tg);
-        }
         .map-bottom {
             position: absolute; left: 50%; right: auto; transform: translateX(-50%);
             width: min(440px, calc(100vw - 16px));
@@ -998,19 +994,25 @@
         .map-info-top { display: flex; align-items: flex-start; gap: 6px; }
         .map-info-head-main { padding-top: 1px; }
         .map-info-top .report-time { color: var(--map-info-muted); }
-        .map-info-info-btn { align-self: center; }
         .map-info-title { display: block; margin-top: 5px; font-size: 14px; font-weight: 800; line-height: 1.3; }
         .map-info-title-text { display: block; min-width: 0; overflow-wrap: anywhere; }
-        .map-info-info-btn {
+        .map-info-info-btn,
+        .map-info-move-btn {
             flex: 0 0 34px; width: 34px; height: 34px; padding: 0; margin-top: 0;
+            align-self: center;
             border: 1px solid var(--tg-border); border-radius: 10px;
             background: var(--tg-soft); color: var(--tg-button-text);
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; touch-action: manipulation;
-            transition: transform .12s ease, background .15s ease;
+            transition: transform .12s ease, background .15s ease, color .15s ease;
         }
-        .map-info-info-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
-        .map-info-info-btn svg { width: 18px; height: 18px; display: block; }
+        .map-info-info-btn:active,
+        .map-info-move-btn:active { transform: scale(0.94); background: var(--tg-soft-active); }
+        .map-info-info-btn svg,
+        .map-info-move-btn svg { width: 18px; height: 18px; display: block; }
+        .map-info-move-btn.active {
+            background: var(--tg); border-color: var(--tg); color: #fff;
+        }
         .map-nav {
             width: 100%; display: flex; align-items: center; gap: 2px;
             padding: 4px 8px 6px;
@@ -1270,11 +1272,6 @@
 <section class="map-screen" id="mapScreen" hidden>
     <div class="map-wrap">
         <div class="report-map" id="reportMap"></div>
-        <div class="map-controls map-controls-left">
-            <button type="button" id="mapMoveBtn" aria-label="Перемещение меток" title="Перемещение меток" aria-pressed="false" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
-            </button>
-        </div>
         <div class="map-controls">
             <button type="button" id="mapModeBtn" aria-label="Переключить режим карты" title="Переключить режим карты">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6-11-6zm0 2.35L19.3 8 12 11.65 4.7 8 12 4.35zM1 12l11 6 11-6-2.2-1.2L12 15.55 3.2 10.8 1 12zm0 4 11 6 11-6-2.2-1.2L12 19.55 3.2 14.8 1 16z"></path></svg>
@@ -1367,7 +1364,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
-                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки можно открыть пояснение «i» и перейти к другим точкам стрелками или свайпом. Кнопка слева вверху включает перемещение меток.</div>
+                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки можно открыть пояснение «i», включить перемещение этой точки кнопкой слева от «i» и перейти к другим точкам стрелками или свайпом.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Настройки</div>
@@ -1474,7 +1471,7 @@
     var reportMapMarkers = [];
     var reportMapSelected = null;
     var mapFocusIndex = null;
-    var mapMoveMode = false;
+    var mapMoveIndex = null;
     var mapStepTimer = null;
     var mapStepToken = 0;
     var mapStepUserZoom = null;
@@ -2291,7 +2288,7 @@
         if (!isMap) {
             if (typeof cancelMapStepSequence === 'function') cancelMapStepSequence();
             if (mapPicker) cleanupMapPickerUi();
-            mapMoveMode = false;
+            mapMoveIndex = null;
             markerTouchDragging = false;
             mapAwaitingInitialGeoCenter = false;
             var mapScreenEl = document.getElementById('mapScreen');
@@ -3766,6 +3763,24 @@
         headMain.appendChild(meta);
         top.appendChild(headMain);
 
+        if (!state.sharedReports) {
+            var moveBtn = document.createElement('button');
+            moveBtn.type = 'button';
+            var moving = mapMoveIndex === index;
+            moveBtn.className = 'map-info-move-btn' + (moving ? ' active' : '');
+            moveBtn.dataset.index = String(index);
+            var moveLabel = moving ? 'Выключить перемещение точки' : 'Переместить точку';
+            moveBtn.setAttribute('aria-label', moveLabel);
+            moveBtn.title = moveLabel;
+            moveBtn.setAttribute('aria-pressed', moving ? 'true' : 'false');
+            moveBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>';
+            moveBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                toggleMapPointMove(index);
+            });
+            top.appendChild(moveBtn);
+        }
+
         if (mapInfoEntry && mapInfoEntry.item) {
             var mapInfoBtn = document.createElement('button');
             mapInfoBtn.type = 'button';
@@ -3820,6 +3835,7 @@
         info.hidden = false;
         syncMapBottomVisibility();
         info.appendChild(buildMapInfoContent(report, index));
+        syncMapMoveButtons();
         info.scrollTop = 0;
     }
 
@@ -4088,36 +4104,54 @@
         }
     }
 
-    function updateMapMoveButton() {
-        var btn = document.getElementById('mapMoveBtn');
-        if (!btn) return;
-        var canMove = !state.sharedReports && !mapPicker && activeReports().length > 0;
-        if (!canMove) mapMoveMode = false;
-        btn.hidden = !canMove;
-        btn.classList.toggle('active', mapMoveMode);
-        btn.setAttribute('aria-pressed', mapMoveMode ? 'true' : 'false');
-        var label = mapMoveMode ? 'Выключить перемещение меток' : 'Перемещение меток';
-        btn.setAttribute('aria-label', label);
-        btn.title = label;
+    function canMoveReport(index) {
+        return !state.sharedReports && !mapPicker && activeReports()[index] != null;
+    }
+
+    function syncMapMoveButtons() {
+        document.querySelectorAll('.map-info-move-btn').forEach(function (btn) {
+            var idx = Number(btn.dataset.index);
+            var active = mapMoveIndex != null && idx === mapMoveIndex;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            var label = active ? 'Выключить перемещение точки' : 'Переместить точку';
+            btn.setAttribute('aria-label', label);
+            btn.title = label;
+        });
     }
 
     function syncMapMarkerDragState() {
-        var editable = !state.sharedReports && mapMoveMode;
+        if (mapMoveIndex != null && !canMoveReport(mapMoveIndex)) mapMoveIndex = null;
+        var hasTarget = mapMoveIndex != null;
         var mapScreen = document.getElementById('mapScreen');
-        if (mapScreen) mapScreen.classList.toggle('map-move-mode', editable);
-        if (!editable) markerTouchDragging = false;
+        if (mapScreen) mapScreen.classList.toggle('map-move-mode', hasTarget);
+        if (!hasTarget) markerTouchDragging = false;
         reportMapMarkers.forEach(function (entry) {
+            var editable = hasTarget && entry.index === mapMoveIndex;
             entry.el.classList.toggle('draggable', editable);
             if (!editable) entry.el.classList.remove('dragging');
             if (entry.marker && typeof entry.marker.setDraggable === 'function') {
                 entry.marker.setDraggable(editable);
             }
         });
+        syncMapMoveButtons();
+    }
+
+    function toggleMapPointMove(index) {
+        if (!canMoveReport(index)) return;
+        mapMoveIndex = mapMoveIndex === index ? null : index;
+        syncMapMarkerDragState();
     }
 
     function clearMapSelection() {
+        if (mapMoveIndex != null) {
+            mapMoveIndex = null;
+            syncMapMarkerDragState();
+        }
         if (reportMapSelected == null) return;
         reportMapSelected = null;
+        mapMoveIndex = null;
+        syncMapMarkerDragState();
         reportMapMarkers.forEach(function (entry) {
             entry.el.classList.remove('selected');
         });
@@ -4128,6 +4162,10 @@
     function selectMapReport(index, options) {
         var reports = activeReports();
         if (!reports[index]) return;
+        if (mapMoveIndex != null && mapMoveIndex !== index) {
+            mapMoveIndex = null;
+            syncMapMarkerDragState();
+        }
         var previous = reportMapSelected;
         reportMapSelected = index;
         reportMapMarkers.forEach(function (entry) {
@@ -4382,7 +4420,7 @@
     function openMapAt(index) {
         closeReportModal();
         mapFocusIndex = index;
-        mapMoveMode = false;
+        mapMoveIndex = null;
         setScreen('map');
         window.scrollTo(0, 0);
     }
@@ -4401,7 +4439,8 @@
         var screenEl = document.getElementById('mapScreen');
         if (screenEl) screenEl.classList.remove('map-pick-mode');
         mapPicker = null;
-        updateMapMoveButton();
+        mapMoveIndex = null;
+        syncMapMarkerDragState();
         syncMapBottomVisibility();
     }
 
@@ -4499,7 +4538,6 @@
         var nav = document.getElementById('mapNav');
         if (nav) nav.hidden = true;
         syncMapBottomVisibility();
-        updateMapMoveButton();
         var map = reportMap._map;
         var zoom = map && typeof map.getZoom === 'function' ? Number(map.getZoom()) : 17;
         if (!isFinite(zoom)) zoom = 17;
@@ -4616,9 +4654,10 @@
 
     function renderReportMap() {
         if (!reportMap) return;
+        mapMoveIndex = null;
         clearReportMapMarkers();
         activeReports().forEach(function (report, index) {
-            var editable = !state.sharedReports && mapMoveMode;
+            var editable = mapMoveIndex === index;
             var el = document.createElement('div');
             el.className = 'map-marker' + (editable ? ' draggable' : '') + (report.type === 'error' ? ' points-' + (Number(report.points) || 0) : '');
             var pin = createReportPin(report.type, index, report.points);
@@ -4650,7 +4689,6 @@
             reportMap.addChild(marker);
             reportMapMarkers.push({ marker: marker, el: el, index: index });
         });
-        updateMapMoveButton();
         syncLiveGeoMarker();
         syncMapMarkerDragState();
         renderMapInfo(null);
@@ -4670,7 +4708,7 @@
                 }
                 if (target === 'map') {
                     mapFocusIndex = null;
-                    mapMoveMode = false;
+                    mapMoveIndex = null;
                 }
                 setScreen(target);
                 window.scrollTo(0, 0);
@@ -4931,12 +4969,6 @@
         }
         document.getElementById('mapPickerSaveBtn').addEventListener('click', saveMapPicker);
         document.getElementById('mapPickerCancelBtn').addEventListener('click', cancelMapPicker);
-        document.getElementById('mapMoveBtn').addEventListener('click', function () {
-            if (state.sharedReports || !activeReports().length) return;
-            mapMoveMode = !mapMoveMode;
-            updateMapMoveButton();
-            syncMapMarkerDragState();
-        });
         document.addEventListener('touchmove', function (event) {
             if (!markerTouchDragging) return;
             if (event.cancelable) event.preventDefault();
