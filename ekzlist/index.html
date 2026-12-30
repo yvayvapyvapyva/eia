@@ -1011,6 +1011,10 @@
         .map-info-top { display: flex; align-items: flex-start; gap: 6px; }
         .map-info-head-main { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 0; }
         .map-info-top .report-time { color: var(--map-info-muted); }
+        .map-point-number {
+            margin-right: 6px; color: var(--map-info-muted);
+            font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap;
+        }
         .map-info-title {
             display: flex; align-items: center; gap: 8px; margin-top: 5px;
             font-size: 14px; font-weight: 800; line-height: 1.3;
@@ -3792,6 +3796,10 @@
 
         var timeRow = document.createElement('div');
         timeRow.className = 'report-head-row';
+        var pointNumber = document.createElement('span');
+        pointNumber.className = 'map-point-number';
+        pointNumber.textContent = '№' + (index + 1);
+        timeRow.appendChild(pointNumber);
         var time = document.createElement('span');
         time.className = 'report-time';
         time.textContent = formatDateTime(report.timestamp);
