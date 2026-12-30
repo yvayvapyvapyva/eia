@@ -4661,16 +4661,10 @@
     }
 
     function revealExamRow(type, code) {
-        var listScreen = document.getElementById('listScreen');
         var btn = findActionButton(type, code);
-        if (!listScreen || !btn) return;
+        if (!btn) return;
         var row = btn.closest ? btn.closest('.exam-row') : null;
         if (row) {
-            var listRect = listScreen.getBoundingClientRect();
-            var rowRect = row.getBoundingClientRect();
-            var targetTop = listScreen.scrollTop + (rowRect.top - listRect.top) - (listRect.height - rowRect.height) / 2;
-            targetTop = Math.max(0, targetTop);
-            listScreen.scrollTop = targetTop;
             row.classList.remove('row-reveal');
             void row.offsetWidth;
             row.classList.add('row-reveal');
