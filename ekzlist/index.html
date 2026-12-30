@@ -516,6 +516,8 @@
             font-size: 10px; font-weight: 800; line-height: 1.2;
             text-align: center; color: var(--muted);
         }
+        .error-info-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .error-info-top .error-info-head { flex: 1 1 auto; min-width: 0; }
         .error-info-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .error-info-code {
             padding: 3px 8px; border-radius: 8px;
@@ -894,13 +896,13 @@
         }
         .report-modal-spacer { width: 44px; flex: 0 0 auto; }
         .report-modal-title { flex: 1; text-align: center; font-size: 17px; font-weight: 800; color: var(--text); }
-        .report-modal-close {
+        .modal-close-btn {
             width: 44px; height: 44px; padding: 0 0 3px; border-radius: 13px; flex: 0 0 auto;
             border: 1px solid var(--border); background: var(--panel2); color: var(--text);
-            font-size: 26px; line-height: 1; display: flex; align-items: center; justify-content: center;
+            font-family: inherit; font-size: 26px; line-height: 1; display: flex; align-items: center; justify-content: center;
             cursor: pointer; touch-action: manipulation;
         }
-        .report-modal-close:active { transform: scale(0.94); }
+        .modal-close-btn:active { transform: scale(0.94); }
         .report-modal-card .report-screen { max-width: none; margin: 0; width: 100%; padding: 8px 10px 12px; }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -1285,7 +1287,7 @@
         <div class="report-modal-head">
             <div class="report-modal-spacer"></div>
             <div class="report-modal-title" id="reportModalTitle">Отчёт</div>
-            <button class="report-modal-close" id="reportModalCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
+            <button class="modal-close-btn" id="reportModalCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
         </div>
         <div class="report-screen" id="reportScreen">
             <div class="report-summary" id="reportSummary"></div>
@@ -1347,9 +1349,12 @@
 
 <div class="share-modal" id="errorInfoModal" hidden>
     <div class="share-modal-card error-info-card" role="dialog" aria-modal="true" aria-labelledby="errorInfoTitle">
-        <div class="error-info-head">
-            <span class="error-info-code" id="errorInfoCode"></span>
-            <span class="error-info-points" id="errorInfoPoints"></span>
+        <div class="error-info-top">
+            <div class="error-info-head">
+                <span class="error-info-code" id="errorInfoCode"></span>
+                <span class="error-info-points" id="errorInfoPoints"></span>
+            </div>
+            <button class="modal-close-btn" id="errorInfoCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
         </div>
         <div class="share-modal-title" id="errorInfoTitle"></div>
         <div class="error-info-body">
@@ -1360,16 +1365,16 @@
             <div class="traffic-groups" id="errorInfoSignGroups" hidden></div>
             <div class="exercise-figures" id="errorInfoFigures" hidden></div>
         </div>
-        <div class="share-modal-actions">
-            <button class="share-cancel-btn" id="errorInfoCloseBtn" type="button">Понятно</button>
-        </div>
     </div>
 </div>
 
 <div class="share-modal" id="appHelpModal" hidden>
     <div class="share-modal-card error-info-card memo-card" role="dialog" aria-modal="true" aria-labelledby="appHelpTitle">
-        <div class="error-info-head">
-            <span class="error-info-code">Справка</span>
+        <div class="error-info-top">
+            <div class="error-info-head">
+                <span class="error-info-code">Справка</span>
+            </div>
+            <button class="modal-close-btn" id="appHelpCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
         </div>
         <div class="share-modal-title" id="appHelpTitle">Как пользоваться приложением</div>
         <div class="error-info-body memo-body" id="appHelpBody">
@@ -1398,22 +1403,19 @@
                 <div class="memo-item-text">В настройках можно выбрать тёмную, светлую или системную тему, включить постоянно включённый экран, скрыть ненужные задания и ошибки, а также написать администратору по вопросам и предложениям. В режиме просмотра по ссылке настройки тоже доступны: можно менять тему, включить постоянный экран, открыть инструкцию или написать администратору; скрытие пунктов в этом режиме недоступно.</div>
             </div>
         </div>
-        <div class="share-modal-actions">
-            <button class="share-cancel-btn" id="appHelpCloseBtn" type="button">Понятно</button>
-        </div>
     </div>
 </div>
 
 <div class="share-modal" id="examMemoModal" hidden>
     <div class="share-modal-card error-info-card memo-card" role="dialog" aria-modal="true" aria-labelledby="examMemoTitle">
-        <div class="error-info-head">
-            <span class="error-info-code">Приказ МВД России № 80</span>
+        <div class="error-info-top">
+            <div class="error-info-head">
+                <span class="error-info-code">Приказ МВД России № 80</span>
+            </div>
+            <button class="modal-close-btn" id="examMemoCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
         </div>
         <div class="share-modal-title" id="examMemoTitle">Практический экзамен</div>
         <div class="error-info-body memo-body" id="examMemoBody"></div>
-        <div class="share-modal-actions">
-            <button class="share-cancel-btn" id="examMemoCloseBtn" type="button">Понятно</button>
-        </div>
     </div>
 </div>
 
