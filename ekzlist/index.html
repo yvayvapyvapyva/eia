@@ -615,15 +615,15 @@
         .confirm-delete-btn { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger-text); }
         .share-cancel-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 700; }
         .list-top-row {
-            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            align-items: center; gap: 6px;
+            display: grid; grid-template-columns: minmax(0, 1fr);
+            align-items: center; gap: 4px;
             width: 100%; max-width: 640px; margin: 0 auto 10px;
             padding: 5px 6px; border: 1px solid var(--border); border-radius: 12px;
             background: var(--panel);
         }
         .candidate-field {
             display: flex; align-items: center; gap: 8px;
-            width: 100%; min-width: 0; margin: 0;
+            width: 50%; min-width: 0; margin: 0;
             padding: 0; border: none; border-radius: 0; background: transparent;
         }
         .candidate-input {
@@ -636,13 +636,13 @@
         .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .candidate-input[readonly] { background: transparent; border-color: transparent; padding-left: 2px; cursor: default; }
         .list-summary {
-            display: flex; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap;
-            align-content: center; gap: 4px; margin-left: 0; min-width: 0; width: 100%;
+            display: flex; flex-direction: row; align-items: center; justify-content: stretch; flex-wrap: nowrap;
+            gap: 4px; margin-left: 0; min-width: 0; width: 100%;
             padding: 0; border: none; border-radius: 0; background: transparent;
         }
         .list-summary-item {
             display: inline-flex; align-items: center; justify-content: center; gap: 1px;
-            flex: 1 1 calc(50% - 2px); min-width: 0; height: 38px; padding: 0 1px;
+            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 1px;
             border: 1px solid var(--border); border-radius: 10px;
             background: var(--surface-soft-2);
             color: var(--muted); font-size: 12px; font-weight: 700;
@@ -933,10 +933,10 @@
         .report-modal-card .report-screen { max-width: none; margin: 0; width: 100%; padding: 8px 10px 12px; }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
         .report-top-row {
-            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            display: grid; grid-template-columns: minmax(0, 1fr);
             align-items: center; gap: 6px; margin-bottom: 10px;
         }
-        .report-candidate-field { min-width: 0; }
+        .report-candidate-field { width: 50%; min-width: 0; }
         .report-candidate-input {
             width: 100%; height: 38px; padding: 0 8px;
             border: 1px solid var(--border); border-radius: 9px;
@@ -945,9 +945,11 @@
             pointer-events: none;
         }
         .report-candidate-input::placeholder { color: var(--muted); font-weight: 400; }
-        .report-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin-bottom: 0; min-width: 0; }
+        .report-summary { display: flex; flex-wrap: nowrap; align-items: center; justify-content: stretch; gap: 4px; margin-bottom: 0; min-width: 0; width: 100%; }
         .summary-chip {
-            padding: 5px 6px; border-radius: 9px; background: var(--panel);
+            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 4px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 10px; background: var(--surface-soft-2);
             border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted);
             line-height: 1.2; white-space: nowrap;
         }
