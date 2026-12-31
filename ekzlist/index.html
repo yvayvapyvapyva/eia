@@ -617,33 +617,35 @@
         .list-top-row {
             display: flex; align-items: center; gap: 8px;
             width: 100%; max-width: 640px; margin: 0 auto 10px;
+            padding: 5px 6px; border: 1px solid var(--border); border-radius: 12px;
+            background: var(--panel);
         }
         .candidate-field {
             display: flex; align-items: center; gap: 8px;
-            flex: 1 1 150px; min-width: 80px; max-width: 220px; margin: 0;
-            padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px;
-            background: var(--panel);
+            flex: 1 1 140px; min-width: 60px; max-width: 220px; margin: 0;
+            padding: 0; border: none; border-radius: 0; background: transparent;
         }
         .candidate-input {
-            flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 10px;
+            flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 9px;
             border: 1px solid var(--border); border-radius: 9px;
             background: var(--surface-soft-2); color: var(--text);
             font: inherit; font-size: 14px; font-weight: 600;
         }
+        .candidate-input::placeholder { color: var(--muted); font-weight: 400; }
+        .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .list-summary {
             display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
-            gap: 4px; margin-left: auto; flex: 0 0 auto; min-width: 0;
+            gap: 3px; margin-left: auto; flex: 0 0 auto; min-width: 0;
         }
+        .candidate-field[hidden] + .list-summary { margin-left: 0; }
         .list-summary-item {
             display: inline-flex; align-items: center; gap: 3px;
-            padding: 4px 6px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--panel);
+            padding: 4px 5px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface-soft-2);
             color: var(--muted); font-size: 9px; font-weight: 700;
             line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap;
         }
         .list-summary-item b { font-weight: 800; color: var(--text); }
-        .candidate-input::placeholder { color: var(--muted); font-weight: 400; }
-        .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
         .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); overflow: hidden; }
         .exam-section-summary {
@@ -2368,6 +2370,12 @@
         } catch (e) {}
         input.addEventListener('input', function () {
             try { localStorage.setItem(CANDIDATE_KEY, input.value); } catch (e) {}
+        });
+        input.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                input.blur();
+            }
         });
     }
 
