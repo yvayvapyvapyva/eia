@@ -636,7 +636,9 @@
         .candidate-input[readonly] { background: transparent; border-color: transparent; padding-left: 2px; cursor: default; }
         .list-summary {
             display: flex; flex-direction: column; align-items: stretch; justify-content: center;
-            gap: 2px; margin-left: auto; flex: 0 0 auto; min-width: 0;
+            gap: 1px; margin-left: auto; flex: 0 0 auto; min-width: 0;
+            padding: 4px 6px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--surface-soft-2);
         }
         .list-reset-btn {
             flex: 0 0 48px; width: 48px; height: 48px; padding: 0;
@@ -652,11 +654,10 @@
         .list-reset-btn svg { width: 18px; height: 18px; display: block; flex: 0 0 auto; }
         .list-reset-btn span { font-size: 9px; white-space: nowrap; }
         .list-summary-item {
-            display: inline-flex; align-items: center; gap: 3px;
-            padding: 4px 5px; border-radius: 8px;
-            border: 1px solid var(--border); background: var(--surface-soft-2);
+            display: flex; align-items: center; justify-content: space-between; gap: 4px;
+            padding: 0; border: none; border-radius: 0; background: transparent;
             color: var(--muted); font-size: 9px; font-weight: 700;
-            line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap;
+            line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap;
         }
         .list-summary-item b { font-weight: 800; color: var(--text); }
         .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
