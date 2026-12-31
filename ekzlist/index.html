@@ -640,14 +640,20 @@
             padding: 0; border: none; border-radius: 0; background: transparent;
         }
         .list-summary-item {
-            display: inline-flex; align-items: center; justify-content: center; gap: 2px;
-            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 2px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 1px;
             border: 1px solid var(--border); border-radius: 10px;
             background: var(--surface-soft-2);
-            color: var(--muted); font-size: 9px; font-weight: 700;
+            color: var(--muted); font-size: 12px; font-weight: 700;
             line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap;
         }
         .list-summary-item b { font-weight: 800; color: var(--text); }
+        @media (max-width: 380px) {
+            .list-summary-item { font-size: 11px; }
+        }
+        @media (max-width: 350px) {
+            .list-summary-item { font-size: 10px; }
+        }
         .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
         .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); overflow: hidden; }
         .exam-section-summary {
@@ -925,10 +931,21 @@
         .modal-close-btn:active { transform: scale(0.94); }
         .report-modal-card .report-screen { max-width: none; margin: 0; width: 100%; padding: 8px 10px 12px; }
         body.settings-mode .settings-pane { padding-top: calc(10px + var(--safe-top)); }
-        .report-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .report-top-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+        .report-candidate-field { flex: 1 1 0; min-width: 0; }
+        .report-candidate-input {
+            width: 100%; height: 38px; padding: 0 8px;
+            border: 1px solid var(--border); border-radius: 9px;
+            background: var(--surface-soft-2); color: var(--text);
+            font: inherit; font-size: 14px; font-weight: 600;
+            pointer-events: none;
+        }
+        .report-candidate-input::placeholder { color: var(--muted); font-weight: 400; }
+        .report-summary { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin-bottom: 0; flex: 0 0 auto; }
         .summary-chip {
-            padding: 7px 10px; border-radius: 10px; background: var(--panel);
+            padding: 5px 6px; border-radius: 9px; background: var(--panel);
             border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted);
+            line-height: 1.2; white-space: nowrap;
         }
         .summary-chip b { color: var(--text); }
         .report-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1263,9 +1280,9 @@
                 <input class="candidate-input" id="candidateName" type="text" maxlength="100" autocomplete="name" placeholder="Кандидат" aria-label="Имя кандидата">
             </div>
             <div class="list-summary" id="listSummary" aria-live="polite">
-                <span class="list-summary-item">Задания: <b id="summaryTasks">0</b></span>
-                <span class="list-summary-item">Ошибки: <b id="summaryErrors">0</b></span>
-                <span class="list-summary-item">Баллы: <b id="summaryPoints">0</b></span>
+                <span class="list-summary-item">Задания:<b id="summaryTasks">0</b></span>
+                <span class="list-summary-item">Ошибки:<b id="summaryErrors">0</b></span>
+                <span class="list-summary-item">Баллы:<b id="summaryPoints">0</b></span>
             </div>
         </div>
         <div class="exam-inner" id="examSheetBody"></div>
@@ -1327,7 +1344,12 @@
             <button class="modal-close-btn" id="reportModalCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
         </div>
         <div class="report-screen" id="reportScreen">
-            <div class="report-summary" id="reportSummary"></div>
+            <div class="report-top-row">
+                <div class="report-candidate-field">
+                    <input class="report-candidate-input" id="reportCandidateName" type="text" readonly placeholder="Кандидат" aria-label="Имя кандидата" tabindex="-1">
+                </div>
+                <div class="report-summary" id="reportSummary"></div>
+            </div>
             <div class="report-list" id="reportList"></div>
         </div>
     </div>
@@ -2662,6 +2684,10 @@
         var summary = document.getElementById('reportSummary');
         var list = document.getElementById('reportList');
         if (!summary || !list) return;
+        var reportCandidate = document.getElementById('reportCandidateName');
+        if (reportCandidate) {
+            reportCandidate.value = state.sharedReports ? (state.sharedCandidateName || '') : getLocalCandidateName();
+        }
         var reports = activeReports();
         summary.innerHTML = '';
         list.innerHTML = '';
