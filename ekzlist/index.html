@@ -633,6 +633,7 @@
         }
         .candidate-input::placeholder { color: var(--muted); font-weight: 400; }
         .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
+        .candidate-input[readonly] { background: transparent; border-color: transparent; padding-left: 2px; cursor: default; }
         .list-summary {
             display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
             gap: 3px; margin-left: auto; flex: 0 0 auto; min-width: 0;
@@ -1422,7 +1423,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Поделиться</div>
-                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте: без редактирования, сброса, перемещения меток и запроса геолокации.</div>
+                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
@@ -1532,7 +1533,7 @@
     var WAKE_LOCK_KEY = 'tgbot_wakelock_v1';
     var LIST_SECTIONS_KEY = 'tgbot_list_sections_v1';
     var CANDIDATE_KEY = 'tgbot_candidate_name_v1';
-    var state = { reports: loadReports(), sharedReports: null, enabled: loadEnabled(), screen: 'list', toastTimer: null };
+    var state = { reports: loadReports(), sharedReports: null, sharedCandidateName: '', enabled: loadEnabled(), screen: 'list', toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
     var reportMapMarkers = [];
@@ -1701,7 +1702,47 @@
         this.pos += 4;
         return (this.bytes[p] | (this.bytes[p + 1] << 8) | (this.bytes[p + 2] << 16) | (this.bytes[p + 3] << 24)) >>> 0;
     };
-    function encodeReports(reports) {
+    function encodeUtf8(text) {
+        var str = String(text || '');
+        if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+        var bin = unescape(encodeURIComponent(str));
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+    }
+
+    function decodeUtf8(bytes) {
+        if (typeof TextDecoder !== 'undefined') {
+            return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        }
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return decodeURIComponent(escape(bin));
+    }
+
+    function normalizeCandidateName(name) {
+        return String(name || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function prepareShareName(name) {
+        var normalized = normalizeCandidateName(name);
+        if (!normalized) return { text: '', bytes: new Uint8Array(0), truncated: false };
+        var chars = Array.from(normalized);
+        var text = '';
+        var truncated = false;
+        for (var i = 0; i < chars.length; i++) {
+            var next = text + chars[i];
+            var nextBytes = encodeUtf8(next);
+            if (i >= SHARE_NAME_MAX_CHARS || nextBytes.length > SHARE_NAME_MAX_BYTES) {
+                truncated = true;
+                break;
+            }
+            text = next;
+        }
+        return { text: text, bytes: encodeUtf8(text), truncated: truncated };
+    }
+
+    function encodeReports(reports, candidateName) {
         var tasks = taskCatalog();
         var errors = errorCatalog();
         var taskIndex = {};
@@ -1709,7 +1750,10 @@
         tasks.forEach(function (task, index) { taskIndex[task.code] = index; });
         errors.forEach(function (item, index) { errorIndex[item.code] = index; });
 
-        var out = [5];
+        var nameInfo = prepareShareName(candidateName);
+        var out = [6];
+        pushVarint(out, nameInfo.bytes.length);
+        for (var n = 0; n < nameInfo.bytes.length; n++) out.push(nameInfo.bytes[n]);
         pushVarint(out, reports.length);
         var prevLat = 0, prevLon = 0, prevTs = 0;
         reports.forEach(function (r, index) {
@@ -1741,7 +1785,18 @@
         try {
             var bytes = base64UrlToBytes(code);
             var reader = new ByteReader(bytes);
-            if (reader.byte() !== 5) return null;
+            if (reader.byte() !== 6) return null;
+            var nameLength = reader.varint();
+            if (nameLength > SHARE_NAME_MAX_BYTES || reader.pos + nameLength > bytes.length) return null;
+            var candidateName = '';
+            if (nameLength > 0) {
+                var nameBytes = bytes.subarray(reader.pos, reader.pos + nameLength);
+                reader.pos += nameLength;
+                candidateName = normalizeCandidateName(decodeUtf8(nameBytes));
+                if (!candidateName) return null;
+                if (Array.from(candidateName).length > SHARE_NAME_MAX_CHARS) return null;
+                if (encodeUtf8(candidateName).length > SHARE_NAME_MAX_BYTES) return null;
+            }
             var count = reader.varint();
             if (count < 1 || count > 2000) return null;
             var tasks = taskCatalog();
@@ -1797,7 +1852,7 @@
                 }
             }
             if (reader.pos !== bytes.length) return null;
-            return out;
+            return { reports: out, candidateName: candidateName };
         } catch (e) {
             return null;
         }
@@ -2361,14 +2416,16 @@
         pillIndicatorScreen = screenName;
     }
 
+    function getLocalCandidateName() {
+        try { return localStorage.getItem(CANDIDATE_KEY) || ''; } catch (e) { return ''; }
+    }
+
     function initCandidateField() {
         var input = document.getElementById('candidateName');
         if (!input) return;
-        try {
-            var saved = localStorage.getItem(CANDIDATE_KEY);
-            if (saved) input.value = saved;
-        } catch (e) {}
+        input.value = getLocalCandidateName();
         input.addEventListener('input', function () {
+            if (state.sharedReports || input.readOnly) return;
             try { localStorage.setItem(CANDIDATE_KEY, input.value); } catch (e) {}
         });
         input.addEventListener('keydown', function (event) {
@@ -2418,7 +2475,12 @@
         var geoChip = document.getElementById('geoAccuracyChip');
         if (geoChip) geoChip.hidden = shared || !isList;
         var candidateField = document.getElementById('candidateField');
-        if (candidateField) candidateField.hidden = shared;
+        if (candidateField) candidateField.hidden = false;
+        var candidateInput = document.getElementById('candidateName');
+        if (candidateInput) {
+            candidateInput.readOnly = shared;
+            candidateInput.value = shared ? (state.sharedCandidateName || '') : getLocalCandidateName();
+        }
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
         document.body.classList.toggle('settings-mode', isSettings);
@@ -3529,6 +3591,8 @@
     }
 
     var STARTAPP_LIMIT = 512;
+    var SHARE_NAME_MAX_CHARS = 60;
+    var SHARE_NAME_MAX_BYTES = 160;
 
     function buildShareUrl(encoded) {
         var cfg = window.EKZLIST_TELEGRAM || {};
@@ -3540,19 +3604,21 @@
         return encoded ? link + '?startapp=' + encoded : link;
     }
 
-    function fitShareReports(reports) {
+    function fitShareReports(reports, candidateName) {
+        var nameInfo = prepareShareName(candidateName);
+        var shareName = nameInfo.text;
         var total = reports.length;
-        var encoded = encodeReports(reports);
+        var encoded = encodeReports(reports, shareName);
         if (encoded.length <= STARTAPP_LIMIT) {
-            return { encoded: encoded, included: total, total: total };
+            return { encoded: encoded, included: total, total: total, nameTruncated: nameInfo.truncated };
         }
         var lo = 1;
         var hi = total;
         var best = 1;
-        var bestEncoded = encodeReports(reports.slice(0, 1));
+        var bestEncoded = encodeReports(reports.slice(0, 1), shareName);
         while (lo <= hi) {
             var mid = Math.floor((lo + hi) / 2);
-            var candidate = encodeReports(reports.slice(0, mid));
+            var candidate = encodeReports(reports.slice(0, mid), shareName);
             if (candidate.length <= STARTAPP_LIMIT) {
                 best = mid;
                 bestEncoded = candidate;
@@ -3561,7 +3627,7 @@
                 hi = mid - 1;
             }
         }
-        return { encoded: bestEncoded, included: best, total: total };
+        return { encoded: bestEncoded, included: best, total: total, nameTruncated: nameInfo.truncated };
     }
 
     var shareModalUrl = '';
@@ -3585,7 +3651,7 @@
         return base + (encoded ? '#report=' + encoded : '');
     }
 
-    function openShareModal(url, included, total, encoded) {
+    function openShareModal(url, included, total, encoded, nameTruncated) {
         var modal = document.getElementById('shareModal');
         var text = document.getElementById('shareLinkText');
         if (!modal || !text) return;
@@ -3596,9 +3662,14 @@
         if (title) title.textContent = encoded ? 'Ссылка на отчёт' : 'Ссылка на приложение';
         var warning = document.getElementById('shareWarning');
         if (warning) {
+            var warnings = [];
             if (included != null && total != null && included < total) {
+                warnings.push('В ссылку вошло ' + included + ' из ' + total + ' точек — остальные не помещаются в лимит Telegram (512 символов).');
+            }
+            if (nameTruncated) warnings.push('Имя кандидата сокращено для ссылки.');
+            if (warnings.length) {
                 warning.hidden = false;
-                warning.textContent = 'В ссылку вошло ' + included + ' из ' + total + ' точек — остальные не помещаются в лимит Telegram (512 символов).';
+                warning.textContent = warnings.join(' ');
             } else {
                 warning.hidden = true;
                 warning.textContent = '';
@@ -3714,11 +3785,13 @@
 
     function shareReport() {
         var reports = activeReports();
+        var candidateInput = document.getElementById('candidateName');
+        var candidateName = candidateInput ? candidateInput.value : '';
         var fitted = null;
         var url;
         try {
             if (reports.length) {
-                fitted = fitShareReports(reports);
+                fitted = fitShareReports(reports, candidateName);
                 url = buildShareUrl(fitted.encoded);
             } else {
                 url = buildShareUrl('');
@@ -3731,8 +3804,8 @@
             showToast('Не настроена Telegram-ссылка для отчёта.', 'error');
             return;
         }
-        if (fitted) openShareModal(url, fitted.included, fitted.total, fitted.encoded);
-        else openShareModal(url, null, null, '');
+        if (fitted) openShareModal(url, fitted.included, fitted.total, fitted.encoded, fitted.nameTruncated);
+        else openShareModal(url, null, null, '', false);
     }
 
     function applySharedFromHash() {
@@ -3741,14 +3814,15 @@
         var payload = match ? match[1] : getTelegramStartParam();
         if (!payload) return false;
         var decoded = decodeReports(payload);
-        if (!decoded || !decoded.length) {
+        if (!decoded || !decoded.reports || !decoded.reports.length) {
             if (match) {
                 try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
                 showToast('Не удалось открыть отчёт по ссылке.', 'error', 4500);
             }
             return false;
         }
-        state.sharedReports = decoded;
+        state.sharedReports = decoded.reports;
+        state.sharedCandidateName = decoded.candidateName || '';
         setScreen('map');
         window.scrollTo(0, 0);
         return true;
@@ -3765,7 +3839,17 @@
         state.reports = sharedReports.map(function (r) {
             return Object.assign({}, r);
         });
+        var sharedName = normalizeCandidateName(state.sharedCandidateName || '');
+        if (sharedName) {
+            var localName = '';
+            try { localName = normalizeCandidateName(localStorage.getItem(CANDIDATE_KEY) || ''); } catch (e) {}
+            if (localName && localName !== sharedName) {
+                try { localStorage.setItem('tgbot_candidate_name_backup_v1', localName); } catch (e) {}
+            }
+            try { localStorage.setItem(CANDIDATE_KEY, sharedName); } catch (e) {}
+        }
         state.sharedReports = null;
+        state.sharedCandidateName = '';
         saveReports();
         if (/^#report=/.test(location.hash)) {
             try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
