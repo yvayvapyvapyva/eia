@@ -635,10 +635,22 @@
         .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .candidate-input[readonly] { background: transparent; border-color: transparent; padding-left: 2px; cursor: default; }
         .list-summary {
-            display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
-            gap: 3px; margin-left: auto; flex: 0 0 auto; min-width: 0;
+            display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+            gap: 2px; margin-left: auto; flex: 0 0 auto; min-width: 0;
         }
-        .candidate-field[hidden] + .list-summary { margin-left: 0; }
+        .list-reset-btn {
+            flex: 0 0 48px; width: 48px; height: 48px; padding: 0;
+            display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            border: 1px solid var(--border); border-radius: 12px;
+            background: var(--surface-soft-2); color: var(--text);
+            font-family: inherit; font-weight: 800; line-height: 1.1;
+            cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .list-reset-btn:active:not(:disabled) { transform: scale(0.94); background: var(--surface-hover); }
+        .list-reset-btn:disabled { color: var(--muted); opacity: 0.5; cursor: default; transform: none; }
+        .list-reset-btn svg { width: 18px; height: 18px; display: block; flex: 0 0 auto; }
+        .list-reset-btn span { font-size: 9px; white-space: nowrap; }
         .list-summary-item {
             display: inline-flex; align-items: center; gap: 3px;
             padding: 4px 5px; border-radius: 8px;
@@ -1234,13 +1246,6 @@
             </svg>
             <span>Отчёт</span>
         </button>
-        <button class="header-action header-reset" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 3-6.7"></path>
-                <path d="M3 4v5h5"></path>
-            </svg>
-            <span>Сброс</span>
-        </button>
         <button class="header-action header-share" id="shareReportBtn" type="button" aria-label="Поделиться отчётом" title="Поделиться отчётом">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3"></circle>
@@ -1266,6 +1271,13 @@
                 <span class="list-summary-item">Ошибки: <b id="summaryErrors">0</b></span>
                 <span class="list-summary-item">Баллы: <b id="summaryPoints">0</b></span>
             </div>
+            <button class="list-reset-btn" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+                    <path d="M3 4v5h5"></path>
+                </svg>
+                <span>Сброс</span>
+            </button>
         </div>
         <div class="exam-inner" id="examSheetBody"></div>
     </section>
