@@ -1423,7 +1423,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Поделиться</div>
-                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
+                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. В начале ссылки имя кандидата написано латиницей для удобства, а в отчёте оно показывается на русском. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
@@ -1740,6 +1740,47 @@
             text = next;
         }
         return { text: text, bytes: encodeUtf8(text), truncated: truncated };
+    }
+
+    var TRANSLIT_MAP = {
+        'А':'A','а':'a','Б':'B','б':'b','В':'V','в':'v','Г':'G','г':'g',
+        'Д':'D','д':'d','Е':'E','е':'e','Ё':'E','ё':'e','Ж':'Zh','ж':'zh',
+        'З':'Z','з':'z','И':'I','и':'i','Й':'Y','й':'y','К':'K','к':'k',
+        'Л':'L','л':'l','М':'M','м':'m','Н':'N','н':'n','О':'O','о':'o',
+        'П':'P','п':'p','Р':'R','р':'r','С':'S','с':'s','Т':'T','т':'t',
+        'У':'U','у':'u','Ф':'F','ф':'f','Х':'Kh','х':'kh','Ц':'Ts','ц':'ts',
+        'Ч':'Ch','ч':'ch','Ш':'Sh','ш':'sh','Щ':'Shch','щ':'shch',
+        'Ъ':'','ъ':'','Ы':'Y','ы':'y','Ь':'','ь':'','Э':'E','э':'e',
+        'Ю':'Yu','ю':'yu','Я':'Ya','я':'ya'
+    };
+
+    function buildShareSlug(name) {
+        var normalized = normalizeCandidateName(name);
+        var chars = Array.from(normalized);
+        var out = '';
+        for (var i = 0; i < chars.length; i++) {
+            var ch = chars[i];
+            var mapped = Object.prototype.hasOwnProperty.call(TRANSLIT_MAP, ch) ? TRANSLIT_MAP[ch] : (/[A-Za-z0-9]/.test(ch) ? ch : '');
+            if (!mapped) {
+                if (out && !/_$/.test(out)) out += '_';
+                continue;
+            }
+            out += mapped;
+        }
+        out = out.replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+        if (out.length > 40) out = out.slice(0, 40).replace(/_+$/g, '');
+        return out || 'report';
+    }
+
+    function buildShareValue(encoded, candidateName) {
+        return buildShareSlug(candidateName) + '__' + encoded;
+    }
+
+    function extractSharePayload(value) {
+        var str = String(value || '');
+        var sep = str.indexOf('__');
+        if (sep > 0) return str.slice(sep + 2);
+        return str;
     }
 
     function encodeReports(reports, candidateName) {
@@ -3607,10 +3648,15 @@
     function fitShareReports(reports, candidateName) {
         var nameInfo = prepareShareName(candidateName);
         var shareName = nameInfo.text;
+        var slug = buildShareSlug(shareName);
         var total = reports.length;
+        var overhead = slug.length + 2;
+        function fits(encoded) {
+            return overhead + encoded.length <= STARTAPP_LIMIT;
+        }
         var encoded = encodeReports(reports, shareName);
-        if (encoded.length <= STARTAPP_LIMIT) {
-            return { encoded: encoded, included: total, total: total, nameTruncated: nameInfo.truncated };
+        if (fits(encoded)) {
+            return { encoded: encoded, shareValue: slug + '__' + encoded, included: total, total: total, nameTruncated: nameInfo.truncated };
         }
         var lo = 1;
         var hi = total;
@@ -3619,7 +3665,7 @@
         while (lo <= hi) {
             var mid = Math.floor((lo + hi) / 2);
             var candidate = encodeReports(reports.slice(0, mid), shareName);
-            if (candidate.length <= STARTAPP_LIMIT) {
+            if (fits(candidate)) {
                 best = mid;
                 bestEncoded = candidate;
                 lo = mid + 1;
@@ -3627,7 +3673,13 @@
                 hi = mid - 1;
             }
         }
-        return { encoded: bestEncoded, included: best, total: total, nameTruncated: nameInfo.truncated };
+        return {
+            encoded: bestEncoded,
+            shareValue: slug + '__' + bestEncoded,
+            included: best,
+            total: total,
+            nameTruncated: nameInfo.truncated
+        };
     }
 
     var shareModalUrl = '';
@@ -3651,15 +3703,15 @@
         return base + (encoded ? '#report=' + encoded : '');
     }
 
-    function openShareModal(url, included, total, encoded, nameTruncated) {
+    function openShareModal(url, included, total, shareValue, nameTruncated) {
         var modal = document.getElementById('shareModal');
         var text = document.getElementById('shareLinkText');
         if (!modal || !text) return;
         shareModalUrl = url;
-        shareModalWebUrl = buildWebShareUrl(encoded || '');
+        shareModalWebUrl = buildWebShareUrl(shareValue || '');
         text.value = url;
         var title = document.getElementById('shareModalTitle');
-        if (title) title.textContent = encoded ? 'Ссылка на отчёт' : 'Ссылка на приложение';
+        if (title) title.textContent = shareValue ? 'Ссылка на отчёт' : 'Ссылка на приложение';
         var warning = document.getElementById('shareWarning');
         if (warning) {
             var warnings = [];
@@ -3792,7 +3844,7 @@
         try {
             if (reports.length) {
                 fitted = fitShareReports(reports, candidateName);
-                url = buildShareUrl(fitted.encoded);
+                url = buildShareUrl(fitted.shareValue);
             } else {
                 url = buildShareUrl('');
             }
@@ -3804,7 +3856,7 @@
             showToast('Не настроена Telegram-ссылка для отчёта.', 'error');
             return;
         }
-        if (fitted) openShareModal(url, fitted.included, fitted.total, fitted.encoded, fitted.nameTruncated);
+        if (fitted) openShareModal(url, fitted.included, fitted.total, fitted.shareValue, fitted.nameTruncated);
         else openShareModal(url, null, null, '', false);
     }
 
@@ -3813,7 +3865,9 @@
         var match = /^#report=(.+)$/.exec(hash);
         var payload = match ? match[1] : getTelegramStartParam();
         if (!payload) return false;
-        var decoded = decodeReports(payload);
+        var payloadPart = extractSharePayload(payload);
+        var decoded = decodeReports(payloadPart);
+        if (!decoded && payloadPart !== payload) decoded = decodeReports(payload);
         if (!decoded || !decoded.reports || !decoded.reports.length) {
             if (match) {
                 try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
