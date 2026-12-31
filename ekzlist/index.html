@@ -5183,6 +5183,9 @@
             mapViewBeforePicker = null;
             lastMapSelectedId = null;
             lastMapSelectedIndex = 0;
+            var candidateInput = document.getElementById('candidateName');
+            if (candidateInput) candidateInput.value = '';
+            try { localStorage.removeItem(CANDIDATE_KEY); } catch (e) {}
             saveReports();
             renderExamSheet();
             updateReportBadge();
