@@ -620,10 +620,6 @@
             padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px;
             background: var(--panel);
         }
-        .candidate-label {
-            flex: 0 0 auto; color: var(--muted);
-            font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
-        }
         .candidate-input {
             flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 10px;
             border: 1px solid var(--border); border-radius: 9px;
@@ -1242,10 +1238,9 @@
     </div>
 </header>
     <section class="pane list-pane">
-        <label class="candidate-field" id="candidateField" for="candidateName">
-            <span class="candidate-label">Кандидат</span>
-            <input class="candidate-input" id="candidateName" type="text" maxlength="100" autocomplete="name" placeholder="Имя кандидата" aria-label="Имя кандидата">
-        </label>
+        <div class="candidate-field" id="candidateField">
+            <input class="candidate-input" id="candidateName" type="text" maxlength="100" autocomplete="name" placeholder="Кандидат" aria-label="Имя кандидата">
+        </div>
         <div class="exam-inner" id="examSheetBody"></div>
     </section>
 </main>
