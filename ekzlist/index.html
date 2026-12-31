@@ -622,7 +622,7 @@
         }
         .candidate-field {
             display: flex; align-items: center; gap: 8px;
-            flex: 1 1 140px; min-width: 0; max-width: 220px; margin: 0;
+            flex: 1 1 0; min-width: 0; margin: 0;
             padding: 0; border: none; border-radius: 0; background: transparent;
         }
         .candidate-input {
@@ -635,13 +635,14 @@
         .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .candidate-input[readonly] { background: transparent; border-color: transparent; padding-left: 2px; cursor: default; }
         .list-summary {
-            display: flex; flex-direction: row; align-items: center; justify-content: flex-end; flex-wrap: nowrap;
-            gap: 4px; margin-left: auto; flex: 0 0 auto; min-width: 0;
+            display: flex; flex-direction: row; align-items: center; justify-content: stretch; flex-wrap: nowrap;
+            flex: 1.8 1 0; gap: 4px; margin-left: 0; min-width: 0;
             padding: 0; border: none; border-radius: 0; background: transparent;
         }
         .list-summary-item {
-            display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-            padding: 4px 6px; border: 1px solid var(--border); border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 2px;
+            border: 1px solid var(--border); border-radius: 10px;
             background: var(--surface-soft-2);
             color: var(--muted); font-size: 9px; font-weight: 700;
             line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap;
