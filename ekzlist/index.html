@@ -614,9 +614,13 @@
         .share-copy-btn { border: 1px solid var(--tg-border); background: var(--tg-soft); color: var(--tg-button-text); }
         .confirm-delete-btn { border: 1px solid var(--danger-border); background: var(--danger-soft); color: var(--danger-text); }
         .share-cancel-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-weight: 700; }
-        .candidate-field {
+        .list-top-row {
             display: flex; align-items: center; gap: 8px;
             width: 100%; max-width: 640px; margin: 0 auto 10px;
+        }
+        .candidate-field {
+            display: flex; align-items: center; gap: 8px;
+            flex: 1 1 150px; min-width: 80px; max-width: 220px; margin: 0;
             padding: 6px 8px; border: 1px solid var(--border); border-radius: 12px;
             background: var(--panel);
         }
@@ -626,6 +630,18 @@
             background: var(--surface-soft-2); color: var(--text);
             font: inherit; font-size: 14px; font-weight: 600;
         }
+        .list-summary {
+            display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+            gap: 4px; margin-left: auto; flex: 0 0 auto; min-width: 0;
+        }
+        .list-summary-item {
+            display: inline-flex; align-items: center; gap: 3px;
+            padding: 4px 6px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--panel);
+            color: var(--muted); font-size: 9px; font-weight: 700;
+            line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap;
+        }
+        .list-summary-item b { font-weight: 800; color: var(--text); }
         .candidate-input::placeholder { color: var(--muted); font-weight: 400; }
         .candidate-input:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
         .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
@@ -1238,8 +1254,15 @@
     </div>
 </header>
     <section class="pane list-pane">
-        <div class="candidate-field" id="candidateField">
-            <input class="candidate-input" id="candidateName" type="text" maxlength="100" autocomplete="name" placeholder="Кандидат" aria-label="Имя кандидата">
+        <div class="list-top-row">
+            <div class="candidate-field" id="candidateField">
+                <input class="candidate-input" id="candidateName" type="text" maxlength="100" autocomplete="name" placeholder="Кандидат" aria-label="Имя кандидата">
+            </div>
+            <div class="list-summary" id="listSummary" aria-live="polite">
+                <span class="list-summary-item">Задания: <b id="summaryTasks">0</b></span>
+                <span class="list-summary-item">Ошибки: <b id="summaryErrors">0</b></span>
+                <span class="list-summary-item">Баллы: <b id="summaryPoints">0</b></span>
+            </div>
         </div>
         <div class="exam-inner" id="examSheetBody"></div>
     </section>
@@ -1389,7 +1412,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. На кнопке «Лист» показана текущая сумма баллов. Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Справа от поля кандидата показаны количества заданий, ошибок и сумма баллов; сумма баллов также дублируется на кнопке «Лист». Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -2248,10 +2271,21 @@
         var reportBtn = document.getElementById('reportOpenBtn');
         if (reportBtn) reportBtn.disabled = reports.length === 0;
         setPillBadge('mapCount', reports.length);
-        var points = 0;
+        var tasks = 0, errors = 0, points = 0;
         reports.forEach(function (report) {
-            if (report.type === 'error') points += Number(report.points) || 0;
+            if (report.type === 'error') {
+                errors += 1;
+                points += Number(report.points) || 0;
+            } else {
+                tasks += 1;
+            }
         });
+        var summaryTasks = document.getElementById('summaryTasks');
+        if (summaryTasks) summaryTasks.textContent = String(tasks);
+        var summaryErrors = document.getElementById('summaryErrors');
+        if (summaryErrors) summaryErrors.textContent = String(errors);
+        var summaryPoints = document.getElementById('summaryPoints');
+        if (summaryPoints) summaryPoints.textContent = String(points);
         var scoreBadge = document.getElementById('listScore');
         if (scoreBadge) {
             scoreBadge.hidden = points === 0;
