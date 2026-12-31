@@ -48,21 +48,12 @@
                 document.documentElement.style.setProperty('--tg-top', Math.max(0, top) + 'px');
                 document.documentElement.style.setProperty('--tg-bottom', Math.max(0, bottom) + 'px');
             };
-            window.__ekzlistTelegramSyncFullscreen = function () {
-                var wa = window.Telegram && window.Telegram.WebApp;
-                var full = !!(wa && wa.isFullscreen);
-                document.documentElement.classList.toggle('tg-fullscreen', full);
-            };
             window.__ekzlistTelegramRequestFullscreen = function () {
                 var wa = window.Telegram && window.Telegram.WebApp;
                 if (!wa || typeof wa.requestFullscreen !== 'function' || wa.isFullscreen) return;
                 try {
                     var result = wa.requestFullscreen();
-                    if (result && typeof result.then === 'function') {
-                        result.then(function () { window.__ekzlistTelegramSyncFullscreen(); }, function () {});
-                    } else if (result && typeof result.catch === 'function') {
-                        result.catch(function () {});
-                    }
+                    if (result && typeof result.catch === 'function') result.catch(function () {});
                 } catch (e) {}
             };
             window.__ekzlistTelegramInit = function () {
@@ -76,14 +67,12 @@
                     if (typeof wa.disableVerticalSwipes === 'function') wa.disableVerticalSwipes();
                     window.__ekzlistTelegramHeaderColor();
                     window.__ekzlistTelegramInsets();
-                    window.__ekzlistTelegramSyncFullscreen();
                     window.__ekzlistTelegramRequestFullscreen();
                     if (typeof wa.onEvent === 'function') {
                         ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed'].forEach(function (eventName) {
                             wa.onEvent(eventName, function () {
                                 window.__ekzlistTelegramInsets();
                                 window.__ekzlistTelegramHeaderColor();
-                                window.__ekzlistTelegramSyncFullscreen();
                             });
                         });
                     }
@@ -179,9 +168,7 @@
             --safe-top: calc(env(safe-area-inset-top, 0px) + var(--tg-top));
             --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-bottom));
             --safe-right: env(safe-area-inset-right, 0px);
-            --panel-gap: 12px;
         }
-        :root.tg-fullscreen { --panel-gap: 0px; }
         :root[data-theme="light"] {
             --bg: #f2f4f8;
             --panel: #ffffff;
@@ -304,7 +291,7 @@
 
         .bottom-pill {
             position: fixed; left: 0; right: 0; margin: 0 auto;
-            bottom: calc(var(--panel-gap, 12px) + var(--safe-bottom));
+            bottom: calc(12px + var(--safe-bottom));
             z-index: 92;
             display: flex; align-items: center; gap: 2px;
             width: min(420px, calc(100vw - 20px)); height: 60px; padding: 5px;
@@ -372,7 +359,7 @@
             width: 100%; max-width: 640px; margin: 0 auto;
             flex: 1 1 auto; min-height: 0;
             overflow-y: auto; -webkit-overflow-scrolling: touch;
-            padding-bottom: calc(var(--panel-gap, 12px) + 82px + var(--safe-bottom));
+            padding-bottom: calc(94px + var(--safe-bottom));
         }
         .pane {
             display: flex; flex-direction: column;
@@ -391,7 +378,6 @@
         .geo-accuracy-chip.ok { color: var(--accent); }
         .geo-accuracy-chip.warn { color: var(--danger-text); }
         .geo-accuracy-chip.waiting { color: var(--muted); }
-        :root.tg-fullscreen .geo-accuracy-chip { bottom: calc(var(--safe-bottom) + 66px); }
         .score-badge {
             background: linear-gradient(180deg, #ff6259 0%, #d92d20 100%);
             color: #fff;
@@ -920,7 +906,7 @@
             width: 100%; max-width: 640px; margin: 0 auto;
             flex: 1 1 auto; min-height: 0;
             overflow-y: auto; -webkit-overflow-scrolling: touch;
-            padding: 8px 10px calc(var(--panel-gap, 12px) + 98px + var(--safe-bottom));
+            padding: 8px 10px calc(110px + var(--safe-bottom));
         }
         .report-modal-card {
             width: min(640px, 100%); max-height: min(88vh, 820px);
@@ -1030,7 +1016,7 @@
         .map-bottom {
             position: absolute; left: 50%; right: auto; transform: translateX(-50%);
             width: min(440px, calc(100vw - 16px));
-            bottom: calc(var(--panel-gap, 12px) + 2px + var(--safe-bottom)); z-index: 10;
+            bottom: calc(14px + var(--safe-bottom)); z-index: 10;
             display: flex; flex-direction: column;
             border-radius: 18px;
             background: var(--map-info-bg); border: 1px solid var(--map-info-border);
@@ -1040,7 +1026,7 @@
             -webkit-backdrop-filter: blur(18px) saturate(1.25);
             overflow: hidden;
         }
-        body.pill-visible .map-bottom { bottom: calc(var(--panel-gap, 12px) + 70px + var(--safe-bottom)); }
+        body.pill-visible .map-bottom { bottom: calc(82px + var(--safe-bottom)); }
         .map-info {
             position: relative; width: 100%; max-height: min(36vh, 320px); overflow: hidden;
             padding: 0; color: var(--map-info-text);
@@ -1250,8 +1236,8 @@
         @media (display-mode: standalone) {
             html { height: calc(100% + var(--safe-bottom)); }
             body { height: 100%; }
-            .split { padding-bottom: calc(var(--panel-gap, 12px) + 82px + 2 * var(--safe-bottom)); }
-            .report-screen { padding-bottom: calc(var(--panel-gap, 12px) + 98px + 2 * var(--safe-bottom)); }
+            .split { padding-bottom: calc(94px + 2 * var(--safe-bottom)); }
+            .report-screen { padding-bottom: calc(110px + 2 * var(--safe-bottom)); }
         }
     </style>
 </head>
