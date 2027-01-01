@@ -792,7 +792,7 @@ let nightSkyTex = null;
 const lampLights = [];
 let lampLightsBuilt = false;
 function applyMaxLightsToMaterials() {
-  const maxL = QUALITY === "high" ? 16 : 12;
+  const maxL = QUALITY === "high" ? 12 : 8;
   for (const m of scene.materials) {
     if (m && typeof m === "object" && "maxSimultaneousLights" in m) {
       try { m.maxSimultaneousLights = maxL; } catch (e) {}
@@ -831,14 +831,7 @@ function applyCockpitNightLighting() {
   const dark = night && cockpit;
   const carMeshes = (typeof meshes !== "undefined" && meshes.length) ? meshes : null;
   if (carMeshes) {
-    const sigLights = [];
-    if (CAR.signalLights) {
-      for (const side of ["left", "right"]) for (const part of ["front", "rear"]) {
-        const l = CAR.signalLights[side] && CAR.signalLights[side][part];
-        if (l) sigLights.push(l);
-      }
-    }
-    for (const l of [sun, hemi, ...lampLights, ...sigLights]) {
+    for (const l of [sun, hemi, ...lampLights]) {
       if (!l) continue;
       try { l.excludedMeshes = dark ? carMeshes.slice() : []; } catch (e) {}
     }
