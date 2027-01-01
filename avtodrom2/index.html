@@ -819,7 +819,7 @@ function applyCockpitNightLighting() {
     cabin.setEnabled(true);
     // днём — яркий тёплый свет, ночью — приглушённая холодная подсветка:
     // салон и приборы читаются, но потолок и панель не светятся как днём
-    cabin.intensity = dark ? 0.06 : 0.85;
+    cabin.intensity = dark ? 0.1 : 0.85;
   } else {
     cabin.intensity = 0;
     cabin.setEnabled(false);
