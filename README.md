@@ -112,7 +112,7 @@ https://yvayvapyvapyva.github.io/eia/ekzlist/         — ekzlist
 Зеркало публикуется в бакет `eia` с той же структурой папок:
 
 ```bash
-yc storage s3 cp --recursive avtodrom/deploy/   s3://eia/avtodrom/
+yc storage s3 cp --recursive avtodrom2/deploy/ s3://eia/avtodrom/   # новый автодром вместо старого
 yc storage s3 cp --recursive scep/build/        s3://eia/scep/
 yc storage s3 cp ekzlist/index.html             s3://eia/ekzlist/index.html
 yc storage s3 cp ekzlist/mapEngine.js           s3://eia/ekzlist/mapEngine.js

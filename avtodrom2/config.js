@@ -10,6 +10,6 @@
 window.EIA_CONFIG = {
   apiBase: 'https://eia-api.ivan43103.workers.dev',
   project: 'avtodrom',
-  gate: false,                    // временно выключено для тестирования в браузере (true — проверять подписку)
+  gate: true,                     // проверка подписки на канал до загрузки модели
   subscribeUrl: 'https://t.me/koleso_vozhdenie',
 };
