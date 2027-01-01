@@ -2,8 +2,8 @@
 (function () {
     if (window.NavigatorTTS) return;
 
-    const API_URL = 'https://functions.yandexcloud.net/d4e3cj3q3ff36qlrhbg8';
-    const BUCKET_URL = 'https://storage.yandexcloud.net/eia-tts';
+    const API_URL = 'https://functions.yandexcloud.net/d4e3p0v93d642gadfgoc';
+    const BUCKET_URL = 'https://storage.yandexcloud.net/eia-tts-navigator3';
     const VOLUME = '+30%';
     const VOICES = {
         command: { voice: 'ru-RU-DmitryNeural', pitch: '-10Hz' },
