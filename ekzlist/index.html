@@ -1088,6 +1088,11 @@
             right: calc(8px + var(--safe-right)); z-index: 10;
             display: flex; gap: 6px; pointer-events: none;
         }
+        .map-controls-left { left: calc(8px + env(safe-area-inset-left, 0px)); right: auto; }
+        .map-controls .map-back-btn { width: auto; padding: 0 11px 0 8px; gap: 3px; }
+        .map-back-btn .map-back-arrow { font-size: 23px; line-height: 1; margin-top: -2px; }
+        .map-back-btn .map-back-label { font-size: 12px; font-weight: 800; line-height: 1; }
+        .map-pick-mode .map-back-btn { display: none !important; }
         .map-controls button {
             width: 44px; height: 44px; padding: 0; border-radius: 14px;
             border: 1px solid var(--pill-border); background: var(--pill-bg);
@@ -1342,6 +1347,10 @@
             </svg>
             <span>Отчёт</span>
         </button>
+        <button class="header-action header-map" id="mapOpenBtn" type="button" aria-label="Открыть карту отчёта" title="Карта">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+            <span>Карта</span>
+        </button>
         <button class="header-action header-reset" id="resetBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7"></path>
@@ -1471,6 +1480,12 @@
 <section class="map-screen" id="mapScreen" hidden>
     <div class="map-wrap">
         <div class="report-map" id="reportMap"></div>
+        <div class="map-controls map-controls-left">
+            <button type="button" class="map-back-btn" id="mapBackBtn" aria-label="Вернуться к листу" title="К листу">
+                <span class="map-back-arrow" aria-hidden="true">‹</span>
+                <span class="map-back-label">Лист</span>
+            </button>
+        </div>
         <div class="map-controls">
             <button type="button" id="mapModeBtn" aria-label="Переключить режим карты" title="Переключить режим карты">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 1 8l11 6 11-6-11-6zm0 2.35L19.3 8 12 11.65 4.7 8 12 4.35zM1 12l11 6 11-6-2.2-1.2L12 15.55 3.2 10.8 1 12zm0 4 11 6 11-6-2.2-1.2L12 19.55 3.2 14.8 1 16z"></path></svg>
@@ -1551,7 +1566,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Справа от поля кандидата показаны количества заданий, ошибок и сумма баллов; сумма баллов также дублируется на кнопке «Лист». Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «О экзамене» открывает памятку о практическом экзамене.</div>
+                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Справа от поля кандидата показаны количества заданий, ошибок и сумма баллов; сумма баллов также дублируется на кнопке «Лист». Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «Карта» в верхней панели открывает карту текущего отчёта, а «О экзамене» — памятку о практическом экзамене.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Отчёт</div>
@@ -1563,7 +1578,7 @@
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Карта</div>
-                <div class="memo-item-text">На карте видны метки, текущее положение и переключатель подложки. В карточке точки показаны номер, тип с баллами, дата и название; там же можно удалить точку или включить её перемещение. Пояснение открывается нажатием на круг с номером пункта, переходить между точками помогают стрелки или свайп.</div>
+                <div class="memo-item-text">Карта открывается кнопкой «Карта» в верхней панели листа и показывает метки текущего отчёта. Кнопка «‹ Лист» в левом верхнем углу возвращает к листу на то же место прокрутки. На карте видны метки, текущее положение и переключатель подложки. В карточке точки показаны номер, тип с баллами, дата и название; там же можно удалить точку или включить её перемещение. Пояснение открывается нажатием на круг с номером пункта, переходить между точками помогают стрелки или свайп.</div>
             </div>
             <div class="memo-section">
                 <div class="memo-section-title">Настройки</div>
@@ -1639,11 +1654,6 @@
         <span class="pill-label">Лист</span>
         <span class="pill-badge score-badge" id="listScore" hidden></span>
     </button>
-    <button type="button" class="pill-btn" data-screen="map" aria-label="Карта" title="Карта">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
-        <span class="pill-label">Карта</span>
-        <span class="pill-badge" id="mapCount" hidden></span>
-    </button>
     <button type="button" class="pill-btn" data-screen="archive" aria-label="Архив" title="Архив">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v12h14V8"></path><path d="M10 12h4"></path></svg>
         <span class="pill-label">Архив</span>
@@ -1681,6 +1691,7 @@
     var reportMapMarkers = [];
     var reportMapSelected = null;
     var mapFocusIndex = null;
+    var mapReturnScroll = 0;
     var mapMoveIndex = null;
     var mapMoveAfterLoad = false;
     var mapViewInitialized = false;
@@ -2532,7 +2543,8 @@
         var reports = activeReports();
         var reportBtn = document.getElementById('reportOpenBtn');
         if (reportBtn) reportBtn.disabled = reports.length === 0;
-        setPillBadge('mapCount', reports.length);
+        var mapBtn = document.getElementById('mapOpenBtn');
+        if (mapBtn) mapBtn.disabled = reports.length === 0;
         var tasks = 0, errors = 0, points = 0;
         reports.forEach(function (report) {
             if (report.type === 'error') {
@@ -2606,7 +2618,7 @@
 
     function updatePill() {
         var pill = document.getElementById('bottomPill');
-        if (pill) pill.hidden = false;
+        if (pill) pill.hidden = state.screen === 'map';
         var activeBtn = null;
         document.querySelectorAll('#bottomPill [data-screen]').forEach(function (btn) {
             btn.hidden = !!state.sharedReports && btn.dataset.screen === 'archive';
@@ -2698,7 +2710,7 @@
         document.body.classList.toggle('shared-report-mode', shared);
         document.body.classList.toggle('map-fullscreen', isMap);
         document.body.classList.toggle('settings-mode', isSettings);
-        document.body.classList.add('pill-visible');
+        document.body.classList.toggle('pill-visible', !isMap);
         var headerEl = document.querySelector('.header');
         if (headerEl) headerEl.hidden = !isList;
         updatePill();
@@ -5362,11 +5374,32 @@
     }
 
     function openMapAt(index, options) {
+        var listScreen = document.getElementById('listScreen');
+        mapReturnScroll = listScreen ? listScreen.scrollTop : 0;
         closeReportModal();
         mapFocusIndex = index;
         mapMoveAfterLoad = !!(options && options.move);
         mapMoveIndex = null;
         setScreen('map');
+        window.scrollTo(0, 0);
+    }
+
+    function openMapFromList() {
+        if (!activeReports().length) return;
+        var listScreen = document.getElementById('listScreen');
+        mapReturnScroll = listScreen ? listScreen.scrollTop : 0;
+        mapFocusIndex = null;
+        mapMoveIndex = null;
+        mapMoveAfterLoad = false;
+        setScreen('map');
+        window.scrollTo(0, 0);
+    }
+
+    function returnToListFromMap() {
+        if (state.screen !== 'map' || mapPicker) return;
+        setScreen('list');
+        var listScreen = document.getElementById('listScreen');
+        if (listScreen) listScreen.scrollTop = mapReturnScroll || 0;
         window.scrollTo(0, 0);
     }
 
@@ -5707,6 +5740,10 @@
                 window.scrollTo(0, 0);
             });
         });
+        var mapOpenBtn = document.getElementById('mapOpenBtn');
+        if (mapOpenBtn) mapOpenBtn.addEventListener('click', openMapFromList);
+        var mapBackBtn = document.getElementById('mapBackBtn');
+        if (mapBackBtn) mapBackBtn.addEventListener('click', returnToListFromMap);
         var settingsPillBtn = document.querySelector('#bottomPill [data-screen="settings"]');
         if (settingsPillBtn) {
             var unlockTimer = null;
