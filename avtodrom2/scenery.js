@@ -1,6 +1,6 @@
 /*
  * scenery.js — антураж вокруг площадки: трава за забором, деревья,
- * дорожные знаки, столбы освещения и дальние силуэты зданий.
+ * столбы освещения и дальние силуэты зданий.
  *
  * Подключается классическим <script> после map.js (делит глобальную
  * лексическую область: scene, BABYLON, mapMeshes, addShadowCaster,
@@ -9,7 +9,7 @@
  * Всё статичное и дешёвое для телефона:
  *   — деревья: два меша + thin instances (2–3 draw call на все деревья);
  *   — трава: 5 плоскостей с общей PBR-текстурой;
- *   — столбы/знаки: несколько небольших мешей;
+ *   — столбы освещения: несколько небольших мешей;
  *   — дальние здания помечены mirror:false и в зеркала не рисуются.
  */
 
@@ -179,67 +179,6 @@
     applyThin(trunkBase, trunkMats, true);
     applyThin(canopyBase, canopyMats, true);
     applyThin(coniferBase, coniferMats, true);
-  }
-
-  // ── Дорожные знаки ─────────────────────────────────────────────────
-  {
-    const poleMat = new BABYLON.PBRMaterial('signPoleMat', scene);
-    poleMat.albedoColor = new BABYLON.Color3(0.35, 0.38, 0.42);
-    poleMat.metallic = 0.7;
-    poleMat.roughness = 0.45;
-    const poles = [];
-    const signMats = {};
-
-    function signMat(texFile) {
-      if (signMats[texFile]) return signMats[texFile];
-      const tex = new BABYLON.Texture('textures/' + texFile, scene);
-      tex.hasAlpha = true;
-      const mat = new BABYLON.PBRMaterial('sign_' + texFile, scene);
-      mat.albedoTexture = tex;
-      mat.useAlphaFromAlbedoTexture = true;
-      mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
-      mat.alphaCutOff = 0.5;
-      mat.backFaceCulling = false;
-      mat.metallic = 0;
-      mat.roughness = 0.55;
-      mat.environmentIntensity = 0.45;
-      signMats[texFile] = mat;
-      return mat;
-    }
-    function addSign(x, z, rotY, texFile, size) {
-      const pole = BABYLON.MeshBuilder.CreateCylinder('signPole', {
-        height: 2.35, diameter: 0.07, tessellation: 8,
-      }, scene);
-      pole.position.set(x, 1.175, z);
-      pole.material = poleMat;
-      pole.isPickable = false;
-      pole.receiveShadows = true;
-      poles.push(pole);
-
-      const s = size || 0.72;
-      const plane = BABYLON.MeshBuilder.CreatePlane('sign_' + texFile, {
-        width: s, height: s, sideOrientation: BABYLON.Mesh.DOUBLESIDE,
-      }, scene);
-      plane.position.set(x, 2.15, z);
-      // +PI: лицевая (читаемая) сторона смотрит на площадку/центр
-      plane.rotation.y = rotY + Math.PI;
-      plane.material = signMat(texFile);
-      plane.isPickable = false;
-      plane.receiveShadows = true;
-      register(plane);
-    }
-    const cx = 29.5, cz = 9;
-    const face = (x, z) => Math.atan2(cx - x, cz - z);
-    // Знаки расставлены у забора, не перекрывают упражнения.
-    addSign(-1.2, -10, face(-1.2, -10), 'sign_speed10.webp');
-    addSign(-1.2, 30, face(-1.2, 30), 'sign_main.webp');
-    addSign(23, -25.6, face(23, -25.6), 'sign_stop.webp');
-    addSign(53.8, -13.5, face(53.8, -13.5), 'sign_parking.webp');
-    addSign(60.3, 30, face(60.3, 30), 'sign_yield.webp');
-    const mergedPoles = (typeof mergeStaticGroup === 'function')
-      ? mergeStaticGroup(poles, poleMat, 'signPoles', true)
-      : null;
-    if (!mergedPoles) for (const p of poles) register(p, { shadow: true });
   }
 
   // ── Столбы освещения ───────────────────────────────────────────────
