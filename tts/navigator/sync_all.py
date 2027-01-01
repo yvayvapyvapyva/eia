@@ -251,6 +251,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="внести изменения")
     parser.add_argument("--skip-service-phrases", action="store_true", help="не добавлять служебные фразы навигатора")
+    parser.add_argument("--only-route-phrases", action="store_true", help="оставить только фразы из маршрутов, без служебных и fallback")
     parser.add_argument("--backup-dir", help="куда сохранить резервную копию (по умолчанию /tmp/tts-sync-...)")
     parser.add_argument("--batch-size", type=int, default=40)
     args = parser.parse_args()
@@ -264,8 +265,12 @@ def main():
     n3_routes = ydb_route_json()
 
     n3_phrases, n3_fallbacks, n3_bad = collect_phrases(n3_routes)
-    fallbacks = n3_fallbacks
-    service = set() if args.skip_service_phrases else set(SERVICE_PHRASES)
+    if args.only_route_phrases:
+        fallbacks = set()
+        service = set()
+    else:
+        fallbacks = n3_fallbacks
+        service = set() if args.skip_service_phrases else set(SERVICE_PHRASES)
 
     required = {
         "command": n3_phrases["command"] | service | fallbacks,

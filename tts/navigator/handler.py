@@ -139,20 +139,28 @@ def _check_admin_secret(event):
 
 async def _synthesize(text, voice_type):
     voice, pitch = VOICE_SETTINGS[voice_type]
-    communicate = edge_tts.Communicate(
-        text,
-        voice=voice,
-        pitch=pitch,
-        volume=VOLUME,
-    )
-    chunks = []
-    async for chunk in communicate.stream():
-        if chunk["type"] == "audio":
-            chunks.append(chunk["data"])
-    audio = b"".join(chunks)
-    if not audio:
-        raise RuntimeError("Speech synthesis returned an empty audio file")
-    return audio
+    last_error = None
+    for attempt in range(8):
+        try:
+            communicate = edge_tts.Communicate(
+                text,
+                voice=voice,
+                pitch=pitch,
+                volume=VOLUME,
+            )
+            chunks = []
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    chunks.append(chunk["data"])
+            audio = b"".join(chunks)
+            if audio:
+                return audio
+            last_error = RuntimeError("Speech synthesis returned an empty audio file")
+        except Exception as error:  # noqa: BLE001
+            last_error = error
+        print(f"TTS synthesis attempt {attempt + 1} failed: {last_error}")
+        await asyncio.sleep(0.45 * (attempt + 1))
+    raise RuntimeError(f"Speech synthesis failed: {last_error}")
 
 
 def _run_async(coroutine):
@@ -165,30 +173,36 @@ def _run_async(coroutine):
 
 async def _ensure_audios(items):
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_SYNTHESIS)
+    manifest_lock = asyncio.Lock()
     return await asyncio.gather(
-        *(_ensure_audio(text, voice_type, semaphore) for voice_type, text in items)
+        *(_ensure_audio(text, voice_type, semaphore, manifest_lock) for voice_type, text in items)
     )
 
 
-async def _ensure_audio(text, voice_type, semaphore):
+async def _ensure_audio(text, voice_type, semaphore, manifest_lock=None):
     token = await asyncio.to_thread(_iam_token)
     key = _object_key(text, voice_type)
     url = _object_url(key)
-    exists = await asyncio.to_thread(_object_exists, url, token)
     async with semaphore:
         exists = await asyncio.to_thread(_object_exists, url, token)
         if not exists:
             audio = await _synthesize(text, voice_type)
-            await asyncio.to_thread(_upload_object, url, audio, token=token)
+            await asyncio.to_thread(_upload_object, url, audio, "audio/mpeg", token=token)
     try:
-        manifest = await asyncio.to_thread(_load_manifest, token)
-        manifest[key] = {
-            "text": text,
-            "voice_type": voice_type,
-            "key": key,
-            "url": url,
-        }
-        await asyncio.to_thread(_save_manifest, manifest, token)
+        if manifest_lock is not None:
+            await manifest_lock.acquire()
+        try:
+            manifest = await asyncio.to_thread(_load_manifest, token)
+            manifest[key] = {
+                "text": text,
+                "voice_type": voice_type,
+                "key": key,
+                "url": url,
+            }
+            await asyncio.to_thread(_save_manifest, manifest, token)
+        finally:
+            if manifest_lock is not None:
+                manifest_lock.release()
     except Exception as error:
         print(f"Warning: failed to update manifest: {error}")
     return url
