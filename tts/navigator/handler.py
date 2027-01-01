@@ -140,7 +140,7 @@ def _check_admin_secret(event):
 async def _synthesize(text, voice_type):
     voice, pitch = VOICE_SETTINGS[voice_type]
     last_error = None
-    for attempt in range(8):
+    for attempt in range(2):
         try:
             communicate = edge_tts.Communicate(
                 text,
@@ -159,7 +159,7 @@ async def _synthesize(text, voice_type):
         except Exception as error:  # noqa: BLE001
             last_error = error
         print(f"TTS synthesis attempt {attempt + 1} failed: {last_error}")
-        await asyncio.sleep(0.45 * (attempt + 1))
+        await asyncio.sleep(0.35 * (attempt + 1))
     raise RuntimeError(f"Speech synthesis failed: {last_error}")
 
 

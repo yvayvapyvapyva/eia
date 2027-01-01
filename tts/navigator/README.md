@@ -18,6 +18,7 @@ cd tts/navigator
 python3 sync_all.py           # только отчёт
 python3 sync_all.py --apply   # синтез недостающего, чистка манифеста и бакета
 python3 sync_all.py --only-route-phrases --apply  # оставить только фразы из маршрутов
+python3 sync_all.py --skip-fallbacks --apply      # без fallback Т<номер>, но со служебными фразами
 ```
 
 `sync_all.py`:

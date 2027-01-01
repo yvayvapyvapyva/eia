@@ -53,7 +53,6 @@ YDB_DATABASE = "/ru-central1/b1gtnlal9r2s3rvqadjn/etnjvaftd6eakeq08kqr"
 SERVICE_PHRASES = (
     "Сильный удар",
     "Превышение скорости",
-    "Превышена максимальная скорость",
 )
 
 
@@ -252,6 +251,7 @@ def main():
     parser.add_argument("--apply", action="store_true", help="внести изменения")
     parser.add_argument("--skip-service-phrases", action="store_true", help="не добавлять служебные фразы навигатора")
     parser.add_argument("--only-route-phrases", action="store_true", help="оставить только фразы из маршрутов, без служебных и fallback")
+    parser.add_argument("--skip-fallbacks", action="store_true", help="не добавлять fallback-фразы Т<номер>")
     parser.add_argument("--backup-dir", help="куда сохранить резервную копию (по умолчанию /tmp/tts-sync-...)")
     parser.add_argument("--batch-size", type=int, default=40)
     args = parser.parse_args()
@@ -269,7 +269,7 @@ def main():
         fallbacks = set()
         service = set()
     else:
-        fallbacks = n3_fallbacks
+        fallbacks = set() if args.skip_fallbacks else n3_fallbacks
         service = set() if args.skip_service_phrases else set(SERVICE_PHRASES)
 
     required = {
