@@ -1445,7 +1445,7 @@
                 </div>
                 <div class="memo-section">
                     <div class="memo-section-title">Поделиться</div>
-                    <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. В начале ссылки имя кандидата написано латиницей для удобства, а в отчёте оно показывается на русском. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
+                    <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. Кнопка активна, когда в отчёте есть хотя бы одна метка. В начале ссылки имя кандидата написано латиницей для удобства, а в отчёте оно показывается на русском. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
                 </div>
                 <div class="memo-section">
                     <div class="memo-section-title">Карта</div>
@@ -2572,7 +2572,7 @@
         var shareBtn = document.getElementById('shareReportBtn');
         if (shareBtn) {
             shareBtn.hidden = false;
-            shareBtn.disabled = false;
+            shareBtn.disabled = reports.length === 0;
         }
         var resetBtn = document.getElementById('resetBtn');
         if (resetBtn) {
@@ -4017,6 +4017,7 @@
 
     function shareReport() {
         var reports = activeReports();
+        if (!reports.length) return;
         var candidateInput = document.getElementById('candidateName');
         var candidateName = candidateInput ? candidateInput.value : '';
         var fitted = null;
