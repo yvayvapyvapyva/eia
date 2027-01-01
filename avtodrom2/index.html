@@ -634,6 +634,10 @@ const CAM_FOV_MIN = 20 * Math.PI / 180;           // 20°  — узкий обз
 const CAM_FOV_MAX = 130 * Math.PI / 180;        // 130° — широкий обзор, отдаление
 const CAM_DIST_MIN = 3.2;                       // м, ближе не подъехать
 const CAM_DIST_MAX = 120;                      // м, дальше не отъехать
+// Базовый вид следящей камеры: к нему камера плавно возвращается после
+// бездействия (как в играх), а скорость добавляет поправки поверх него.
+const CAM_DEFAULT_DIST = 20;
+const CAM_DEFAULT_PITCH = 80 * Math.PI / 180;
 // Скорость обзора в салоне при перетаскивании, кратно «палец тянет точку».
 // 1 — угол поворота точно равен угловому смещению точки на экране; больше —
 // быстрее (удобнее на телефоне, где полный обзор одним пальцем не прокрутить).
@@ -1457,6 +1461,8 @@ function resetCar() {
   CAR.v = 0; CAR.yaw = 0; CAR.steer = 0;
   CAR.bodyRoll = 0;
   CAR.camSpeedN = 0; CAR.camLookAhead = 0; CAR.camTurnLead = 0;
+  CAR.camDist = CAM_DEFAULT_DIST; CAR.camPitch = CAM_DEFAULT_PITCH; CAR.camYaw = 0;
+  CAR.idle = performance.now();
   CAR.lookYaw = 0; CAR.lookPitch = 0;
   CAR.lookYawTarget = 0; CAR.lookPitchTarget = 0;
   CAR.y = 0; CAR.vy = 0;
@@ -1503,6 +1509,7 @@ canvas.addEventListener("pointerdown", (e) => {
 addEventListener("pointermove", (e) => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  CAR.idle = performance.now();
   if (CAR.mode === 1 && ptrs.size >= 2) {
     const [a, b] = [...ptrs.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1548,6 +1555,7 @@ addEventListener("pointercancel", dropPointer);
 addEventListener("blur", () => { ptrs.clear(); pinch = 0; drag = false; });
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
+  CAR.idle = performance.now();
   // Зум пропорционален величине прокрутки, а не её знаку: раньше каждый тик
   // давал фиксированные ±8% (Math.sign), и колесо с частой посылкой событий
   // (трекпад, high-res мыши) за один жест перемножало их десятки раз —
@@ -1731,6 +1739,7 @@ function drive(dt, rawDt) {
   // Во время реплея не трогаем камеру — она уже выставлена из кадра
   if (!window.Replay?.isPlaying?.()) {
     const step = 0.00875 * 60 * dt; // ~0.5°/s при 60fps, масштабируется по dt
+    if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) CAR.idle = performance.now();
     if (keys.ArrowLeft) {
       if (CAR.mode === 0) { CAR.camYaw -= step; CAR.idle = performance.now(); }
       else if (CAR.mode === 1) CAR.lookYawTarget += step;
@@ -1965,7 +1974,9 @@ const maxSteer = CAR.maxSteer;
     BABYLON.Vector3.LerpToRef(camTarget, camTargetTmp, 1 - Math.exp(-dt * 9), camTarget);
     cam.target.copyFrom(camTarget);
     const k = 1 - Math.exp(-dt * 5);
-    // автовозврат камеры за спину через 5 с бездействия (по кратчайшему пути)
+    // Автовозврат к базовому виду через 5 с бездействия камеры (как в играх):
+    // за спину машины + базовые отдаление и наклон. Если пользователь только что
+    // крутил/зумил камеру — CAR.idle свежий, и его настройки сохраняются.
     if (performance.now() - CAR.idle > 5000) {
       const decay = 1 - Math.exp(-dt * 1.2);
       const targetAlpha = CAR.yaw + Math.PI / 2 + CAR.camTurnLead; // за спиной (+ доворот)
@@ -1975,6 +1986,9 @@ const maxSteer = CAR.maxSteer;
       cam.alpha = wrapAngle(cam.alpha + diff * decay);
       // синхронизируем camYaw с новым alpha, чтобы не было скачка при следующем ручном управлении
       CAR.camYaw = wrapAngle(cam.alpha - targetAlpha);
+      const decayCam = 1 - Math.exp(-dt * 0.9);
+      CAR.camDist += (CAM_DEFAULT_DIST - CAR.camDist) * decayCam;
+      CAR.camPitch += (CAM_DEFAULT_PITCH - CAR.camPitch) * decayCam;
     }
     // не оборачиваем целевой угол — позволяем camYaw расти бесконечно
     const targetAlpha2 = CAR.yaw + Math.PI / 2 + CAR.camYaw + CAR.camTurnLead;
