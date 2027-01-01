@@ -339,7 +339,9 @@ function mirrorStateSig() {
     // поэтому их фаза пробуждение не триггерит
     + "|" + MIRROR_RES + "," + MIRROR_VIEW_DEG
     // ресайз окна меняет покрытие RTT — будимся и под него
-    + "|" + mirrorAspect().toFixed(3);
+    + "|" + mirrorAspect().toFixed(3)
+    // смена дня/ночи меняет свет и фон — зеркала должны перерисоваться
+    + "|" + (typeof timeOfDay !== "undefined" ? timeOfDay : "day");
   try { s += "|" + ((typeof xrayOn !== "undefined" && xrayOn) ? 1 : 0); } catch (e) {}
   s += "|" + scene.meshes.length;
   for (const e of mirrorEntries) s += "|" + e.yaw.toFixed(4) + "," + e.pitch.toFixed(4);
@@ -596,9 +598,22 @@ function makeMirrorTex(name, cam) {
   tex.samplingMode = BABYLON.Texture.BILINEAR_SAMPLINGMODE;
   tex.anisotropicFilteringLevel = MIRROR_ANISO;
   tex.samples = MIRROR_SAMPLES;
-  tex.clearColor = new BABYLON.Color4(0.55, 0.72, 0.94, 1);
+  // Фон RTT = фон сцены (день/ночь): небо-купол в зеркальный рендер не попадает,
+  // поэтому именно этот цвет виден в отражении над горизонтом.
+  const sc = scene.clearColor;
+  tex.clearColor = sc
+    ? new BABYLON.Color4(sc.r, sc.g, sc.b, 1)
+    : new BABYLON.Color4(0.55, 0.72, 0.94, 1);
   tex.renderList = MIRROR_NONE;
   return tex;
+}
+// Обновить фон существующих зеркал при смене дня/ночи (вызывает index.html).
+function setMirrorClearColor() {
+  const sc = scene.clearColor;
+  if (!sc) return;
+  for (const e of mirrorEntries) {
+    if (e.tex) e.tex.clearColor = new BABYLON.Color4(sc.r, sc.g, sc.b, 1);
+  }
 }
 // Пересоздание текстур с текущими RES+SAMPLES (смена разрешения или сглаживания).
 // Короткий фриз: таргеты 1024–4096² ×2 пересоздаются целиком.

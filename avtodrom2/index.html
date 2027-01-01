@@ -820,6 +820,7 @@ function setTimeOfDay(mode, save) {
   scene.fogColor.copyFrom(fc);
   scene.fogDensity = night ? NIGHT_FOG.density : DAY_FOG.density;
   scene.clearColor = new BABYLON.Color4(fc.r, fc.g, fc.b, 1);
+  if (typeof setMirrorClearColor === "function") setMirrorClearColor();
 
   const lm = window.SCENERY_LAMP_MAT;
   if (lm) {
