@@ -176,6 +176,28 @@
     });
   }
 
+  // Запущено ли приложение внутри Telegram? В обычном браузере SDK Telegram
+  // тоже присутствует (vendor/telegram-web-app.js), но initData пустой, а
+  // platform = 'unknown'. В этом случае проверка подписки не нужна — пускаем
+  // сразу, как при выключенном гейте.
+  function launchedInTelegram() {
+    try {
+      const wa = window.Telegram && window.Telegram.WebApp;
+      if (!wa) return false;
+      if (wa.initData) return true;
+      const platform = String(wa.platform || '');
+      return !!platform && platform !== 'unknown';
+    } catch (e) { return false; }
+  }
+
+  function grantAndRun() {
+    granted = true;
+    hideGate();
+    const fn = onAllowed;
+    onAllowed = null;
+    if (fn) { try { fn(); } catch (e) { console.error(e); } }
+  }
+
   function buildReportMeta() {
     try {
       return typeof window.buildReportMeta === 'function' ? window.buildReportMeta() : null;
@@ -200,6 +222,13 @@
 
     try {
       await waitVersionCheck();
+
+      // Обычный браузер (не Telegram) — проверка подписки не нужна.
+      if (!launchedInTelegram()) {
+        grantAndRun();
+        return;
+      }
+
       showChecking();
 
       let wa = null;
@@ -236,11 +265,7 @@
       try { data = await res.json(); } catch (e) {}
 
       if (data && data.allowed === true) {
-        granted = true;
-        hideGate();
-        const fn = onAllowed;
-        onAllowed = null;
-        if (fn) { try { fn(); } catch (e) { console.error(e); } }
+        grantAndRun();
         return;
       }
 
