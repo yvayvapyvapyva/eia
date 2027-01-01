@@ -1,0 +1,322 @@
+# navigator3 — навигатор с Яндекс ID, маршрутами и знаками
+
+`navigator3/` — единственная версия навигатора в репозитории. Старые
+`navigator/`, `navigator2/`, `routes.json` и функция `osmn` удалены: новый
+клиент работает только через API Gateway и функцию `osmn3`.
+
+Что уже есть:
+
+- вход через Яндекс ID (OAuth + PKCE, сессия в YDB);
+- каталог по владельцам: `/api/owners` отдаёт корневые папки и счётчики,
+  `/api/catalog?owner=...` — маршруты владельца с геометрией и знаками;
+- дерево папок как отдельная сущность в БД;
+- все видимые маршруты открыты без входа;
+- в публичном меню видимые маршруты сгруппированы по корневой папке владельца;
+- редактор маршрутов, папок и личной сцены знаков на `/editor.html`, доступный через Яндекс ID;
+- маршруты и папки в редакторе изолированы по владельцу.
+
+Навигатор и редактор работают на одном домене `https://ainstruktor.ru`,
+который привязан напрямую к API Gateway (Yandex CDN не используется).
+Cookie и OAuth остаются first-party, `POST` для сохранения маршрутов и знаков
+разрешён. `www.ainstruktor.ru` через Cloudflare Worker перенаправляется на
+apex.
+
+## Текущий контур
+
+| Что | Значение |
+|---|---|
+| Бакет | `osmn-nav` (приватный) |
+| Домен | `https://ainstruktor.ru` — DNS only в Cloudflare, CNAME на служебный домен API Gateway, сертификат `ainstruktor-ru` из Yandex Certificate Manager. `www` — proxied в Cloudflare, Worker `gateway/www-redirect.worker.js` делает 301 на apex |
+| Домен шлюза | `https://d5dsd5u1tsc8fm9dbsg5.s183zexc.apigw.yandexcloud.net` |
+| API Gateway | `osmn3` / `d5dsd5u1tsc8fm9dbsg5` |
+| Функция | `osmn3` / `d4e8ds1489g0q91dt7do` |
+| Сервисный аккаунт шлюза | `osmn3-gateway` / `ajec0sf19r17r3tv6vrg` |
+| YDB | `dbosm`, таблицы `users`, `sessions`, `roads`, `folders` |
+
+Redirect URI приложения Яндекс OAuth (должны быть зарегистрированы):
+
+```
+https://ainstruktor.ru/auth/yandex/callback
+https://d5dsd5u1tsc8fm9dbsg5.s183zexc.apigw.yandexcloud.net/auth/yandex/callback
+```
+
+`PUBLIC_BASE_URL` задаёт основной origin (`https://ainstruktor.ru`),
+`PUBLIC_ALTERNATE_URLS` — дополнительные через запятую. Redirect URI и
+return-адреса строятся от того хоста, с которого пользователь начал запрос,
+поэтому вход работает на обоих адресах.
+
+## Схема
+
+```
+https://<домен-шлюза>/
+  /                       → бакет osmn-nav: navigator.html
+  /editor.html            → бакет osmn-nav: editor.html
+  /api/health             → функция osmn3
+  /api/me                 → функция osmn3
+  /api/owners             → функция osmn3 (корневые папки владельцев и счётчики)
+  /api/catalog?owner=...  → функция osmn3 (маршруты и знаки владельца)
+  /api/catalog?m=...      → функция osmn3 (пакет владельца по маршруту)
+  /api/signs?owner=...    → функция osmn3 (только знаки владельца)
+  /api/route?m=...        → функция osmn3
+  /api/editor?action=...   → функция osmn3 (редактор)
+  /auth/yandex/start      → функция osmn3
+  /auth/yandex/callback   → функция osmn3
+  /auth/logout            → функция osmn3
+```
+
+Один origin обязателен: при прямом вызове `functions.yandexcloud.net`
+платформа вырезает `Cookie` и `Authorization`. Через API Gateway cookie
+доходят до функции, а `osm_sid` становится first-party cookie.
+
+Статика лежит в приватном бакете и отдаётся только через шлюз. Оба файла —
+самодостаточные бандлы: CSS, JS и инструкция уже внутри HTML.
+
+## Состав
+
+```
+navigator3/
+├── navigator.html              # клиент (исходник)
+├── editor.html                 # редактор маршрутов и папок (исходник)
+├── instr.html                  # инструкция навигатора
+├── instr_editor.html           # инструкция редактора
+├── assets/
+│   ├── css/
+│   │   ├── navigator.css
+│   │   └── editor.css
+│   └── js/
+│       ├── menu-module.js      # дерево папок, /api/catalog, /api/route
+│       ├── auth-module.js      # вход, /api/me, выход
+│       ├── config.js           # палитра и названия категорий
+│       ├── map-styles.js
+│       └── tts-client.js
+├── backend/
+│   ├── handler.py              # точка входа: /api, /auth, /api/editor
+│   ├── auth.py                 # OAuth, PKCE, cookie, ответы
+│   ├── store.py                # users/sessions в YDB
+│   └── requirements.txt
+├── scripts/
+│   └── build-static-deploy.js
+├── gateway/osmn.yaml           # спецификация API Gateway
+├── deploy.sh                   # деплой функции osmn3
+└── deploy-2files/
+    ├── navigator.html          # собранный бандл
+    └── editor.html             # собранный бандл
+```
+
+## Модель данных
+
+### `folders`
+
+```sql
+CREATE TABLE folders (
+    folder_id     Utf8,
+    parent_id     Utf8,        -- "" у корневой папки
+    name          Utf8,
+    sort_order    Uint32,
+    owner_user_id Utf8,
+    PRIMARY KEY (folder_id)
+);
+```
+
+Папка — стабильная сущность: у неё есть `folder_id`, который не меняется при
+переименовании. `parent_id` задаёт дерево. `owner_user_id` — `users.user_id`
+владельца папки.
+
+### `roads`
+
+К существующим полям добавлены:
+
+```sql
+folder_id     Utf8,
+title         Utf8,        -- короткое имя внутри папки
+owner_user_id Utf8         -- users.user_id владельца маршрута
+```
+
+`roads.name` не хранится: короткое название задаёт `title`, папка — `folder_id`.
+Полный путь собирается сервером при формировании API-ответа.
+Видимость (`visible`) независима от владельца: видимые маршруты по-прежнему
+доступны в публичном навигаторе, а редактировать их может только владелец.
+Индекс `owner_user_id` используется для выборки своих маршрутов и папок.
+В публичном каталоге над папками владельца отображается виртуальная корневая
+папка с его `display_name` (если он не задан — с Яндекс login). Она не хранится
+в `folders`, поэтому не появляется как редактируемая папка в редакторе.
+
+Маршруты доступны всем без входа. Каталог содержит видимые маршруты вместе
+с их геометрией.
+
+`/api/route`:
+
+- 200 + `data` для видимого маршрута;
+- 404 для скрытого или несуществующего маршрута.
+
+## API
+
+| Метод | Путь | Ответ |
+|---|---|---|
+| GET | `/api/health` | `{"status":"ok"}` |
+| GET | `/api/me` | `{"user":{...},"logout_token":"..."}` или 401 |
+| GET | `/api/owners` | `{"owners":[{"root_folder_id","name","routes_count"}]}` |
+| GET | `/api/catalog?owner=<root_folder_id>` | пакет владельца: `folders`, `routes`, `signs`; у маршрутов есть `data` |
+| GET | `/api/catalog?m=<m>` | пакет владельца маршрута (для прямых ссылок) |
+| GET | `/api/signs?owner=<root_folder_id>` | `{"signs":[...]}` только знаки владельца |
+| GET | `/api/route?m=<m>` | маршрут с `data` |
+| GET | `/api/route/view?m=...` | отметка загрузки маршрута |
+| POST | `/api/editor?action=...` | операции редактора маршрутов и знаков |
+| POST | `/api/editor?action=signs_get` | личная сцена знаков текущего владельца |
+| POST | `/api/editor?action=signs_save` | сохранить личную сцену знаков |
+| GET | `/auth/yandex/start?return=/...&base=https://...` | 302 на Яндекс + state-cookie |
+| GET | `/auth/yandex/callback` | 302 обратно + sid-cookie |
+| GET | `/auth/logout?t=<token>&return=/...` | 302 обратно + удаление cookie |
+| POST | `/auth/logout` | 200 + удаление cookie |
+
+Выход сделан через GET: ссылка подписана HMAC-токеном из `/api/me`
+(`logout_token`), чтобы разлогинить пользователя нельзя было переходом с
+чужого сайта.
+
+Параметр `base` задаёт origin, на котором закончится вход, и принимается
+только из списка `PUBLIC_BASE_URL` + `PUBLIC_ALTERNATE_URLS`; `redirect_uri`
+должен указывать на тот же хост, иначе state-cookie не совпадёт с callback.
+
+### Редактор
+
+Редактор автоматически проверяет сессию Яндекс ID и перенаправляет гостя на
+OAuth-вход. Все действия `/api/editor` требуют активную сессию; сервер выбирает
+и изменяет маршруты и папки только с `owner_user_id` текущего пользователя.
+Чужие или не принадлежащие никому объекты отвечают `404`. Общего пароля
+редактора нет.
+
+| `action` | Назначение |
+|---|---|
+| `list` | маршруты и папки текущего пользователя |
+| `get`, `get_meta` | геометрия и метаданные своего маршрута |
+| `save`, `save_meta`, `delete` | создание/изменение и удаление своего маршрута |
+| `folder_save`, `folder_delete` | создание/изменение и удаление своей папки |
+
+`save_meta` принимает `{title, folder_id, description, visible}`.
+Полный путь `name` в API собирается на сервере из папок и `title`.
+`folder_delete` не удаляет папку, если в ней есть вложенные папки или
+маршруты (409).
+
+## Переменные окружения функции
+
+| Переменная | Обязательна | Назначение |
+|---|---|---|
+| `YDB_ENDPOINT` | да | `grpcs://ydb.serverless.yandexcloud.net:2135` |
+| `YDB_DATABASE` | да | `/ru-central1/.../etnjvaftd6eakeq08kqr` |
+| `PUBLIC_BASE_URL` | да | `https://<домен-шлюза>` |
+| `PUBLIC_ALTERNATE_URLS` | нет | дополнительные origin'ы через запятую |
+| `YANDEX_CLIENT_ID` | да | ClientID приложения OAuth |
+| `SESSION_TTL_DAYS` | нет | срок сессии, по умолчанию 30 |
+| `OAUTH_SCOPE` | нет | по умолчанию `login:info login:email` |
+| `YANDEX_CLIENT_SECRET` | да | секрет приложения Яндекс OAuth |
+
+Секреты — обычные переменные окружения функции, Lockbox не используется.
+`deploy.sh` берёт значения из `navigator3/.env` (он в `.gitignore`) и передаёт
+их в `--environment`. Значения видны в `yc serverless function version list`,
+поэтому доступ к каталогу Yandex Cloud должен быть ограничен кругом доверенных
+людей.
+
+## Порядок запуска
+
+### 1. Секреты
+
+Все секреты — в `navigator3/.env`, который не попадает в git:
+
+```
+YANDEX_CLIENT_SECRET=<секрет приложения OAuth>
+```
+
+`deploy.sh` передаёт их в переменные окружения функции. Lockbox не
+используется: значение видно в `yc serverless function version list`, так что
+доступ к каталогу Yandex Cloud должен быть ограничен.
+
+### 2. Функция
+
+```bash
+cp navigator3/.env.example navigator3/.env
+# заполнить PUBLIC_BASE_URL, YANDEX_CLIENT_ID, YANDEX_CLIENT_SECRET
+./navigator3/deploy.sh
+```
+
+### 3. Статика
+
+```bash
+node navigator3/scripts/build-static-deploy.js
+yc storage s3 cp navigator3/deploy-2files/navigator.html \
+  s3://osmn-nav/navigator.html --content-type text/html --cache-control no-cache
+yc storage s3 cp navigator3/deploy-2files/editor.html \
+  s3://osmn-nav/editor.html --content-type text/html --cache-control no-cache
+yc storage s3 cp --recursive navigator3/deploy-2files/signs/webp/ \
+  s3://osmn-nav/signs/webp/ --content-type image/webp \
+  --cache-control "public, max-age=31536000, immutable"
+yc storage s3 cp navigator3/deploy-2files/signs/catalog.json \
+  s3://osmn-nav/signs/catalog.json --content-type application/json \
+  --cache-control "public, max-age=600"
+```
+
+## Дорожные знаки
+
+Личные сцены знаков хранятся в таблице `owner_signs` (YDB `dbosm`), по одной
+на владельца:
+
+```sql
+CREATE TABLE owner_signs (
+    owner_user_id Utf8,
+    data          Utf8,      -- JSON сцены: camera + markers (kind: znak)
+    updated_at    Timestamp,
+    PRIMARY KEY (owner_user_id)
+);
+```
+
+Владелец редактирует знаки в разделе **«Знаки»** редактора `/editor.html`:
+каталог, установка на карту, поворот, таблички, ножка. Сохранение — кнопкой
+«Сохранить знаки». Доступ к сцене ограничен текущим `owner_user_id`.
+
+При старте навигатор загружает только `/api/owners` — корневые папки и
+количество маршрутов. При открытии папки владельца загружается один пакет
+`/api/catalog?owner=...`, в котором есть папки, маршруты, геометрия открытых
+маршрутов и знаки владельца. Пакет кэшируется в памяти до перезагрузки:
+переключение между маршрутами одного владельца не делает новых запросов.
+
+Знаки показываются только после открытия маршрута. При переходе на маршрут
+другого владельца старые знаки убираются, загружаются знаки нового владельца.
+Прямая ссылка `?m=<маршрут>` работает через `/api/catalog?m=...`.
+
+Картинки знаков берутся из `pad/znaki/webp/`; при сборке они копируются в
+`deploy-2files/signs/webp/`, каталог — в `deploy-2files/signs/catalog.json`.
+Показ слоя в навигаторе можно отключить в настройках («Знаки»).
+
+## Проверка
+
+На шлюзе:
+
+```bash
+curl -i https://<домен>/api/health
+curl -i https://<домен>/api/me
+curl -i https://<домен>/api/owners
+curl -i 'https://<домен>/api/catalog?owner=<root_folder_id>'
+curl -i 'https://<домен>/api/catalog?m=<m>'
+curl -i 'https://<домен>/api/route?m=<m>'
+curl -i -X POST 'https://<домен>/api/editor?action=list' \
+  -H 'Cookie: osm_sid=<сессионная-cookie>'
+```
+
+Ожидается:
+
+- `/api/owners` — 200, в ответе есть корневые папки и счётчики;
+- `/api/catalog?owner=...` — 200, в ответе есть `folders`, `routes`, `signs`;
+- `/api/editor?action=signs_get` с сессией — 200 с личной сценой знаков;
+- `/api/route?m=<m>` — 200 с `data` для видимого маршрута;
+- `/api/editor` без сессии — 401, с сессией Яндекс — список собственных маршрутов;
+
+В браузере:
+
+1. Открыть `https://<домен>/`.
+2. Войти через Яндекс в «Настройках».
+3. Открыть любую папку и маршрут — доступ не требует входа.
+4. Открыть `/editor.html` и войти через Яндекс, если сессии ещё нет.
+5. Создать папку и перетащить в неё маршрут.
+
+## Ограничения
+
+- Нет rate limit и ограничения числа активных сессий.
