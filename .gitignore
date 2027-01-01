@@ -3,3 +3,6 @@
 node_modules/
 .wrangler/
 .dev.vars
+
+# исходная полная модель (локальный бэкап для отката)
+avtodrom2/auto/car.full.glb

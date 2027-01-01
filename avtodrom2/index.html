@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Автодром</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312141a'/%3E%3Cpath d='M5 20h22v3a2 2 0 0 1-2 2h-1l-2-3H10l-2 3H7a2 2 0 0 1-2-2z' fill='%23ff8a3d'/%3E%3Cpath d='M7 20l2-6a3 3 0 0 1 2-2h10a3 3 0 0 1 2 2l2 6z' fill='%23e8ebf2'/%3E%3C/svg%3E">
+<script src="config.js"></script>
+<script src="vendor/telegram-web-app.js"></script>
+<script src="report.js"></script>
+<script src="access-gate.js"></script>
+<style>
+  :root { --bg:#12141a; --fg:#e8ebf2; --dim:#98a0b3; --acc:#ff8a3d; --tg-top: 0px; }
+  * { box-sizing:border-box; }
+  /* Safari (iPhone): долгое нажатие выделяет текст/вызывает контекстное меню,
+     двойной тап и пинч приближают страницу. Глушим это для всего приложения:
+     и user-select, и touch-callout (иначе на iOS не наследуются надёжно),
+     а touch-action:none на html,body запрещает зум и прокрутку целиком. */
+  * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg);
+    font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent; -webkit-user-drag:none;
+    /* none, а не manipulation: запрещает любой жест масштабирования и
+       прокрутки страницы, включая двойной тап на iPad. manipulation гасит
+       только двойной тап, а пинч оставляет. Скроллить тут нечего — игра целиком
+       на канвасе, поэтому запрет безопасен; если появится элемент, которому
+       нужен пинч, гасить придётся точечно. */
+    touch-action:none; overscroll-behavior:none; }
+  #view { width:100%; height:100%; display:block; touch-action:none; outline:none; }
+
+  #loader { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); z-index:10; transition:opacity .5s; }
+  #loader.hide { opacity:0; pointer-events:none; }
+  #loader .box { text-align:center; width:260px; }
+  #loader .t { font-size:14px; margin-bottom:12px; }
+  #track { height:3px; background:rgba(255,255,255,.12); border-radius:3px; overflow:hidden; }
+  #fill { height:100%; width:0%; background:var(--acc); transition:width .2s; }
+  #msg { margin-top:10px; color:var(--dim); font-size:12px; }
+  #err { color:#ff6b6b; }
+
+  
+
+  /* Скорость живёт в левом верхнем углу; ниже по той же колонке идёт строка
+     регулировки зеркал. Подписи текущей камеры нет — её и так видно по картинке,
+     а под спидометром она только занимала место. */
+  #hud { position:fixed; left:14px; top:calc(14px + var(--tg-top)); z-index:5; pointer-events:none;
+    display:flex; align-items:flex-end; gap:14px; }
+  #spd { font-size:44px; font-weight:600; line-height:1; letter-spacing:-2px;
+    font-variant-numeric:tabular-nums; text-shadow:0 2px 10px rgba(0,0,0,.6); }
+  #spd small { font-size:14px; font-weight:400; color:var(--dim); margin-left:5px; letter-spacing:0; }
+  #toast { position:fixed; left:50%; bottom:calc(180px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:6; pointer-events:none;
+    font-size:14px; font-weight:600; color:#fff; background:rgba(220,60,60,.95); border:1px solid #ff6b6b;
+    border-radius:8px; padding:10px 18px; box-shadow:0 6px 20px rgba(0,0,0,.5);
+    opacity:0; transition:opacity .15s, transform .15s; white-space:nowrap; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+/* Приборные стрелки поворотников: видны только в реплее/редакторе,
+   когда тач-панель скрыта. Зелёные, как на панели авто. */
+#turnHud{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top,0px)) + var(--tg-top));transform:translateX(-50%);z-index:6;
+  pointer-events:none;display:flex;gap:12px;align-items:center;
+  background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:4px 12px;}
+#turnHud[hidden]{display:none;}
+#turnHud span{display:flex;align-items:center;}
+#turnHud span svg{width:26px;height:26px;fill:#223526;transition:fill .08s;}
+#turnHud span.lit svg{fill:#35ff62;filter:drop-shadow(0 0 6px rgba(53,255,98,.9));}
+
+  /* ── кнопка настроек и окно (как в первом приложении) ──────────── */
+  /* Шестерёнка живёт в правом верхнем углу: там пусто (HUD и камера слева
+     сверху, подсказка клавиш справа снизу), и до неё не достаёт палец,
+     занятый газом внизу. Отступы — через safe-area, иначе на телефоне с
+     вырезом кнопка уходила бы под чёлку. Плюс отступ для шапки Telegram. */
+  #gearBtn { position:fixed; right:max(14px,env(safe-area-inset-right,0px));
+    top:calc(max(14px,env(safe-area-inset-top,0px)) + var(--tg-top)); z-index:7; width:40px; height:40px; padding:0;
+    display:flex; align-items:center; justify-content:center; border-radius:14px; cursor:pointer;
+    font-size:22px; font-weight:700; line-height:1;
+    color:#d8e5ee; background:rgba(12,22,32,.85); border:1px solid #2a4257;
+    backdrop-filter:blur(6px); -webkit-tap-highlight-color:transparent;
+    user-select:none; -webkit-user-select:none; }
+  #gearBtn:hover { border-color:var(--acc); color:var(--acc); }
+  #gearBtn.on { background:rgba(255,138,61,.16); border-color:var(--acc); color:var(--acc); }
+  #gearBtn:active { background:#ff6d00; border-color:#ff6d00; color:#12141a; }
+  /* В Telegram-миниапе шестерёнку опускаем на 50px (там выше своя шапка) */
+  body.tg-app #gearBtn { top:calc(max(14px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
+  /* Кнопка упражнений: иконка плей под шестерёнкой */
+  #exBtn { position:fixed; right:max(14px,env(safe-area-inset-right,0px));
+    top:calc(max(14px,env(safe-area-inset-top,0px)) + 54px + var(--tg-top)); z-index:7; width:40px; height:40px; padding:0;
+    display:flex; align-items:center; justify-content:center; border-radius:14px; cursor:pointer;
+    color:#d8e5ee; background:rgba(12,22,32,.85); border:1px solid #2a4257;
+    backdrop-filter:blur(6px); -webkit-tap-highlight-color:transparent;
+    user-select:none; -webkit-user-select:none; }
+  #exBtn svg { width:20px; height:20px; fill:currentColor; }
+  #exBtn:hover { border-color:var(--acc); color:var(--acc); }
+  #exBtn:active { background:#ff6d00; border-color:#ff6d00; color:#12141a; }
+  body.tg-app #exBtn { top:calc(max(14px,env(safe-area-inset-top,0px)) + 54px + var(--tg-top) + 50px); }
+  body.tg-app #recBtn { top:calc(max(14px,env(safe-area-inset-top,0px)) + 104px + var(--tg-top) + 50px); }
+  #recBtn { position:fixed; right:max(14px,env(safe-area-inset-right,0px));
+    top:calc(max(14px,env(safe-area-inset-top,0px)) + 104px + var(--tg-top)); z-index:7; width:40px; height:40px; padding:0;
+    display:flex; align-items:center; justify-content:center; border-radius:14px; cursor:pointer;
+    background:rgba(12,22,32,.85); border:1px solid #2a4257;
+    backdrop-filter:blur(6px); -webkit-tap-highlight-color:transparent;
+    user-select:none; -webkit-user-select:none; }
+  #recBtn svg { width:22px; height:22px; }
+  #recBtn:hover { border-color:#ff3b3b; background:rgba(255,59,59,.15); }
+  #recBtn.recording { background:rgba(255,59,59,.25); border-color:#ff3b3b; animation:pulse 1s infinite; }
+  #recBtn.recording svg { animation:blink 1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,59,59,.4); } 50% { box-shadow:0 0 0 8px rgba(255,59,59,0); } }
+  @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  /* Кнопка записи скрыта по умолчанию (включается переключателем в меню записи) */
+  #recBtn { display:none; }
+  body.showRecBtn #recBtn { display:flex; }
+  .win-btns button.on { background:rgba(255,138,61,.16); border-color:var(--acc); color:var(--acc); }
+  /* Переключатель (рамка 9:16 в меню записи): пилюля с бегунком */
+  .win button.switch { position:relative; flex:0 0 auto; width:46px; height:26px; padding:0;
+    border-radius:13px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.2); }
+  .win button.switch .knob { position:absolute; top:2px; left:2px; width:20px; height:20px;
+    border-radius:50%; background:#fff; transition:left .15s; }
+  .win button.switch.on { background:rgba(255,138,61,.5); border-color:var(--acc); }
+  .win button.switch.on .knob { left:22px; }
+
+  .win-sec { margin:0 0 16px; }
+  .win-sec:last-child { margin-bottom:0; }
+  .win-sec h4 { margin:0 0 8px; font-size:12px; font-weight:600; color:var(--dim);
+    text-transform:uppercase; letter-spacing:.4px; }
+  .win-note { margin-top:6px; font-size:11.5px; line-height:1.5; color:var(--dim); }
+  .win-note b { color:var(--fg); font-weight:600; }
+  .win-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .win-row:last-of-type { margin-bottom:0; }
+  .win-row label { flex:0 0 52px; font-size:12px; color:var(--dim); }
+  .win-row input[type=range] { flex:1; -webkit-appearance:none; appearance:none; height:4px;
+    border-radius:2px; background:rgba(255,255,255,.16); outline:none; }
+  .win-row input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none;
+    width:16px; height:16px; border-radius:50%; background:var(--acc); cursor:pointer;
+    border:2px solid #181b22; }
+  .win-row input[type=range]::-moz-range-thumb { width:14px; height:14px; border-radius:50%;
+    background:var(--acc); cursor:pointer; border:2px solid #181b22; }
+  .win-row .val { flex:0 0 46px; text-align:right; font-size:12px; color:var(--fg);
+    font-variant-numeric:tabular-nums; }
+  .win-btns { display:flex; gap:8px; flex-wrap:wrap; }
+  .win-btns button { flex:1; min-width:110px; }
+  .win-row select { flex:1; font:inherit; font-size:12.5px; color:var(--fg); padding:7px 10px;
+    border-radius:8px; background:#22262e; border:1px solid rgba(255,255,255,.14); outline:none; cursor:pointer; }
+  .win-row select:focus { border-color:var(--acc); }
+  .win-row select option { background:#22262e; color:var(--fg); }
+  #settingsWin { width:min(340px,94vw); max-height:86vh; overflow-y:auto; }
+  #mirrorWin { width:min(340px,94vw); max-height:86vh; overflow-y:auto; }
+  #exWin { width:min(320px,94vw); }
+  #exList { display:flex; flex-direction:column; gap:8px; padding:2px 0; }
+  #exList .ex-item { display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box;
+    text-align:left; font:inherit; font-size:14px; font-weight:600; color:var(--fg);
+    padding:12px 14px; border-radius:10px; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14); cursor:pointer; }
+  #exList .ex-item:hover { border-color:var(--acc); color:var(--acc); }
+  #exList .ex-item:active { background:rgba(255,138,61,.2); border-color:var(--acc); color:var(--acc); }
+
+  .win-backdrop { position:fixed; inset:0; z-index:9; background:rgba(8,9,12,.6); display:none; }
+  .win-backdrop.open { display:block; }
+  .win { position:fixed; z-index:10; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
+    background:#181b22; border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:16px;
+    display:none; box-shadow:0 24px 70px rgba(0,0,0,.6); }
+  .win.open { display:block; transform:translate(-50%,-50%) scale(1); }
+  .win h3 { margin:0 0 12px; font-size:13px; font-weight:600; color:var(--dim);
+    display:flex; justify-content:space-between; align-items:center; }
+  .win h3 button { font:inherit; font-size:16px; line-height:1; padding:2px 9px; border-radius:7px;
+    color:var(--fg); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); cursor:pointer; }
+  .win button { font:inherit; font-size:12.5px; color:var(--fg); padding:8px 12px; border-radius:8px;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); cursor:pointer; }
+  .win button:hover { border-color:rgba(255,255,255,.3); }
+  .counts { font-size:12px; color:var(--dim); line-height:1.6; }
+  .counts b { color:var(--fg); font-variant-numeric:tabular-nums; }
+  .help-list { display:flex; flex-direction:column; gap:7px; margin-top:6px; }
+  .help-row { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--dim); line-height:1.35; }
+  .help-row b { color:var(--fg); font-weight:600; }
+  .help-ico { flex:0 0 auto; width:32px; height:32px; display:flex; align-items:center; justify-content:center;
+    color:#d8e5ee; background:rgba(12,22,32,.85); border:1px solid #2a4257; border-radius:8px; font-size:15px; font-weight:700; }
+  .help-ico svg { width:18px; height:18px; fill:currentColor; display:block; }
+  .help-ico.line svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .help-slider { flex:0 0 auto; width:64px; height:26px; position:relative;
+    background:linear-gradient(180deg,#16232e,#0b1520); border:2px solid #2a4257; border-radius:8px; }
+  .help-slider::before { content:''; position:absolute; left:50%; top:16%; bottom:16%; width:2px;
+    background:#2a4257; border-radius:1px; transform:translateX(-50%); }
+  .help-slider::after { content:''; position:absolute; top:50%; left:50%; width:20px; height:20px;
+    transform:translate(-50%,-50%); border-radius:6px; background:#ff6d00; border:2px solid #1a1200; }
+</style>
+<style id="drivePanelStyle">
+/* Стили нижней панели управления — каждый элемент position:fixed отдельно */
+#driveCtrl{position:fixed;left:0;right:0;bottom:0;top:0;z-index:8;pointer-events:none}
+#driveCtrl > *{position:fixed;pointer-events:auto}
+.dv-btn{width:54px;height:54px;font-size:24px;color:#d8e5ee;background:rgba(12,22,32,.85);border:1px solid #2a4257;border-radius:12px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
+.dv-btn.on,.dv-btn:active{background:#ff6d00;color:#1a1200;border-color:#ff6d00}
+.dv-btn.active{background:#62d0df;color:#1a1200;border-color:#62d0df}
+.dv-btn.dv-xray.on{background:rgba(255,138,61,.16);border-color:var(--acc);color:var(--acc)}
+.dv-btn.dv-xray.on:active{background:var(--acc);color:#12141a}
+.dv-btn.dv-view.on{background:rgba(255,138,61,.16);border-color:var(--acc);color:var(--acc)}
+.dv-btn.dv-view.on:active{background:var(--acc);color:#12141a}
+/* Педали газа/тормоза — высотой как ползунок руля (64px) */
+.dv-btn.dv-pedal{width:64px;height:64px;font-size:28px}
+/* Рамка как у ползунка руля: градиент, бордер 2px, радиус и тень — один в один */
+.dv-btn.dv-pedal{background:linear-gradient(180deg,#16232e,#0b1520);border:2px solid #2a4257;border-radius:16px;box-shadow:0 0 0 4px rgba(12,22,32,.6),0 6px 18px rgba(0,0,0,.5)}
+.dv-btn.dv-pedal.on,.dv-btn.dv-pedal:active{background:#ff6d00;border-color:#ff6d00;color:#1a1200}
+.dv-zoombtn{font-size:28px;line-height:1;color:#fff}
+.dv-zoombtn:active{background:#ff6d00;color:#1a1200;border-color:#ff6d00}
+.dv-blink{color:#fff}
+.dv-blink.active{background:rgba(12,22,32,.85);border-color:#35ff62;}
+.dv-blink.active svg{fill:#35ff62;filter:drop-shadow(0 0 6px rgba(53,255,98,.9));}
+/* Нажатие не должно мигать чужим оранжевым: фон остаётся тёмным */
+.dv-btn.dv-blink:active{background:rgba(12,22,32,.85);border-color:#2a4257;}
+.dv-btn svg{width:26px;height:26px;fill:currentColor;}
+.dv-btn.dv-pedal svg{width:30px;height:30px;}
+.dv-slider-wrap{width:280px;max-width:45vw;height:64px}
+.dv-slider{position:relative;width:100%;height:100%;pointer-events:auto;touch-action:pan-x;cursor:grab;-webkit-tap-highlight-color:transparent;box-sizing:border-box;overflow:hidden;
+  background:linear-gradient(180deg,#16232e,#0b1520);border:2px solid #2a4257;border-radius:16px;box-shadow:0 0 0 4px rgba(12,22,32,.6),0 6px 18px rgba(0,0,0,.5)}
+.dv-slider.dragging{cursor:grabbing;touch-action:none}
+.dv-slider::before{content:'';position:absolute;left:50%;top:16%;bottom:16%;width:2px;background:#2a4257;border-radius:1px;transform:translateX(-50%)}
+.dv-slider-h{position:absolute;top:50%;left:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:12px;background:#ff6d00;border:2px solid #1a1200;box-shadow:0 3px 10px rgba(0,0,0,.55)}
+#driveCtrl,#driveCtrl *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.playback-active #driveCtrl{display:none !important}
+body.playback-active #gearBtn,body.playback-active #recBtn,body.playback-active #exBtn{display:none !important}
+body.edit-active #driveCtrl{display:none !important}
+/* Оверлей текстовых сообщений реплея (и воспроизведение, и предпросмотр в редакторе) */
+#replayMsg{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px) + var(--tg-top));transform:translateX(-50%);z-index:6;pointer-events:none;
+  max-width:min(640px,96vw);width:min(640px,96vw);text-align:center;font-size:16px;font-weight:600;line-height:1.4;color:#fff;
+  background:rgba(10,14,20,.78);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 14px;
+  box-shadow:0 8px 28px rgba(0,0,0,.5);text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:pre-wrap;}
+/* Контролы воспроизведения */
+#playbackUI{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:8;
+  display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 14px;pointer-events:none;}
+#playbackUI[hidden]{display:none;}
+/* Полоса перемотки: текущее время — ползунок — общая длительность */
+.playback-seek{display:flex;align-items:center;gap:10px;width:min(680px,100%);pointer-events:auto;
+  background:rgba(10,14,20,.78);border:1px solid rgba(255,255,255,.18);border-radius:12px;
+  padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.45);}
+.playback-time{font-size:11.5px;color:var(--dim);min-width:36px;text-align:center;
+  font-variant-numeric:tabular-nums;flex:0 0 auto;}
+/* Высота самого input — 24px, чтобы по полосе было удобно попадать пальцем;
+   сама дорожка остаётся тонкой (6px) и рисуется в псевдоэлементе. */
+#playbackSeek{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:24px;margin:0;
+  background:transparent;outline:none;touch-action:none;cursor:pointer;}
+#playbackSeek::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+  background:linear-gradient(to right,var(--acc) 0 var(--seek-pct,0%),rgba(255,255,255,.16) var(--seek-pct,0%) 100%);}
+#playbackSeek::-moz-range-track{height:6px;border-radius:3px;
+  background:linear-gradient(to right,var(--acc) 0 var(--seek-pct,0%),rgba(255,255,255,.16) var(--seek-pct,0%) 100%);}
+#playbackSeek::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--acc);border:2px solid #181b22;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5);margin-top:-6px;}
+#playbackSeek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);
+  border:2px solid #181b22;cursor:pointer;}
+.playback-controls{display:flex;gap:10px;pointer-events:auto;}
+.playback-btn{width:54px;height:54px;font-size:24px;color:#d8e5ee;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;}
+.playback-btn:hover{border-color:var(--acc);color:var(--acc);}
+.playback-btn svg{width:24px;height:24px;fill:currentColor;}
+/* Редактор реплея — панель в самом низу экрана, просмотру не мешает */
+#replayEditBackdrop{display:none !important;}
+#replayEditWin{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-width:none;
+  max-height:32vh;margin:0;border-radius:14px 14px 0 0;border-left:none;border-right:none;border-bottom:none;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;
+  display:none;flex-direction:column;}
+#replayEditWin.open{display:flex;transform:none;}
+/* Компактность: ужимаем стандартные отступы .win только внутри панели редактора */
+#replayEditWin h3{margin:0 0 6px;}
+#replayEditWin .win-sec{margin:0 0 8px;}
+#replayEditWin .win-sec:last-child{margin-bottom:0;}
+#replayEditWin .win-sec h4{margin:0 0 4px;}
+#replayEditWin button{padding:6px 10px;}
+#replayEditWin .win-row{margin-bottom:6px;}
+#replayEditWin .win-row:last-of-type{margin-bottom:0;}
+#replayEditWin .replay-edit-msg{padding:5px 6px;margin-bottom:6px;}
+#replayEditScrub{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;
+  background:rgba(255,255,255,.16);outline:none;}
+#replayEditScrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--acc);cursor:pointer;border:2px solid #181b22;}
+#replayEditScrub::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--acc);cursor:pointer;border:2px solid #181b22;}
+.replay-edit-msg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid rgba(255,255,255,.1);
+  border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,.04);}
+.replay-edit-msg input[type=text]{flex:1;min-width:120px;font:inherit;font-size:12.5px;color:var(--fg);
+  padding:7px 10px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;}
+.replay-edit-msg textarea{flex:1;min-width:120px;font:inherit;font-size:12.5px;color:var(--fg);
+  padding:7px 10px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;resize:vertical;}
+.replay-edit-msg input[type=number]{width:64px;font:inherit;font-size:12.5px;color:var(--fg);
+  padding:7px 8px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;}
+.replay-edit-msg select{font:inherit;font-size:12.5px;color:var(--fg);padding:7px 8px;border-radius:8px;
+  background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;max-width:110px;}
+.replay-edit-msg button{flex:0 0 auto;}
+/* Спиннер ожидания загрузки аудио на кнопке прослушивания */
+.spin{display:inline-block;width:14px;height:14px;vertical-align:-2px;
+  border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;
+  animation:spinRot .7s linear infinite;}
+@keyframes spinRot{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <div id="spd">0<small>км/ч</small></div>
+</div>
+<div id="toast" hidden></div>
+<div id="turnHud" hidden><span id="turnL"><svg viewBox="2 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M14 2 L2 12 L14 22 Z"/></svg></span><span id="turnR"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></span></div>
+<div id="loader">
+  <div class="box">
+    <div class="t">ЗАГРУЗКА</div>
+    <div id="track"><div id="fill"></div></div>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<button id="gearBtn" aria-label="Информация" title="Информация">?</button>
+
+<button id="recBtn" aria-label="Запись реплея" title="Запись реплея">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#ff3b3b"/></svg>
+</button>
+
+<button id="exBtn" aria-label="Упражнения" title="Упражнения"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+
+<div id="settingsBackdrop" class="win-backdrop"></div>
+<div id="settingsWin" class="win">
+  <h3>Информация<button id="settingsClose" aria-label="Закрыть">✕</button></h3>
+
+  <div class="win-sec">
+    <h4>Клавиатура (ПК)</h4>
+    <div class="win-note">
+      <b>W / S</b> — газ / тормоз и задний ход<br>
+      <b>A / D</b> — руль влево / вправо<br>
+      <b>Space</b> — ручник · <b>C</b> — вид (следом / салон)<br>
+      <b>Q / E</b> — левый / правый поворотник<br>
+      <b>X</b> — прозрачный кузов · <b>R</b> — сброс на старт<br>
+      <b>Стрелки</b> — повернуть камеру · <b>+ / −</b> — приблизить / отдалить<br>
+      <b>Esc</b> — закрыть окно
+    </div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Кнопки на экране</h4>
+    <div class="help-list">
+      <div class="help-row"><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 L21 15 L17.5 15 L17.5 19 L6.5 19 L6.5 15 L3 15 Z"/></svg></span><span><b>Газ</b> слева вверху — ехать вперёд (держать)</span></div>
+      <div class="help-row"><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 L3 9 L6.5 9 L6.5 5 L17.5 5 L17.5 9 L21 9 Z"/></svg></span><span><b>Тормоз</b> слева внизу — назад / задний ход</span></div>
+      <div class="help-row"><span class="help-slider"></span><span>Ползунок <b>руля</b> справа внизу</span></div>
+      <div class="help-row"><span class="help-ico"><svg viewBox="2 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M14 2 L2 12 L14 22 Z"/></svg></span><span><b>◀ Левый</b> поворотник</span></div>
+      <div class="help-row"><span class="help-ico"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></span><span><b>Правый ▶</b> поворотник</span></div>
+      <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle fill="none" cx="12" cy="12" r="3"/></svg></span><span><b>Глаз</b> — вид: следом / салон</span></div>
+      <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></span><span><b>Рамка</b> — прозрачный кузов</span></div>
+      <div class="help-row"><span class="help-ico">?</span><span><b>?</b> вверху справа — это окно</span></div>
+      <div class="help-row"><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span><b>▶</b> под ним — упражнения</span></div>
+    </div>
+    <div class="win-note" style="margin-top:8px">Палец/мышь по экрану — повернуть камеру, щипок — zoom</div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Скорость</h4>
+    <div class="win-row">
+      <label>Макс.</label>
+      <input type="range" id="setMaxSpeed" min="2" max="20" step="1" value="10">
+      <span class="val" id="setMaxSpeedV">10 км/ч</span>
+    </div>
+    <div class="win-note">Ограничение скорости вперёд и назад (км/ч)</div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Поддержка</h4>
+    <div class="win-btns">
+      <button id="adminBtn">Написать администратору @Eliseev_I_A</button>
+    </div>
+  </div>
+</div>
+
+<!-- Скрытое окно настроек: только долгое нажатие (2 с) на кнопку администратора -->
+<div id="secretBackdrop" class="win-backdrop"></div>
+<div id="secretWin" class="win">
+  <h3>Настройки<button id="secretClose" aria-label="Закрыть">✕</button></h3>
+  <div class="win-sec">
+    <div class="win-btns">
+      <button id="replayListBtn">Запись</button>
+    </div>
+  </div>
+  <div class="win-sec">
+    <div class="win-btns">
+      <button id="settingsMirrorBtn">Открыть настройки зеркал</button>
+    </div>
+  </div>
+</div>
+
+<div id="mirrorBackdrop" class="win-backdrop"></div>
+<div id="mirrorWin" class="win">
+  <h3>Зеркала<button id="mirrorClose" aria-label="Закрыть">✕</button></h3>
+
+  <div class="win-sec">
+    <h4>Рендер</h4>
+    <div class="win-row" style="justify-content:space-between">
+      <span style="font-size:12.5px">Обновление зеркал</span>
+      <button id="setMirRender" class="switch" role="switch" aria-checked="true" aria-label="Рендер зеркал" title="Выключить — для замера FPS без зеркал"><span class="knob"></span></button>
+    </div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Направление</h4>
+    <div class="win-row">
+      <label>Лев. Г</label>
+      <input type="range" id="setMirLY" min="-34" max="34" step="0.5" value="0">
+      <span class="val" id="setMirLYV">0°</span>
+    </div>
+    <div class="win-row">
+      <label>Лев. В</label>
+      <input type="range" id="setMirLP" min="-20" max="20" step="0.5" value="0">
+      <span class="val" id="setMirLPV">0°</span>
+    </div>
+    <div class="win-row">
+      <label>Прав. Г</label>
+      <input type="range" id="setMirRY" min="-34" max="34" step="0.5" value="0">
+      <span class="val" id="setMirRYV">0°</span>
+    </div>
+    <div class="win-row">
+      <label>Прав. В</label>
+      <input type="range" id="setMirRP" min="-20" max="20" step="0.5" value="0">
+      <span class="val" id="setMirRPV">0°</span>
+    </div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Отражение</h4>
+    <div class="win-row">
+      <label>Качество</label>
+      <input type="range" id="setMirRes" min="256" max="4096" step="256" value="1024">
+      <span class="val" id="setMirResV">1024</span>
+    </div>
+    <div class="win-row">
+      <label>Обзор</label>
+      <input type="range" id="setMirFov" min="12" max="60" step="1" value="24">
+      <span class="val" id="setMirFovV">24°</span>
+    </div>
+    <div class="win-row">
+      <label>Сглажив.</label>
+      <input type="range" id="setMirMsaa" min="0" max="3" step="1" value="2">
+      <span class="val" id="setMirMsaaV">4×</span>
+    </div>
+    <div class="win-note">Качество и сглаживание требуют перезаписи текстуры (короткий фриз). Остальное применяется сразу</div>
+  </div>
+
+  <div class="win-sec">
+    <div class="win-btns">
+      <button id="setMirReset">Сброс зеркал (K)</button>
+    </div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Позиция камеры салона (Z)</h4>
+    <div class="win-row">
+      <label>Смещ. Z</label>
+      <input type="range" id="setCockpitZ" min="0" max="20" step="1" value="5">
+      <span class="val" id="setCockpitZV">5 см</span>
+    </div>
+    <div class="win-note">Смещение камеры вперёд/назад относительно руля (см)</div>
+  </div>
+</div>
+
+<div id="driveCtrl">
+  <!-- Левая сторона: педали вперёд/назад вместо ползунка -->
+  <button class="dv-btn dv-pedal" id="dvGas" aria-label="Газ (вперёд)" style="left:max(16px,env(safe-area-inset-left,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 L21 15 L17.5 15 L17.5 19 L6.5 19 L6.5 15 L3 15 Z"/></svg></button>
+  <button class="dv-btn dv-pedal" id="dvBrake" aria-label="Тормоз (назад)" style="left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 L3 9 L6.5 9 L6.5 5 L17.5 5 L17.5 9 L21 9 Z"/></svg></button>
+  <button class="dv-btn dv-view" id="dvView" aria-label="Переключить вид" style="left:calc(96px + env(safe-area-inset-left,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle fill="none" cx="12" cy="12" r="3"/></svg></button>
+  <button class="dv-btn dv-xray" id="dvXray" aria-label="Прозрачность кузова" style="left:calc(96px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+
+  <!-- Правая сторона -->
+  <button class="dv-btn dv-blink" id="dvBlinkL" aria-label="Левый поворотник" style="right:calc(86px + env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));"><svg viewBox="2 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M14 2 L2 12 L14 22 Z"/></svg></button>
+  <button class="dv-btn dv-blink" id="dvBlinkR" aria-label="Правый поворотник" style="right:max(16px,env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></button>
+  <div class="dv-slider-wrap" style="right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));">
+    <div class="dv-slider" id="dvSlider" role="slider" aria-label="Руль" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <div class="dv-slider-h" id="dvSliderH"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Playback UI overlay -->
+<div id="replayMsg" hidden></div>
+<div id="playbackUI" hidden>
+  <div class="playback-controls">
+    <button id="playbackPause" class="playback-btn" aria-label="Пауза"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button id="playbackStop" class="playback-btn" aria-label="Остановить"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+  </div>
+  <div class="playback-seek">
+    <span class="playback-time" id="playbackCur">0:00</span>
+    <input type="range" id="playbackSeek" min="0" max="0" step="0.01" value="0" aria-label="Позиция воспроизведения">
+    <span class="playback-time" id="playbackDur">0:00</span>
+  </div>
+</div>
+
+<div id="replayBackdrop" class="win-backdrop"></div>
+<div id="replayWin" class="win">
+  <h3>Сохранённые реплеи<button id="replayClose" aria-label="Закрыть">✕</button></h3>
+  <div class="win-row" style="justify-content:space-between;margin-bottom:10px">
+    <span style="font-size:12.5px">Кнопка записи</span>
+    <button id="recBtnSwitch" class="switch" role="switch" aria-checked="false" aria-label="Кнопка записи" title="Показывать кнопку ● на экране"><span class="knob"></span></button>
+  </div>
+  <div class="win-sec">
+    <h4>Руль</h4>
+    <div class="win-row">
+      <label>Поворот</label>
+      <input type="range" id="setSteerTime" min="0.2" max="2" step="0.1" value="0.5">
+      <span class="val" id="setSteerTimeV">0.5 с</span>
+    </div>
+    <div class="win-note">Время поворота колёс от края до края с клавиатуры (с)</div>
+  </div>
+  <div id="replayList" style="max-height:60vh; overflow-y:auto;"></div>
+  <div class="win-btns" style="margin-top:10px">
+    <button id="replayImportBtn">Загрузить из файла</button>
+  </div>
+  <div class="win-note">Клик — воспроизвести. Кнопка ✎ — редактировать. ⬇ — скачать запись файлом.</div>
+</div>
+<input type="file" id="replayFileInput" accept="application/json,.json" hidden>
+
+<div id="exBackdrop" class="win-backdrop"></div>
+<div id="exWin" class="win">
+  <h3>Упражнения<button id="exClose" aria-label="Закрыть">✕</button></h3>
+  <div id="exList" style="max-height:60vh; overflow-y:auto;"></div>
+</div>
+
+<div id="voiceLoadBackdrop" class="win-backdrop"></div>
+<div id="voiceLoadWin" class="win" style="width:min(300px,90vw);text-align:center">
+  <h3 style="justify-content:center">Загрузка озвучки</h3>
+  <div id="voiceLoadTrack" style="height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden">
+    <div id="voiceLoadFill" style="height:100%;width:0%;background:var(--acc);transition:width .2s"></div>
+  </div>
+  <div id="voiceLoadMsg" class="win-note" style="margin-top:8px">Подготовка…</div>
+</div>
+
+<div id="replayEditBackdrop" class="win-backdrop"></div>
+<div id="replayEditWin" class="win">
+  <h3><span id="replayEditTitle">Редактор записи</span><button id="replayEditClose" aria-label="Закрыть">✕</button></h3>
+  <div class="win-sec">
+    <div class="win-row" style="gap:8px">
+      <input type="text" id="replayEditName" maxlength="60" title="Имя записи" style="flex:1;font:inherit;font-size:12.5px;color:var(--fg);padding:7px 10px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;">
+      <button id="replayEditRename" title="Переименовать запись" style="flex:0 0 auto">Переименовать</button>
+    </div>
+  </div>
+  <div class="win-sec">
+    <h4>Монтаж</h4>
+    <div class="win-btns">
+      <button id="replayEditTrimStart" title="Удалить всё до текущего момента">✂ Начало до текущего</button>
+      <button id="replayEditTrimEnd" title="Удалить всё после текущего момента">✂ Конец от текущего</button>
+    </div>
+    <div class="win-btns" style="margin-top:8px">
+      <button id="replayEditContinue" title="Поставить машину в текущий кадр и дописать езду в эту же запись">⏺ Продолжить запись отсюда</button>
+    </div>
+    <div class="win-note">Обрезка применяется кнопкой <b>Сохранить</b> ниже. Продолжение: редактор закроется, едете как обычно, стоп — кнопкой ●, дописанное ляжет в ту же запись.</div>
+  </div>
+  <div class="win-sec">
+    <h4>Кадр <span id="replayEditTime" style="color:var(--fg)">0.0 / 0.0 с</span></h4>
+    <div class="win-row" style="gap:8px">
+      <button id="replayEditPlay" title="Предпросмотр">▶</button>
+      <input type="range" id="replayEditScrub" min="0" max="0" step="1" value="0" style="flex:1">
+    </div>
+  </div>
+  <div class="win-sec">
+    <h4>Новое сообщение в текущем моменте</h4>
+    <div class="win-row" style="gap:8px">
+      <textarea id="replayEditText" placeholder="Текст на экране…" maxlength="250" rows="2" style="flex:1;font:inherit;font-size:12.5px;color:var(--fg);padding:7px 10px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;resize:vertical;"></textarea>
+    </div>
+    <div class="win-row" style="gap:8px;margin-top:8px">
+      <textarea id="replayEditSpeech" placeholder="Озвучить текст" maxlength="500" rows="2" style="flex:1;font:inherit;font-size:12.5px;color:var(--fg);padding:7px 10px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;resize:vertical;"></textarea>
+      <button id="replayEditHear" title="Прослушать" style="flex:0 0 auto;align-self:flex-start">🔊</button>
+    </div>
+    <div class="win-row" style="margin-top:8px">
+      <label style="flex:0 0 auto">Показ, с</label>
+      <input type="number" id="replayEditDur" min="0.5" max="60" step="0.5" value="3" style="width:70px;font:inherit;font-size:12.5px;color:var(--fg);padding:7px 8px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;">
+      <select id="replayEditVoice" title="Голос озвучки" style="font:inherit;font-size:12.5px;color:var(--fg);padding:7px 8px;border-radius:8px;background:#22262e;border:1px solid rgba(255,255,255,.14);outline:none;">
+        <option value="command">команда</option>
+        <option value="comment">коммент.</option>
+      </select>
+      <button id="replayEditAdd" style="flex:1">＋ Вставить здесь</button>
+    </div>
+  </div>
+  <div class="win-sec">
+    <h4>Сообщения (<span id="replayEditCount">0</span>)</h4>
+    <div id="replayEditMsgs" style="max-height:10vh;overflow-y:auto;"></div>
+  </div>
+  <div class="win-sec">
+    <div class="win-btns">
+      <button id="replayEditSave">Сохранить</button>
+      <button id="replayEditExit">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/babylon.js"></script>
+<script src="vendor/babylonjs.loaders.min.js"></script>
+<script>
+// Модель можно переключить адресом: index.html?model=auto/other.glb
+// Надстройки модели лежат рядом: auto/other.glb → auto/other.cfg.js
+// (см. auto/car.cfg.js — там описан весь формат). Явный путь: ?model=...&cfg=...
+// По умолчанию — auto/car.glb.
+const MODEL = new URLSearchParams(location.search).get("model") || "auto/car.glb";
+const MODEL_CFG = new URLSearchParams(location.search).get("cfg") || MODEL.replace(/\.glb(\?.*)?$/i, ".cfg.js");
+const ENV_URL = "vendor/environmentSpecular.env";
+// Декодер meshopt: модель сжата EXT_meshopt_compression, скрипт декодера
+// подгружается лениво при первом декодировании буферов (локальная копия).
+if (BABYLON.MeshoptCompression && BABYLON.MeshoptCompression.Configuration) {
+  BABYLON.MeshoptCompression.Configuration.decoder = { url: "vendor/meshopt_decoder.js" };
+}
+
+// Пределы зума. Объявлены до создания камеры: ниже они сразу идут в
+// lowerRadiusLimit, а обращение к const до инициализации уронило бы страницу.
+// Салон ограничен углом обзора по вертикали, остальные виды — дистанцией;
+// свободная камера берёт те же границы из RadiusLimit.
+const CAM_FOV_MIN = 20 * Math.PI / 180;           // 20°  — узкий обзор, приближение
+const CAM_FOV_MAX = 130 * Math.PI / 180;        // 130° — широкий обзор, отдаление
+const CAM_DIST_MIN = 3.2;                       // м, ближе не подъехать
+const CAM_DIST_MAX = 120;                      // м, дальше не отъехать
+// Скорость обзора в салоне при перетаскивании, кратно «палец тянет точку».
+// 1 — угол поворота точно равен угловому смещению точки на экране; больше —
+// быстрее (удобнее на телефоне, где полный обзор одним пальцем не прокрутить).
+const LOOK_DRAG_SCALE = 1;
+
+const canvas = document.getElementById("view");
+
+// isMobile остался только для фильтрации зеркал (mirror.js); качество везде как на ПК.
+const isMobile = ((window.Telegram && window.Telegram.WebApp && /ios|android/i.test(window.Telegram.WebApp.platform || ""))) ||
+  (window.matchMedia && window.matchMedia("(pointer:coarse)").matches) ||
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:false }, true);
+// Кап DPR общий: не рендерим выше 1.5× CSS (избегаем 4-9× пикселей)
+const dpr = window.devicePixelRatio || 1;
+const capped = Math.min(dpr, 1.5);
+engine.setHardwareScalingLevel(1.0 / capped);
+
+// ── разрешение фиксировано ─────────────────────────────────────────
+// Никакого авто-качества: скейлинг всегда 1 (базовый кап DPR выше).
+// engine.setHardwareScalingLevel(1.0 / capped) строкой выше — это и есть фикс.
+
+const scene = new BABYLON.Scene(engine);
+const SKY_COLOR = new BABYLON.Color3(0.55, 0.72, 0.94);
+scene.clearColor = new BABYLON.Color4(SKY_COLOR.r, SKY_COLOR.g, SKY_COLOR.b, 1);
+scene.useRightHandedSystem = false;
+
+const ip = scene.imageProcessingConfiguration;
+ip.toneMappingEnabled = true;
+ip.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+ip.exposure = 1.15;
+ip.contrast = 1.08;
+
+const cam = new BABYLON.ArcRotateCamera("cam", -Math.PI / 2, 1 * Math.PI / 180, CAM_DIST_MAX, new BABYLON.Vector3(0, 0.7, 0), scene);
+cam.attachControl(canvas, true);
+cam.lowerRadiusLimit = CAM_DIST_MIN;
+cam.upperRadiusLimit = CAM_DIST_MAX;
+cam.lowerBetaLimit = 1 * Math.PI / 180;       // 1° — почти сверху
+cam.upperBetaLimit = 89 * Math.PI / 180;        // 89° — почти горизонт
+cam.wheelDeltaPercentage = 0.02;
+cam.pinchDeltaPercentage = 0.02;
+cam.panningSensibility = 0;
+
+const hemi = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
+hemi.intensity = 0.75;
+hemi.groundColor = new BABYLON.Color3(0.32, 0.33, 0.38);
+
+// Солнце сверху. Направление задаёт ход лучей, поэтому у солнца на высоте 79°
+// вектор почти вертикальный: наклон 11° вбок оставлен намеренно — при строго
+// вертикальном свете тень ложится ровно под машиной и кузов читается плоско,
+// а боковой уход даёт теням форму и показывает, где у машины крылья.
+const sun = new BABYLON.DirectionalLight("sun", new BABYLON.Vector3(-0.15, -1, 0.13), scene);
+sun.position = new BABYLON.Vector3(2, 14, -2);
+sun.intensity = 2.3;
+
+
+
+// мягкий свет внутри салона — включается только в режиме «салон» (см. applyCamMode)
+const cabin = new BABYLON.PointLight("cabin", new BABYLON.Vector3(0, 0, 0), scene);
+cabin.diffuse = new BABYLON.Color3(1, 0.96, 0.9);
+cabin.range = 5;
+cabin.intensity = 0;
+
+// environment for PBR reflections (car paint is metallic)
+try {
+  scene.environmentTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(ENV_URL, scene);
+  scene.environmentIntensity = 0.85;
+} catch (e) {}
+ 
+ // небо: градиентный купол
+const skyTex = new BABYLON.DynamicTexture("sky", { width:32, height:512 }, scene, true);
+skyTex.hasAlpha = false;
+{
+  const g = skyTex.getContext();
+  const grd = g.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0.00, "#4e565f");
+  grd.addColorStop(0.46, "#8fa3b3");
+  grd.addColorStop(0.50, "#cfe4f7");
+  grd.addColorStop(0.56, "#7ba8e4");
+  grd.addColorStop(1.00, "#2f6fca");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 32, 512);
+  skyTex.update();
+}
+const skyMat = new BABYLON.StandardMaterial("skyMat", scene);
+skyMat.backFaceCulling = false;
+skyMat.disableLighting = true;
+skyMat.diffuseColor = new BABYLON.Color3(0, 0, 0);
+skyMat.specularColor = new BABYLON.Color3(0, 0, 0);
+skyMat.emissiveTexture = skyTex;
+const sky = BABYLON.MeshBuilder.CreateSphere("sky", { diameter:4000, segments:24, sideOrientation:BABYLON.Mesh.BACKSIDE }, scene);
+sky.material = skyMat;
+sky.infiniteDistance = true;
+sky.isPickable = false;
+sky.fogEnabled = false;
+
+const GROUND_SIZE = 400;
+const TILE = 8;
+
+// Плоскость земли (400 м — достаточно за горизонт, дымка скроет край).
+cam.maxZ = 200;
+
+const ground = BABYLON.MeshBuilder.CreateGround("ground", { width:GROUND_SIZE, height:GROUND_SIZE, subdivisions:1 }, scene);
+const gm = new BABYLON.StandardMaterial("gm", scene);
+gm.specularColor = new BABYLON.Color3(0.04, 0.04, 0.05);
+gm.diffuseColor = new BABYLON.Color3(0.85, 0.85, 0.88);
+ground.material = gm;
+
+
+// асфальт: как в simulator2 — 256x256, простой шум, без анизотропии
+const groundTex = new BABYLON.DynamicTexture("ground", { width:256, height:256 }, scene, true);
+groundTex.hasAlpha = false;
+groundTex.wrapU = groundTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+groundTex.uScale = groundTex.vScale = GROUND_SIZE / 4;
+{
+  const g = groundTex.getContext();
+  g.fillStyle = "rgb(85,85,85)";
+  g.fillRect(0, 0, 256, 256);
+  // 1px шум
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, v = 85 + (Math.random() * 30 - 15);
+    g.fillStyle = "rgb(" + (v | 0) + "," + (v | 0) + "," + (v | 0) + ")";
+    g.fillRect(x, y, 1, 1);
+  }
+  // круги (пятна) — под новый базовый 70
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 1.5 + Math.random() * 4, v = 70 + (Math.random() * 30 - 15);
+    g.fillStyle = "rgba(" + (v | 0) + "," + (v | 0) + "," + (v | 0) + ",0.45)";
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // линии (трещины) — чуть темнее базы
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, l = 14 + Math.random() * 40, a = Math.random() * Math.PI;
+    g.strokeStyle = "rgba(40,40,40,0.35)";
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  groundTex.update();
+}
+gm.diffuseTexture = groundTex;
+
+// Редактирование карты вынесено в независимое приложение editor.html.
+// Здесь карта только отображается и участвует в физике через map.js.
+
+const fill = document.getElementById("fill");
+const msg = document.getElementById("msg");
+const loader = document.getElementById("loader");
+const spdEl = document.getElementById("spd");
+
+
+let meshes = [];
+let ready = false;
+
+// ===================== вождение =====================
+// Модель: вперёд −Z, вверх +Y, +X — левая сторона, ось колёс X.
+const CAR = {
+  root: null,
+  wheels: [],
+  steerWheel: null,   // узел руля в салоне
+  steerWheelBase: null, // исходный поворот узла руля
+  steerWheelAxis: null, // ось вращения руля в локальной системе узла
+  steerWheelTurns: 1.5, // оборотов руля на полный отворот колёс в каждую сторону
+  v: 0,            // м/с, + = вперёд
+  yaw: 0,          // рад, + = налево
+  steer: 0,        // текущий угол поворота колёс, + = налево
+  y: 0,            // высота опоры под кузовом, м (0 = ровная земля)
+  vy: 0,           // вертикальная скорость, для падений и спусков
+  lift: 0,         // высота подъёма кузова над землёй
+  track: 1.42,     // ширина колеи, м (половина идёт в опорные точки)
+  maxSpeed: 10/3.6, // 10 км/ч
+  maxReverse: 10/3.6, // как вперёд
+  accel: 2,        // разгон на газу, м/с²
+  reverseAccel: 2, // разгон задним ходом, м/с²
+  brake: 18,       // ручник (резкая остановка), м/с²
+  grip: 11,
+  wheelbase: 2.75,
+  wheelR: 0.32,
+  rearZ: 1.37,      // расстояние от центра кузова до задней оси, м (замеряется по модели)
+  // Геометрия разворота, как в первом приложении: угол выводится из диаметра
+  // разворота по формуле atan(колеиная база / радиус дуги) и не зависит от
+  // скорости — иначе на быстром ходу машину разворачивает заметно шире.
+  turnDiameter: 10.5,   // диаметр разворота по внешней кромке, м
+  width: 1.74,          // ширина кузова, м (замер по модели в локальных осях)
+  length: 4.35,         // длина кузова, м (замер по модели в локальных осях)
+  halfW: 0.98,         // полугабарит по X от реального центра кузова, м
+  halfL: 2.22,         // полугабарит по Z от реального центра кузова, м
+  cornerR: 0.6,        // скругление углов кузова для столкновений, м
+  bodyCx: 0,            // центр кузова по X в локальных осях, м
+  bodyCz: 0,            // центр кузова по Z в локальных осях, м
+  turnRadius: 4.38,     // радиус дуги = (turnDiameter − width) / 2
+  maxSteer: 0.56,       // предельный угол колёс, рад (~32°)
+  steerLockToLock: 0.5, // секунд на поворот руля от края до края (ползунок в настройках)
+  camYaw: 0, camPitch: 1 * Math.PI / 180, camDist: CAM_DIST_MAX,
+  camFov: 1.45,    // угол обзора салона, рад (~83° по вертикали)
+  cockpitZOffset: 0.05, // смещение камеры салона по Z (м), настраивается в настройках
+  mode: 0,           // 0 следом · 1 салон · 2 свободная
+  eye: null,         // точка обзора в локальной системе кузова (заполняется по модели)
+  lookYaw: 0, lookPitch: 0,       // текущее смещение взгляда в салоне
+  lookYawTarget: 0, lookPitchTarget: 0,  // целевое смещение для интерполяции
+  idle: performance.now(),
+};
+
+// Режимы камеры: «следом» и «салон». Индекс 2 («свободная») оставлен
+// для совместимости и в езде недостижим.
+const CAM_MODES = ["следом", "салон", "свободная"];
+const CAM_DRIVE_MODES = 2;   // в езде доступны только «следом» и «салон»
+const COCKPIT_PITCH = 0.16;   // базовый наклон взгляда вниз, рад
+
+const keys = Object.create(null);
+
+// Сенсорный руль и поворотники живут в drive-control.js, но читаются отсюда,
+// поэтому объявляем их в общей лексической области обоих скриптов.
+let touchSteerEnabled = false, touchSteerAngle = 0;
+let touchThrottle = 0;  // -1..1: вертикальный ползунок (газ/тормоз)
+let blinkerLeft = false, blinkerRight = false;
+
+const CONTROL_KEYS = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","KeyC","KeyR","KeyX"]);
+addEventListener("keydown", (e) => {
+  // Ввод в поля (текст сообщения редактора и т.п.) — не перехватываем:
+  // иначе preventDefault ниже съедает пробел/WASD/стрелки при наборе текста.
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  // Фокус на панели редактора реплея — все игровые хоткеи молчат
+  // (Esc обрабатывает сам редактор).
+  if (t && t.closest && t.closest("#replayEditWin")) return;
+  if (CONTROL_KEYS.has(e.code)) e.preventDefault();
+  if (e.code === "KeyK") fullMirrorReset();
+  keys[e.code] = true;
+  if (e.code === "KeyC") toggleCam();
+  if (e.code === "KeyR") resetCar();
+  if (e.code === "KeyX" && typeof toggleXray === "function") toggleXray();
+});
+addEventListener("keyup", (e) => { keys[e.code] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+// Режимы камеры: следом → салон → свободная. attachedToElement надёжнее detachControl:
+// он гасит и inputs камеры.
+// Модель внешняя: внутренних поверхностей у неё нет, и из салона виден только
+// односторонний кузов — с выключенным отсечением задних граней он читается как интерьер.
+let twoSidedSaved = null;
+function setTwoSided(on) {
+  if (on && !twoSidedSaved) {
+    twoSidedSaved = new Map();
+    for (const m of meshes) {
+      for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) {
+        if (!mt || twoSidedSaved.has(mt)) continue;
+        twoSidedSaved.set(mt, [mt.backFaceCulling, mt.twoSidedLighting]);
+        mt.backFaceCulling = false;
+        mt.twoSidedLighting = true;
+      }
+    }
+  } else if (!on && twoSidedSaved) {
+    for (const [mt, v] of twoSidedSaved) { mt.backFaceCulling = v[0]; mt.twoSidedLighting = v[1]; }
+    twoSidedSaved = null;
+  }
+}
+
+// Прогрев шейдеров салона. setTwoSided() меняет twoSidedLighting у всех
+// материалов, а это отдельный define (TWOSIDEDLIGHTING) и компиляция шейдера.
+// На iPhone компиляция синхронная: первое переключение вида заметно вешало
+// главный поток, и быстрые нажатия по педалям в этот момент «съедались».
+// Двусторонний вариант собираем заранее, в фоне сразу после загрузки:
+// Babylon кэширует эффект по defines, поэтому переключение берёт готовый.
+let cockpitShadersWarmed = false;
+function prewarmCockpitShaders() {
+  if (cockpitShadersWarmed || !meshes.length) return;
+  cockpitShadersWarmed = true;
+  // Материал -> один его меш: остальные меши с тем же материалом дают тот же
+  // эффект, а лишние вызовы только удлиняют прогрев.
+  const byMat = new Map();
+  for (const m of meshes) {
+    for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) {
+      // MultiMaterial и прочие без этих полей: у них свои субматериалы,
+      // а setTwoSided() их тоже не трогает — пропускаем.
+      if (!mt || byMat.has(mt) || !("twoSidedLighting" in mt) || typeof mt.forceCompilation !== "function") continue;
+      byMat.set(mt, m);
+    }
+  }
+  // Компилируем НА КЛОНАХ: оригинальные материалы не трогаем, поэтому
+  // прогрев не конфликтует с переключением вида и не меняет картинку.
+  // Babylon кэширует эффект по defines — оригинал потом возьмёт готовый.
+  const jobs = [...byMat];
+  const started = performance.now();
+  let jobIdx = 0;
+  const next = () => {
+    // Общий бюджет: если драйвер компилирует слишком долго — не растягиваем
+    // прогрев на минуту, остальное соберётся при первом входе в салон.
+    if (jobIdx >= jobs.length || performance.now() - started > 6000) return;
+    const [src, mesh] = jobs[jobIdx++];
+    let clone = null, done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (clone) { try { clone.dispose(false, false); } catch (e) {} clone = null; }
+      setTimeout(next, 32);   // разносим компиляции по кадрам
+    };
+    try {
+      clone = src.clone(src.name + "_warm");
+      clone.backFaceCulling = false;
+      clone.twoSidedLighting = true;
+      clone.forceCompilation(mesh, finish);
+      // Страховка: при ошибке компиляции callback может не прийти.
+      setTimeout(finish, 2500);
+    } catch (e) { finish(); }
+  };
+  next();
+}
+
+// На виде из салона стёкла только мешают: гасим сами панели (прозрачность 100%),
+// рамы остаются — они часть кузова. Возвращаем при выходе из режима.
+let glassOff = null;
+function setGlassOff(on) {
+  if (on && !glassOff) {
+    glassOff = meshes.filter(m => rx((CAR_MODEL && CAR_MODEL.glass) || "windscreen|window|glass").test(m.name));
+    for (const m of glassOff) m.isVisible = false;
+  } else if (!on && glassOff) {
+    for (const m of glassOff) m.isVisible = true;
+    glassOff = null;
+  }
+}
+
+function applyCamMode() {
+  const m = CAR.mode;
+  if (typeof syncDvView === "function") syncDvView();
+  // салон — отдельная камера, привязанная к кузову; орбитальная нужна в двух
+  // остальных режимах и мышь получает только в свободном
+  scene.activeCamera = m === 1 ? cockpit : cam;
+  if (m === 2) { cam.attachControl(canvas, true); cam.inputs.attachedToElement = true; }
+  else { cam.detachControl(true); cam.inputs.attachedToElement = false; }
+  // салон освещён только изнутри: снаружи свет не нужен и портил бы вид
+  cabin.intensity = m === 1 ? 0.85 : 0;
+  setTwoSided(m === 1);
+  setGlassOff(m === 1);
+  if (typeof setMirrorsActive === "function") setMirrorsActive(m === 1);
+  if (typeof syncIndicatorGlow === "function") syncIndicatorGlow();
+  CAR.idle = -1e9;
+}
+
+function toggleCam() {
+  // Ходим только по «следом» и «салон».
+  CAR.mode = CAR.mode === 1 ? 0 : 1;
+  applyCamMode();
+}
+
+// ===================== окно настроек =====================
+// Настройки вида, угла обзора кабины и четырёх ползунков зеркал. Зеркала пишем напрямую в mirrorEntries.
+const setWin = document.getElementById("settingsWin");
+const setBackdrop = document.getElementById("settingsBackdrop");
+const gearBtn = document.getElementById("gearBtn");
+const setCockpitZ = document.getElementById("setCockpitZ");
+const setCockpitZV = document.getElementById("setCockpitZV");
+const setMaxSpeed = document.getElementById("setMaxSpeed");
+const setMaxSpeedV = document.getElementById("setMaxSpeedV");
+const setSteerTime = document.getElementById("setSteerTime");
+const setSteerTimeV = document.getElementById("setSteerTimeV");
+
+// Ограничение скорости (км/ч): одно на вперёд и назад.
+function setMaxSpeedKmh(kmh) {
+  const v = Math.min(20, Math.max(2, Math.round(kmh)));
+  CAR.maxSpeed = v / 3.6;
+  CAR.maxReverse = v / 3.6;
+  return v;
+}
+
+// ползунки зеркал: [input, подпись, сторона, поле]
+let setSliderDrag = null;   // ползунок под пальцем: его не переписываем из syncSettings
+const mirSliders = [
+  ["setMirLY", "setMirLYV", "left", "yaw"],
+  ["setMirLP", "setMirLPV", "left", "pitch"],
+  ["setMirRY", "setMirRYV", "right", "yaw"],
+  ["setMirRP", "setMirRPV", "right", "pitch"],
+].map(([id, vid, side, field]) => ({
+  input: document.getElementById(id), val: document.getElementById(vid), side, field,
+}));
+
+function openSettings(o) {
+  setWin.classList.toggle("open", o);
+  setBackdrop.classList.toggle("open", o);
+  gearBtn.classList.toggle("on", o);
+  if (o) syncSettings();
+}
+
+// подтягиваем значения из состояния приложения в окно
+function syncSettings() {
+  // Cockpit Z offset
+  if (setCockpitZ !== setSliderDrag) {
+    const cm = Math.round((CAR.cockpitZOffset || 0) * 100);
+    setCockpitZ.value = cm;
+    setCockpitZV.textContent = cm + " см";
+  }
+  // Макс. скорость
+  if (setMaxSpeed && setMaxSpeed !== setSliderDrag) {
+    const kmh = Math.round((CAR.maxSpeed || 0) * 3.6);
+    setMaxSpeed.value = kmh;
+    setMaxSpeedV.textContent = kmh + " км/ч";
+  }
+  // Скорость руля (время от края до края)
+  if (setSteerTime && setSteerTime !== setSliderDrag) {
+    const sec = Math.round((CAR.steerLockToLock || 0.5) * 10) / 10;
+    setSteerTime.value = sec;
+    setSteerTimeV.textContent = sec.toFixed(1) + " с";
+  }
+  for (const s of mirSliders) {
+    if (s.input === setSliderDrag) continue;   // не дёргаем ползунок из-под пальца
+    const e = mirrorSide(s.side);
+    if (!e) continue;
+    const deg = +(e[s.field] * 180 / Math.PI).toFixed(1);
+    s.input.value = deg;
+    s.val.textContent = deg + "°";
+  }
+}
+
+function mirrorSide(side) {
+  if (typeof mirrorEntries === "undefined") return null;
+  for (const e of mirrorEntries) if (e.side === side) return e;
+  return null;
+}
+
+// Полный сброс зеркал к заводским: направление обоих зеркал,
+// качество 1024, обзор 24°, сглаживание 4×. Выключатель рендера не трогаем.
+function fullMirrorReset() {
+  for (const s of ["left", "right"]) {
+    const e = mirrorSide(s);
+    if (!e || typeof mirrorDefault !== "function") continue;
+    const d = mirrorDefault(s);
+    e.yaw = d.yaw;
+    e.pitch = d.pitch;
+  }
+  if (typeof mirrorRefreshDirs === "function") mirrorRefreshDirs();
+  if (typeof setMirrorRes === "function") setMirrorRes(1024);
+  if (typeof setMirrorFovDeg === "function") setMirrorFovDeg(24);
+  if (typeof setMirrorSamples === "function") setMirrorSamples(4);
+  syncSettings();
+  syncMirrorTunables();
+}
+
+gearBtn.addEventListener("click", () => openSettings(!setWin.classList.contains("open")));
+document.getElementById("settingsClose").addEventListener("click", () => openSettings(false));
+setBackdrop.addEventListener("click", () => openSettings(false));
+document.getElementById("replayListBtn")?.addEventListener("click", () => {
+  openSettings(false);
+  if (typeof window.Replay?.openList === "function") window.Replay.openList(true);
+});
+
+// ── окно зеркал: все настройки зеркал живут здесь ──
+const mirrorWin = document.getElementById("mirrorWin");
+const mirrorBackdrop = document.getElementById("mirrorBackdrop");
+function openMirrorWin(o) {
+  mirrorWin.classList.toggle("open", o);
+  mirrorBackdrop.classList.toggle("open", o);
+  if (o) { syncSettings(); syncMirrorTunables(); syncMirrorRenderBtn(); }
+}
+document.getElementById("settingsMirrorBtn")?.addEventListener("click", () => {
+  openSettings(false);
+  if (typeof openSecret === "function") openSecret(false);
+  openMirrorWin(true);
+});
+document.getElementById("adminBtn")?.addEventListener("click", () => {
+  if (adminHoldFired) { adminHoldFired = false; return; } // долгое нажатие — меню уже открыто
+  const url = "https://t.me/Eliseev_I_A";
+  try {
+    if (window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.openTelegramLink === "function") {
+      Telegram.WebApp.openTelegramLink(url);
+      return;
+    }
+  } catch (e) {}
+  try { window.open(url, "_blank", "noopener"); }
+  catch (e) { location.href = url; }
+});
+// Скрытое меню записи: открывается долгим нажатием (2 с) на кнопку администратора
+let adminHoldTimer = 0;
+let adminHoldFired = false;
+{
+  const adminBtnEl = document.getElementById("adminBtn");
+  const adminHoldClear = () => clearTimeout(adminHoldTimer);
+  adminBtnEl?.addEventListener("pointerdown", () => {
+    adminHoldFired = false;
+    clearTimeout(adminHoldTimer);
+    adminHoldTimer = setTimeout(() => {
+      adminHoldFired = true;
+      if (typeof openSecret === "function") openSecret(true);
+    }, 2000);
+  });
+  adminBtnEl?.addEventListener("pointerup", adminHoldClear);
+  adminBtnEl?.addEventListener("pointercancel", adminHoldClear);
+  adminBtnEl?.addEventListener("pointerleave", adminHoldClear);
+  adminBtnEl?.addEventListener("contextmenu", (e) => e.preventDefault());
+  addEventListener("blur", adminHoldClear);
+}
+document.getElementById("mirrorClose").addEventListener("click", () => openMirrorWin(false));
+mirrorBackdrop.addEventListener("click", () => openMirrorWin(false));
+
+// Кнопка on/off рендера зеркал (замер FPS без них). Состояние живёт в mirror.js.
+const setMirRender = document.getElementById("setMirRender");
+function syncMirrorRenderBtn() {
+  if (!setMirRender) return;
+  const on = typeof mirrorRenderEnabled === "undefined" || mirrorRenderEnabled;
+  setMirRender.classList.toggle("on", on);
+  setMirRender.setAttribute("aria-checked", on ? "true" : "false");
+}
+setMirRender.addEventListener("click", () => {
+  const on = typeof mirrorRenderEnabled !== "undefined" && mirrorRenderEnabled;
+  if (typeof setMirrorRenderEnabled === "function") setMirrorRenderEnabled(!on);
+  syncMirrorRenderBtn();
+});
+
+const setMirRes = document.getElementById("setMirRes");
+const setMirResV = document.getElementById("setMirResV");
+const setMirFov = document.getElementById("setMirFov");
+const setMirFovV = document.getElementById("setMirFovV");
+const setMirMsaa = document.getElementById("setMirMsaa");
+const setMirMsaaV = document.getElementById("setMirMsaaV");
+// Ползунок шлёт индекс, реальные сэмплы — степени двойки (0 = выкл).
+const MIR_MSAA_STEPS = [1, 2, 4, 8];
+const mirMsaaLabel = (s) => s <= 1 ? "Выкл" : s + "×";
+
+// подтягиваем крутилки отражения из mirror.js
+function syncMirrorTunables() {
+  if (typeof mirrorTunables !== "function") return;
+  const t = mirrorTunables();
+  if (setMirRes !== setSliderDrag) { setMirRes.value = t.res; setMirResV.textContent = t.res; }
+  if (setMirFov !== setSliderDrag) { setMirFov.value = t.fovDeg; setMirFovV.textContent = t.fovDeg + "°"; }
+  if (setMirMsaa && setMirMsaa !== setSliderDrag) {
+    const i = Math.max(0, MIR_MSAA_STEPS.indexOf(t.msaa));
+    setMirMsaa.value = i;
+    setMirMsaaV.textContent = mirMsaaLabel(MIR_MSAA_STEPS[i]);
+  }
+}
+setMirRes.addEventListener("input", () => {
+  const v = +setMirRes.value;
+  setMirResV.textContent = v;
+  if (typeof setMirrorRes === "function") setMirrorRes(v);
+});
+setMirFov.addEventListener("input", () => {
+  const v = +setMirFov.value;
+  setMirFovV.textContent = v + "°";
+  if (typeof setMirrorFovDeg === "function") setMirrorFovDeg(v);
+});
+setMirMsaa.addEventListener("input", () => {
+  const s = MIR_MSAA_STEPS[+setMirMsaa.value] || 1;
+  setMirMsaaV.textContent = mirMsaaLabel(s);
+  if (typeof setMirrorSamples === "function") setMirrorSamples(s);
+});
+
+// X-ray: прозрачный кузов (кнопка на нижней панели — dvXray)
+let xrayOn = false;
+const xrayBtn = document.getElementById("dvXray");
+const originalMaterials = new Map();
+let xrayMat = null;
+
+function getXrayMaterial() {
+  if (!xrayMat) {
+    xrayMat = new BABYLON.StandardMaterial("xrayMat", scene);
+    xrayMat.diffuseColor = new BABYLON.Color3(1, 1, 1);
+    xrayMat.alpha = 0.08;
+    xrayMat.backFaceCulling = false;
+    xrayMat.forceDepthWrite = false;
+    xrayMat.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+    xrayMat.separateCullingPass = true;
+    xrayMat.disableLighting = true;
+    xrayMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+  }
+  return xrayMat;
+}
+
+function toggleXray() {
+  xrayOn = !xrayOn;
+  if (xrayBtn) xrayBtn.classList.toggle("on", xrayOn);
+
+  const mat = getXrayMaterial();
+  const isIndicator = (m) => /indicator/i.test(m.name) || /indicator/i.test((m.parent && m.parent.name) || '');
+  // зеркала не трогаем: у них свой шейдер с RTT, он должен оставаться
+  const isMirror = (m) => typeof mirrorEntries !== "undefined" && mirrorEntries.some(e => e.mesh === m);
+  // колёса не делаем прозрачными (они крутятся/поворачиваются и должны быть видны)
+  const isWheel = (m) => {
+    if (!CAR.wheels) return false;
+    for (const w of CAR.wheels) {
+      if (w.spin && w.spin.getChildren().some(c => c === m || c.getChildren().includes(m))) return true;
+    }
+    return false;
+  };
+  const isEngine = (m) => CAR.engineMeshes && CAR.engineMeshes.includes(m);
+
+  if (xrayOn) {
+    for (const m of meshes) {
+      if (!m.material || isIndicator(m) || isMirror(m) || isWheel(m)) continue;
+      if (!originalMaterials.has(m)) originalMaterials.set(m, m.material);
+      m.material = mat;
+      m.renderingGroupId = 1;
+    }
+    // скрыть двигатель в X-ray режиме
+    for (const m of CAR.engineMeshes || []) m.isVisible = false;
+  } else {
+    for (const m of meshes) {
+      if (isIndicator(m) || isMirror(m) || isWheel(m)) continue;
+      const orig = originalMaterials.get(m);
+      if (orig) {
+        m.material = orig;
+        m.renderingGroupId = 0;
+        originalMaterials.delete(m);
+      }
+    }
+    // показать двигатель при выходе из X-ray
+    for (const m of CAR.engineMeshes || []) m.isVisible = true;
+  }
+}
+
+setCockpitZ.addEventListener("input", () => {
+  const cm = +setCockpitZ.value;
+  setCockpitZV.textContent = cm + " см";
+  CAR.cockpitZOffset = cm / 100; // см -> метры
+  if (cockpit) {
+    cockpit.position.z = (CAR.eye ? CAR.eye.z : 0) + CAR.cockpitZOffset;
+  }
+});
+
+setMaxSpeed.addEventListener("input", () => {
+  const kmh = setMaxSpeedKmh(+setMaxSpeed.value);
+  setMaxSpeedV.textContent = kmh + " км/ч";
+});
+
+setSteerTime.addEventListener("input", () => {
+  const sec = Math.min(2, Math.max(0.2, Math.round(+setSteerTime.value * 10) / 10));
+  CAR.steerLockToLock = sec;
+  setSteerTimeV.textContent = sec.toFixed(1) + " с";
+});
+
+for (const s of mirSliders) {
+  s.input.addEventListener("input", () => {
+    const deg = +s.input.value;
+    s.val.textContent = deg + "°";
+    const e = mirrorSide(s.side);
+    if (e) e[s.field] = deg * Math.PI / 180;
+    if (typeof mirrorRefreshDirs === "function") mirrorRefreshDirs();
+  });
+}
+
+// пока ползунок тянут, syncSettings не должен переписывать его значение
+for (const el of [setCockpitZ, setMaxSpeed, setSteerTime, ...mirSliders.map(s => s.input),
+    setMirRes, setMirFov, setMirMsaa]) {
+  el.addEventListener("pointerdown", () => { setSliderDrag = el; });
+}
+addEventListener("pointerup", () => { setSliderDrag = null; });
+addEventListener("pointercancel", () => { setSliderDrag = null; });
+
+document.getElementById("setMirReset").addEventListener("click", () => fullMirrorReset());
+
+// Скрытое окно настроек (только долгое нажатие на кнопку администратора)
+const secretWin = document.getElementById("secretWin");
+const secretBackdrop = document.getElementById("secretBackdrop");
+function openSecret(o) {
+  secretWin.classList.toggle("open", o);
+  secretBackdrop.classList.toggle("open", o);
+}
+document.getElementById("secretClose")?.addEventListener("click", () => openSecret(false));
+secretBackdrop?.addEventListener("click", () => openSecret(false));
+
+// настройки должны закрываться по Escape, как остальные окна
+addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && setWin.classList.contains("open")) {
+    e.preventDefault();
+    openSettings(false);
+  } else if (e.code === "Escape" && mirrorWin.classList.contains("open")) {
+    e.preventDefault();
+    openMirrorWin(false);
+  } else if (e.code === "Escape" && secretWin.classList.contains("open")) {
+    e.preventDefault();
+    openSecret(false);
+  }
+});
+
+function resetCar() {
+  if (!CAR.root) return;
+  CAR.v = 0; CAR.yaw = 0; CAR.steer = 0;
+  CAR.lookYaw = 0; CAR.lookPitch = 0;
+  CAR.lookYawTarget = 0; CAR.lookPitchTarget = 0;
+  CAR.y = 0; CAR.vy = 0;
+  // ориентация живёт в кватернионе (наклон по опоре), Euler оставляем нулевым
+  CAR.root.rotation.set(0, 0, 0);
+  if (!CAR.root.rotationQuaternion) CAR.root.rotationQuaternion = new BABYLON.Quaternion();
+  CAR.root.rotationQuaternion.copyFrom(BABYLON.Quaternion.Identity());
+  CAR.root.position.set(0, CAR.lift, 0);
+  for (const w of CAR.wheels) { w.angle = 0; w.spin.rotation.x = 0; w.steer.rotation.y = 0; }
+}
+
+let toastTimer = 0;
+function showToast(text, ms = 1500) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.hidden = true, 150);
+  }, ms);
+}
+window.showToast = showToast;
+
+// угол обзора салона: мышь — колесо, телефон — щипок
+function setCamFov(f) {
+  CAR.camFov = clamp(f, CAM_FOV_MIN, CAM_FOV_MAX);
+  if (cockpit) cockpit.fov = CAR.camFov;
+}
+
+// ручной облёт камеры мышью (в режимах «следом» и «салон»)
+let drag = false, lastX = 0, lastY = 0;
+const ptrs = new Map();   // активные указатели — по ним ловим щипок
+let pinch = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (CAR.mode === 2) return;
+  // двумя пальцами обзор не крутим — это щипок
+  drag = ptrs.size === 1;
+  lastX = e.clientX; lastY = e.clientY; CAR.idle = performance.now();
+});
+addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (CAR.mode === 1 && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    // раздвинули пальцы — приблизили
+    if (pinch > 0 && d > 0) setCamFov(CAR.camFov * (pinch / d));
+    pinch = d;
+    return;
+  }
+  // щипок в «следом»: там камера от мыши отцеплена, поэтому зум с сенсорного
+  // экрана не работал. Салон выше оставлен как был — угол обзора. В
+  // «свободной» щипок не трогаем: камерой управляет сама камера, свой зум у неё
+  // есть, и наша ветка только удваивала бы чувствительность.
+  if (CAR.mode === 0 && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch > 0 && d > 0) CAR.camDist = clamp(CAR.camDist * (pinch / d), CAM_DIST_MIN, CAM_DIST_MAX);
+    pinch = d;
+    return;
+  }
+  if (!drag) return;
+if (CAR.mode === 1) {
+    // Захват точки: палец «приклеивается» к месту, где взяли, и тянет картинку
+    // вместе с собой. Для поворота камеры должен равняться угловому
+    // смещению взятой точки на экране, и оно = dpx * 2*tan(fov/2)/height.
+    const k = 2 * Math.tan(CAR.camFov / 2) / Math.max(1, canvas.clientHeight) * LOOK_DRAG_SCALE;
+    CAR.lookYawTarget += (e.clientX - lastX) * k;
+    CAR.lookPitchTarget = clamp(CAR.lookPitchTarget - (e.clientY - lastY) * k, -0.45, 0.55);
+  } else {
+    CAR.camYaw -= (e.clientX - lastX) * 0.006;
+    CAR.camPitch = clamp(CAR.camPitch - (e.clientY - lastY) * 0.005, 1 * Math.PI / 180, 89 * Math.PI / 180);
+  }
+  lastX = e.clientX; lastY = e.clientY;
+  CAR.idle = performance.now();
+});
+const dropPointer = (e) => {
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = 0;
+  if (drag) CAR.idle = performance.now();
+  drag = false;
+};
+addEventListener("pointerup", dropPointer);
+addEventListener("pointercancel", dropPointer);
+addEventListener("blur", () => { ptrs.clear(); pinch = 0; drag = false; });
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  // Зум пропорционален величине прокрутки, а не её знаку: раньше каждый тик
+  // давал фиксированные ±8% (Math.sign), и колесо с частой посылкой событий
+  // (трекпад, high-res мыши) за один жест перемножало их десятки раз —
+  // камера улетала. Теперь шаг экспоненциальный от дельты, выбросы режем.
+  let d = e.deltaY;
+  if (e.deltaMode === 1) d *= 16;            // строки → пиксели
+  else if (e.deltaMode === 2) d *= innerHeight; // страницы → пиксели
+  d = clamp(d, -120, 120);
+  if (CAR.mode === 1) { setCamFov(CAR.camFov * Math.exp(d * 0.0009)); return; }
+  if (CAR.mode !== 0) return;
+  CAR.camDist = clamp(CAR.camDist * Math.exp(d * 0.0011), CAM_DIST_MIN, CAM_DIST_MAX);
+}, { passive:false });
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+const camTarget = new BABYLON.Vector3(0, 0, 0);
+const camTargetTmp = new BABYLON.Vector3();   // для LerpToRef без аллокаций
+const fwdVec = new BABYLON.Vector3();         // forward вектор машины (переиспользуется)
+let cockpit = null;   // камера салона, едет вместе с кузовом
+let camIntro = false; // интро-глайд при запуске (см. drive, режим 0)
+let camIntroBeta = false; // интро угла: 1° → 30° за те же 5 с
+let camIntroT0 = 0;
+const INTRO_BETA_FROM = 1 * Math.PI / 180;
+const INTRO_BETA_TO = 80 * Math.PI / 180;
+
+// ── опора под колёсами ───────────────────────────────────────────────
+// Земля — плоскость y=0, поэтому без map.js машина едет по ровному месту.
+// map.js подключает surfaceProbe: тот сообщает высоту поверхности
+// под точкой (эстакады), а obstacleProbe — где стоят бордюры и заборы.
+// surfaceProbe(x, z, fromY) → {y} | null
+// obstacleProbe(x, z, y) → true, если машину туда не пускать
+let surfaceProbe = null;
+let obstacleProbe = null;
+let objectTick = null;   // map.js обновляет конусы при езде
+let mirrorTick = null;   // mirror.js пересчитывает плоскости зеркал перед кадром
+
+const MAX_SLOPE = 0.62;   // круче — считаем стеной, ~36°
+// Перепад высот поперёк колеи, м: больше — бок эстакады, туда нельзя.
+// Усреднение опоры между настилом и землёй утопило бы колёса под текстуру,
+// поэтому такой шаг запрещаем: бордюр не пускает ни внутрь, ни наружу.
+// Перепад ВДОЛЬ уклона (подъём/спуск) сюда не входит — там едем свободно.
+const MAX_SIDE_SPREAD = 0.35;
+const GRAVITY = 9.8;
+const WHEEL_OFF = [[1, -1], [1, 1], [-1, -1], [-1, 1]];   // [±колея, ±вперёд]
+const upTarget = new BABYLON.Vector3(0, 1, 0);
+const carUp = new BABYLON.Vector3(0, 1, 0);
+const carRight = new BABYLON.Vector3(1, 0, 0);
+const carBack = new BABYLON.Vector3(0, 0, 1);
+const carQuat = new BABYLON.Quaternion();
+// gp — уклон вперёд, gq — уклон вбок: это те же pitch/roll, что в рабочем
+// проекте, только в виде наклона нормали вместо углов
+const supY = { y: 0, gp: 0, gq: 0, steep: 0, hit: true };
+
+// Опора под четырьмя колёсами — как в рабочем проекте: четыре рейкаста,
+// высота кузова это среднее четырёх контактов, наклон берётся из разницы их
+// высот. Отбрасывать слишком высокие точки и сглаживать наклон нельзя —
+// на гребне эстакады именно это уводит колеса под настил.
+function sampleSupport(x, z, fromY) {
+  const c = Math.cos(CAR.yaw), s = Math.sin(CAR.yaw);
+  const rx = c, rz = s, fx = s, fz = -c;   // правый и передний векторы в мире
+  const L = CAR.wheelbase / 2, T = CAR.track / 2;
+  const h = [0, 0, 0, 0];
+  let sumY = 0, n = 0;
+  for (let i = 0; i < 4; i++) {
+    const o = WHEEL_OFF[i];
+    const p = surfaceProbe ? surfaceProbe(x + rx * o[0] * T + fx * o[1] * L,
+                                          z + rz * o[0] * T + fz * o[1] * L, fromY) : null;
+    // промах — это ровная земля под точкой: земля бесконечная, пустоты быть не может
+    h[i] = p ? p.y : 0;
+    if (p) n++;
+    sumY += h[i];
+  }
+  if (!n) {                              // под колёсами вообще ничего — падать
+    supY.hit = false; supY.y = fromY; supY.steep = 0; supY.gp = 0; supY.gq = 0;
+    return supY;
+  }
+  supY.hit = true;
+  supY.y = sumY / 4;
+  // [0] правый задний, [1] правый передний, [2] левый задний, [3] левый передний
+  const rear = (h[0] + h[2]) / 2, front = (h[1] + h[3]) / 2;
+  const right = (h[0] + h[1]) / 2, left = (h[2] + h[3]) / 2;
+  supY.gp = (front - rear) / CAR.wheelbase;
+  supY.gq = (left - right) / CAR.track;
+  supY.steep = Math.atan(Math.hypot(supY.gp, supY.gq));
+  return supY;
+}
+
+// Кузов садится ровно на среднюю высоту контактов и доворачивается по плоскости
+// четырёх точек. На ровной земле базис даёт ровно rotation.y = -yaw, поэтому
+// ровный режим не меняется.
+function applySupport() {
+  const p = CAR.root.position;
+  const c = Math.cos(CAR.yaw), s = Math.sin(CAR.yaw);
+  // нормаль плоскости, проходящей через четыре контакта: минус уклон вперёд и
+  // вбок. Сглаживать нельзя — на стыках настила лаг ориентации топит колеса.
+  upTarget.set(-(s * supY.gp + c * supY.gq), 1, -(-c * supY.gp + s * supY.gq));
+  if (upTarget.y < 0.05) { upTarget.y = 0.05; upTarget.normalize(); }
+  carUp.copyFrom(upTarget);
+
+  // направление кузова, снятое с плоскости опоры
+  carBack.set(-Math.sin(CAR.yaw), 0, Math.cos(CAR.yaw));
+  carBack.subtractInPlace(carUp.scale(BABYLON.Vector3.Dot(carBack, carUp)));
+  if (carBack.lengthSquared() < 1e-6) carBack.set(0, 0, 1);
+  carBack.normalize();
+  BABYLON.Vector3.CrossToRef(carUp, carBack, carRight);
+  carRight.normalize();
+  BABYLON.Quaternion.RotationQuaternionFromAxisToRef(carRight, carUp, carBack, carQuat);
+  p.y = CAR.y + CAR.lift;
+  if (CAR.root.rotationQuaternion) CAR.root.rotationQuaternion.copyFrom(carQuat);
+  else CAR.root.rotationQuaternion = carQuat.clone();
+}
+
+function drive(dt, rawDt) {
+  // === REPLAY EDITOR: предпросмотр кадра — физика заморожена, только камера ===
+  if (typeof isEditing !== 'undefined' && isEditing) {
+    if (typeof editCameraTick === 'function') editCameraTick(dt);
+    else if (typeof window.Replay?.editTick === 'function') window.Replay.editTick(dt);
+    return;
+  }
+  // === REPLAY: кинематическое воспроизведение — телепорт по записи, физики нет ===
+  if (typeof replayTickWithPause === 'function' && (window.Replay?.isPlaying?.() || window.Replay?.isPaused?.())) {
+    if (!replayTickWithPause(rawDt ?? dt)) {
+      // реплей закончился или не активен — продолжаем нормальную езду
+    } else if (window.Replay?.isPaused?.()) {
+      // на паузе поза замирает, камера следует
+      if (typeof editCameraTick === 'function') editCameraTick(dt);
+      else if (typeof window.Replay?.editTick === 'function') window.Replay.editTick(dt);
+      return;
+    } else {
+      // поза уже в кадре (applyKinematicFrame), обновляем визуал и выходим
+      if (typeof kinematicVisualTick === 'function') kinematicVisualTick(dt);
+      else if (typeof window.Replay?.kinematicTick === 'function') window.Replay.kinematicTick(dt);
+      return;
+    }
+  }
+
+  // === REPLAY: запись ===
+  if (typeof captureFrame === 'function' && window.Replay?.isRecording?.()) {
+    captureFrame(performance.now());
+  }
+
+  // Входы: клавиатура/тач (игнорируются во время воспроизведения)
+  const gas = keys.KeyW ? 1 : 0;
+  const back = keys.KeyS ? 1 : 0;
+  const left = keys.KeyA ? 1 : 0;
+  const right = keys.KeyD ? 1 : 0;
+  const hand = keys.Space ? 1 : 0;
+
+  // Камера: стрелки в игровом цикле (плавно, не сбиваются другими клавишами)
+  // Во время реплея не трогаем камеру — она уже выставлена из кадра
+  if (!window.Replay?.isPlaying?.()) {
+    const step = 0.00875 * 60 * dt; // ~0.5°/s при 60fps, масштабируется по dt
+    if (keys.ArrowLeft) {
+      if (CAR.mode === 0) { CAR.camYaw -= step; CAR.idle = performance.now(); }
+      else if (CAR.mode === 1) CAR.lookYawTarget += step;
+      else cam.alpha -= step;
+    }
+    if (keys.ArrowRight) {
+      if (CAR.mode === 0) { CAR.camYaw += step; CAR.idle = performance.now(); }
+      else if (CAR.mode === 1) CAR.lookYawTarget -= step;
+      else cam.alpha += step;
+    }
+    if (keys.ArrowUp) {
+      if (CAR.mode === 0) CAR.camPitch = Math.max(1 * Math.PI / 180, CAR.camPitch - step);
+      else if (CAR.mode === 1) CAR.lookPitchTarget = Math.max(-Math.PI/2, CAR.lookPitchTarget - step);
+      else cam.beta = Math.max(cam.lowerBetaLimit, cam.beta - step);
+    }
+    if (keys.ArrowDown) {
+      if (CAR.mode === 0) CAR.camPitch = Math.min(89 * Math.PI / 180, CAR.camPitch + step);
+      else if (CAR.mode === 1) CAR.lookPitchTarget = Math.min(Math.PI/2, CAR.lookPitchTarget + step);
+      else cam.beta = Math.min(cam.upperBetaLimit, cam.beta + step);
+    }
+  }
+
+  const steerIn = left - right;
+
+  // Ползунок и колёса связаны 1:1: куда ведёт ползунок, там сразу стоят колёса,
+  // без рампы и догоняющего задерживающего шага. Раньше угол шёл к цели со
+  // скоростью CAR.steerLockToLock, и колёса заметно отставали от пальца — при
+  // резком довороте руль ещё доворачивал, когда машина уже входила в поворот.
+  // Полный отворот задан геометрией (CAR.maxSteer) и не гасится скоростью,
+  // поэтому радиус разворота одинаков на любом ходу.
+const maxSteer = CAR.maxSteer;
+  if (touchSteerEnabled) {
+    CAR.steer = touchSteerAngle;
+  } else if (window.Replay?.isPlaying?.()) {
+    // Во время реплея CAR.steer уже задан из кадра — не применяем рампу
+  } else {
+    // Клавиатура дискретна: A/D сразу дают полный отворот, поэтому рампа здесь
+    // лишь делает нажатие не мгновенным, зато отпускание возвращает руль в центр
+    // мягко. Темп — из настроек (CAR.steerLockToLock: секунд от края до края).
+    // Возврат к центру в 1.6 раза быстрее доворота.
+    const want = steerIn * maxSteer;
+    const steerRate = 2 * maxSteer / CAR.steerLockToLock;  // рад/с
+    const rate = (want === 0 ? steerRate * 1.6 : steerRate) * dt;
+    CAR.steer += clamp(want - CAR.steer, -rate, rate);
+  }
+
+  // ── аркадная продольная динамика ──
+  // Газ — плавный разгон до максимума, отпустил газ — плавное торможение
+  // до полной остановки. Никаких уклонов, качения и аэродинамики: в горку
+  // тянет так же, как по ровному, сама под горку не катится.
+  // Ручник (Space) — резкая остановка.
+  const ARCADE_COAST = 3.5;   // торможение на отпущенном газу, м/с²
+  const ARCADE_BRAKE = 8;     // тормоз (S по ходу движения), м/с²
+  // один шаг к цели темпом rate: приезжаем точно в цель, без недолёта
+  const approach = (v, target, rate) => v + clamp(target - v, -rate * dt, rate * dt);
+  let targetSpeed = 0;
+  const touchActive = Math.abs(touchThrottle) > 0.02;
+
+  if (touchActive) {
+    // Аналоговый газ: позиция педали → целевая скорость
+    // Кривая: в начале очень плавно (1 км/ч у порога), потом экспоненциально к максимуму
+    const absPos = Math.abs(touchThrottle);
+    const minSpeedKmh = 1 / 3.6;  // 1 км/ч в м/с
+    if (touchThrottle > 0) {
+      // Вперёд: от 1 км/ч до maxSpeed
+      // Используем степень 3 для плавного старта
+      const factor = Math.pow(absPos, 3);
+      targetSpeed = minSpeedKmh + factor * (CAR.maxSpeed - minSpeedKmh);
+    } else {
+      // Назад: от -1 км/ч до -maxReverse
+      const factor = Math.pow(absPos, 3);
+      targetSpeed = -(minSpeedKmh + factor * (CAR.maxReverse - minSpeedKmh));
+    }
+    // Тянемся к цели: разгон — темпом accel, сброс — темпом тормоза.
+    // Ручник — резко в ноль, как и на клавиатуре.
+    if (hand) CAR.v = approach(CAR.v, 0, CAR.brake);
+    else {
+      const rate = Math.abs(targetSpeed) > Math.abs(CAR.v) ? CAR.accel : ARCADE_BRAKE;
+      CAR.v = approach(CAR.v, targetSpeed, rate);
+    }
+  } else {
+    // Клавиатура: дискретный газ/тормоз
+    const throttle = gas - back;
+    if (hand) {
+      CAR.v = approach(CAR.v, 0, CAR.brake);   // ручник — резко
+    } else if (throttle > 0) {
+      CAR.v = approach(CAR.v, CAR.maxSpeed, CAR.accel);   // газ — разгон до максимума
+    } else if (throttle < 0) {
+      if (CAR.v > 0.1) CAR.v = approach(CAR.v, 0, ARCADE_BRAKE);   // тормоз
+      else CAR.v = approach(CAR.v, -CAR.maxReverse, CAR.reverseAccel);   // задний ход
+    } else {
+      CAR.v = approach(CAR.v, 0, ARCADE_COAST);   // отпустил — плавное торможение
+      if (Math.abs(CAR.v) < 0.05) CAR.v = 0;
+    }
+  }
+
+  CAR.v = clamp(CAR.v, -CAR.maxReverse, CAR.maxSpeed);
+
+  // траектория: модель велосипеда, ограниченная сцеплением (иначе на скорости
+  // машину закручивает сильнее, чем шины держат — получается занос)
+  let yawRate = (CAR.v / CAR.wheelbase) * Math.tan(CAR.steer);
+  const cap = (hand ? CAR.grip * 0.5 : CAR.grip) / Math.max(Math.abs(CAR.v), 2);
+  yawRate = clamp(yawRate, -cap, cap);
+  CAR.yaw += yawRate * dt;
+
+  // трансформ кузова
+  fwdVec.set(Math.sin(CAR.yaw), 0, -Math.cos(CAR.yaw));
+  const p = CAR.root.position;
+  const fwd = fwdVec;
+
+  // --- горизонтальный шаг с проверкой препятствий
+  // Ось поворота — задняя ось (как в первом приложении): задние колёса не
+  // рулят и не должны проскальзывать вбок, поэтому ведём по задней точке, а
+  // центр кузова получаем сносом на длину до задней оси. Раньше шаг шёл по
+  // центру, и задние колёса «протирались» в повороте на ~1.8 м/с.
+  // Движение проверяем до применения: рельеф (эстакады) и бордюры с забором
+  // должны останавливать машину, а не выталкивать её после проникновения.
+  if (Math.abs(CAR.v) > 1e-4) {
+    const yaw0 = CAR.yaw - yawRate * dt;      // курс до поворота
+    const f0x = Math.sin(yaw0), f0z = -Math.cos(yaw0);
+    const dx = f0x * CAR.v * dt, dz = f0z * CAR.v * dt;
+    // задняя ось едет по своей траектории, центр кузова добавляет снос
+    const rx = p.x - CAR.rearZ * f0x, rz = p.z - CAR.rearZ * f0z;
+    const tryMove = (ddx, ddz) => {
+      const tx = rx + ddx + CAR.rearZ * fwd.x, tz = rz + ddz + CAR.rearZ * fwd.z;
+      const supC = sampleSupport(tx, tz, CAR.y);
+      if (supC.steep > MAX_SLOPE) return "slope";
+      // Бок эстакады: одно колесо уже на настиле, другое ещё на земле.
+      // gq — уклон вбок, умноженный на колею даёт перепад поперёк машины.
+      // Как у конусов и бордюров: наружу (перепад не растёт) — выпускаем,
+      // иначе враскоряку встанет насмерть с обнулённой скоростью.
+      const spread = Math.abs(supC.gq) * CAR.track;
+      if (spread > MAX_SIDE_SPREAD) {
+        const curSup = sampleSupport(p.x, p.z, CAR.y);
+        const curSpread = Math.abs(curSup.gq) * CAR.track;
+        if (!(curSpread > 0 && spread <= curSpread + 1e-9)) return "wall";
+      }
+      if (obstacleProbe && obstacleProbe(tx, tz, CAR.y)) return "wall";
+      return { x: tx, z: tz };
+    };
+    let res = tryMove(dx, dz);
+    if (res === "slope" || res === "wall") {
+      // Упёрлись. Раньше тут стояло CAR.v = 0 и позиция не применялась вовсе,
+      // так что машина не могла соскользнуть вдоль забора и застревала, пока не
+      // включишь задний ход. Теперь пробуем скольжение: двигаемся по направлению,
+      // которое не заворачивает внутрь препятствия. Лобовая стена по-прежнему
+      // останавливает намертво — соскальзывать просто некуда.
+      const step = Math.hypot(dx, dz);
+      const cands = [[dx, 0], [0, dz], [dx, dz], [dx, -dz]];
+      for (const [ax, az] of cands) {
+        const len = Math.hypot(ax, az);
+        // только по текущему курсу и не меньше трети шага, иначе можно было бы
+        // «выползти» назад или поползти зигзагом
+        if (len < step * 0.35 || (ax * dx + az * dz) <= 0) continue;
+        const r = tryMove(ax, az);
+        if (r && r.x !== undefined) { res = r; break; }
+      }
+    }
+    if (res && res.x !== undefined) { p.x = res.x; p.z = res.z; }
+    else if (res === "slope") CAR.v *= 0.25;   // откос: газуем в пол почти без толку
+    else CAR.v = 0;
+  }
+
+  // --- вертикаль: кузов стоит на средней высоте четырёх контактов, без
+  // инерции и задержки — иначе на гребне эстакады колеса уходят под настил
+  const sup = sampleSupport(p.x, p.z, CAR.y);
+  if (sup.hit) {
+    CAR.y = sup.y; CAR.vy = 0;
+  } else {
+    CAR.vy -= GRAVITY * dt;
+    CAR.y += CAR.vy * dt;
+  }
+  applySupport();
+
+  // колёса
+  for (const w of CAR.wheels) {
+    w.angle -= CAR.v / CAR.wheelR * dt;
+    w.spin.rotation.x = w.angle;
+    // руль поворота — в локальной системе модели, где +X это правая сторона,
+    // поэтому поворот налево (CAR.steer > 0) это +rotation.y
+    if (w.front) w.steer.rotation.y = CAR.steer;
+  }
+
+  // руль в салоне поворачивается вместе с колёсами: полный отворот колёс даёт
+  // полтора оборота руля (CAR.steerWheelTurns). Знак минус — CAR.steer
+  // положителен при повороте налево, а руль налево крутится по часовой стрелке.
+  if (CAR.steerWheel) {
+    CAR.steerWheel.rotationQuaternion = CAR.steerWheelBase.multiply(
+      BABYLON.Quaternion.RotationAxis(
+        CAR.steerWheelAxis, -CAR.steer / CAR.maxSteer * Math.PI * 2 * CAR.steerWheelTurns));
+  }
+
+  // спидометр
+  const kmh = Math.abs(CAR.v) * 3.6;
+  spdEl.firstChild.nodeValue = String(Math.round(kmh));
+
+  // камера. target пишем напрямую: setTarget() пересчитывает alpha/beta/radius
+  // по текущей позиции и каждый кадр уводил бы камеру в сторону.
+  if (CAR.mode === 0) {
+    camTargetTmp.set(p.x, p.y + 0.75, p.z);
+    BABYLON.Vector3.LerpToRef(camTarget, camTargetTmp, 1 - Math.exp(-dt * 9), camTarget);
+    cam.target.copyFrom(camTarget);
+    const k = 1 - Math.exp(-dt * 5);
+    // автовозврат камеры за спину через 5 с бездействия (по кратчайшему пути)
+    if (performance.now() - CAR.idle > 5000) {
+      const decay = 1 - Math.exp(-dt * 1.2);
+      const targetAlpha = CAR.yaw + Math.PI / 2; // строго за спиной
+      let diff = targetAlpha - cam.alpha;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      cam.alpha = wrapAngle(cam.alpha + diff * decay);
+      // синхронизируем camYaw с новым alpha, чтобы не было скачка при следующем ручном управлении
+      CAR.camYaw = wrapAngle(cam.alpha - targetAlpha);
+    }
+    // не оборачиваем целевой угол — позволяем camYaw расти бесконечно
+    const targetAlpha2 = CAR.yaw + Math.PI / 2 + CAR.camYaw;
+    // кратчайший угловой интерполированный путь
+    let diff2 = targetAlpha2 - cam.alpha;
+    while (diff2 > Math.PI) diff2 -= Math.PI * 2;
+    while (diff2 < -Math.PI) diff2 += Math.PI * 2;
+    cam.alpha = wrapAngle(cam.alpha + diff2 * k);
+    // интро при запуске: 5 с глайда (smoothstep) — дистанция 120 → 20 м,
+    // угол 1° → 30°, затем обычный фоллоу. Ручной зум/наклон отменяют свою ось.
+    if (camIntro || camIntroBeta) {
+      const it = Math.min(1, (performance.now() - camIntroT0) / 5000);
+      const s = it * it * (3 - 2 * it);
+      if (camIntro) {
+        if (CAR.camDist !== 20) camIntro = false;
+        else {
+          cam.radius = CAM_DIST_MAX + (20 - CAM_DIST_MAX) * s;
+          if (it >= 1) camIntro = false;
+        }
+      }
+      if (camIntroBeta) {
+        if (CAR.camPitch !== INTRO_BETA_TO) camIntroBeta = false;
+        else {
+          cam.beta = INTRO_BETA_FROM + (INTRO_BETA_TO - INTRO_BETA_FROM) * s;
+          if (it >= 1) camIntroBeta = false;
+        }
+      }
+    }
+    if (!camIntro) cam.radius += (CAR.camDist - cam.radius) * (1 - Math.exp(-dt * 7));
+    if (!camIntroBeta) cam.beta += (CAR.camPitch - cam.beta) * (1 - Math.exp(-dt * 7));
+  } else if (CAR.mode === 1) {
+    // салон: плавная интерполяция взгляда к целевому
+    const k = 1 - Math.exp(-dt * 10); // скорость поворота головы
+    CAR.lookYaw += (CAR.lookYawTarget - CAR.lookYaw) * k;
+    CAR.lookPitch += (CAR.lookPitchTarget - CAR.lookPitch) * k;
+    // локальные оси кузова: -Z вперёд, поэтому разворот на π, а лево — это -Yaw
+    cockpit.rotation.set(COCKPIT_PITCH + CAR.lookPitch, Math.PI - CAR.lookYaw, 0);
+  }
+}
+
+loader.classList.remove("hide");
+fill.style.width = "0%";
+fill.style.background = "";
+
+// Геометрию модели берём по снимку сцены ДО загрузки: так в список не попадают
+// ни земля, ни объекты карты. Если бы мы обошли всю сцену, меши конусов
+// утащили бы свои узлы под корень машины — и конусы ездили бы вместе с ней.
+const preModelMeshes = new Set(scene.meshes);
+// Встроенные надстройки модели — на случай, если .cfg.js нет или не загрузился.
+// Значения один в один как в auto/car.cfg.js; конфиг их перекрывает.
+const DEFAULT_MODEL = {
+  fileBytes: 10192980,
+  wheels: { node: '^wheel', minR: 0.2 },
+  steering: { pivot: 'steeringwheel', mesh: 'steeringwheel', axis: 'Y', turns: 1.5 },
+  indicators: { pattern: 'indicator', sideByPosition: true, xEps: 0.05 },
+  plates: { pattern: 'plaka', digits: '^siyah', text: 'КОЛЕСО', color: '#12b312', flipY: true },
+  glass: 'windscreen|window|glass',
+  engine: 'engine|block|motor|intake|exhaust_manifold',
+  doors: 'door_',
+  excludeWidth: 'wheel|mirror|slipstream|exhaust',
+  excludeBody: 'wheel|mirror|slipstream|exhaust|steering',
+  eye: { aboveWheel: 0.19, belowGlass: 0.1, forwardOfWheel: 0.5, driverSideK: 0.3 },
+  physics: { maxSpeedKmh: 10, accel: 2, reverseAccel: 2, brake: 18, turnDiameter: 10.5 },
+};
+let CAR_MODEL = null;   // итог: defaults + .cfg.js (см. applyModelConfig)
+let MODEL_BYTES = 10192980;
+const rx = (s) => new RegExp(s, "i");   // patterns конфига — строки, собираем здесь
+// Слить конфиг с defaults и применить то, что нужно ДО загрузки модели
+// (физика, шкала прогресса, ползунок скорости, обороты руля).
+function applyModelConfig() {
+  const ext = (typeof window.CAR_MODEL === "object" && window.CAR_MODEL) || {};
+  const m = Object.assign({}, DEFAULT_MODEL, ext);
+  for (const k of ["wheels", "steering", "indicators", "plates", "eye", "physics"]) {
+    m[k] = Object.assign({}, DEFAULT_MODEL[k], ext[k] || {});
+  }
+  CAR_MODEL = m;
+  if (isFinite(m.fileBytes) && m.fileBytes > 0) MODEL_BYTES = m.fileBytes;
+  const ph = m.physics || {};
+  if (isFinite(ph.maxSpeedKmh)) { CAR.maxSpeed = ph.maxSpeedKmh / 3.6; CAR.maxReverse = ph.maxSpeedKmh / 3.6; }
+  for (const k of ["accel", "reverseAccel", "brake", "turnDiameter", "grip", "track"]) {
+    if (isFinite(ph[k])) CAR[k] = ph[k];
+  }
+  if (m.steering && isFinite(m.steering.turns)) CAR.steerWheelTurns = m.steering.turns;
+  try {
+    const kmh = Math.round(CAR.maxSpeed * 3.6);
+    const el = document.getElementById("setMaxSpeed"), lb = document.getElementById("setMaxSpeedV");
+    if (el) el.value = kmh;
+    if (lb) lb.textContent = kmh + " км/ч";
+  } catch (e) {}
+}
+// Загрузка модели — только ПОСЛЕ конфига: разборам ниже нужны его patterns.
+// Нет файла или ошибка — едем на встроенных defaults (страница не падает).
+function startModelLoad() {
+BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
+  (ev) => {
+    const pct = Math.min(100, (ev.loaded || 0) / MODEL_BYTES * 100);
+    fill.style.width = pct.toFixed(1) + "%";
+    msg.textContent = Math.round(pct) + "%";
+  }
+).then(() => {
+  meshes = scene.meshes.filter(m => !preModelMeshes.has(m) && !mapMeshes.has(m) && m.getTotalVertices() > 0);
+  if (!meshes.length) throw new Error("в модели нет геометрии");
+
+  let mn = new BABYLON.Vector3(1e9, 1e9, 1e9), mx = new BABYLON.Vector3(-1e9, -1e9, -1e9);
+  const tmp = new BABYLON.Vector3();
+  for (const m of meshes) {
+    m.computeWorldMatrix(true);
+    const wm = m.getWorldMatrix();
+    const bb = m.getBoundingInfo().boundingBox;
+    for (let i = 0; i < 8; i++) {
+      BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
+      mn = BABYLON.Vector3.Minimize(mn, tmp);
+      mx = BABYLON.Vector3.Maximize(mx, tmp);
+    }
+    
+  }
+
+  const center = BABYLON.Vector3.Center(mn, mx);
+  const size = mx.subtract(mn);
+
+  // --- корневой узел машины.
+  // Лоадер строит сцену с зеркальным корнем __root__ (scale 1,1,-1) — это перевод
+  // правостороннего glTF в левосторонний Babylon. Пересчитывать матрицы при переезде
+  // нельзя: decompose зеркало теряет и колёса выворачивает диском внутрь. Поэтому
+  // цепляем car к родному корню, не трогая его локальный трансформ.
+  const root = new BABYLON.TransformNode("car", scene);
+  CAR.root = root;
+  const tops = new Set();
+  for (const m of meshes) { if (mapMeshes.has(m)) continue; let c = m; while (c.parent) c = c.parent; tops.add(c); }
+  for (const n of tops) n.parent = root;
+
+  // --- колёса. У каждого колеса в сцене есть свой узел (TransformNode wheel_lf и т.п.)
+  // с началом в центре колеса — он и есть ось вращения. Ставим под него руль и качение,
+  // меши (лоадер режет их на примитивы) оставляем с их локальным трансформом.
+  const groups = new Map();
+  for (const m of meshes) {
+    const n = m.parent;
+    // Паттерн узла колеса из конфига (wheels.node): важно, что он НЕ должен
+    // цеплять узел руля (здесь '^wheel', а не 'wheel' — steeringwheel мимо).
+    if (!n || n === ground || !rx(CAR_MODEL.wheels.node).test(n.name)) continue;
+    if (!groups.has(n)) groups.set(n, []);
+    groups.get(n).push(m);
+  }
+  if (!groups.size) {
+    const tmp2 = new BABYLON.Vector3();
+    for (const m of meshes) {
+      const bb = m.getBoundingInfo().boundingBox;
+      const s = [bb.extendSize.x, bb.extendSize.y, bb.extendSize.z].sort((a, b) => a - b);
+      if (!(s[0] < 0.14 && s[1] > 0.2 && Math.abs(s[1] - s[2]) < 0.1)) continue;
+      BABYLON.Vector3.TransformCoordinatesToRef(bb.center, m.getWorldMatrix(), tmp2);
+      if (Math.abs(tmp2.x) < 0.4 || Math.abs(tmp2.z) < 0.9) continue;
+      if (!m._wn) { m._wn = new BABYLON.TransformNode("wheel_" + m.name, scene); m._wn.parent = root; }
+      m._wn.position.copyFrom(tmp2);
+      m.parent = m._wn;
+      if (!groups.has(m._wn)) groups.set(m._wn, []);
+      groups.get(m._wn).push(m);
+    }
+  }
+
+  let minWheelY = 1e9, rSum = 0;
+  const zs = [];
+  for (const [node, g] of groups) {
+    const wp = node.getAbsolutePosition();
+    let r = 0;
+    for (const m of g) {
+      const bb = m.getBoundingInfo().boundingBox;
+      r = Math.max(r, bb.extendSize.y, bb.extendSize.z);
+    }
+    // узел считается колесом, если его геометрия — диск: два равных размера и третий малый
+    if (r < (CAR_MODEL.wheels.minR || 0.2)) { groups.delete(node); continue; }
+    zs.push(wp.z);
+    rSum += r;
+
+    for (const m of g) {
+      const bb = m.getBoundingInfo().boundingBox;
+      for (let i = 0; i < 8; i++) {
+        BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], m.getWorldMatrix(), tmp);
+        minWheelY = Math.min(minWheelY, tmp.y);
+      }
+    }
+
+    const steer = new BABYLON.TransformNode("steer_" + node.name, scene);
+    steer.parent = node;
+    const spin = new BABYLON.TransformNode("spin_" + node.name, scene);
+    spin.parent = steer;
+    for (const m of g) m.parent = spin;
+
+    CAR.wheels.push({ steer, spin, node, front: wp.z < 0, angle: 0 });
+  }
+
+  const zMin = Math.min(...zs), zMax = Math.max(...zs);
+  if (groups.size > 1 && zMax - zMin > 0.5) CAR.wheelbase = zMax - zMin;
+  if (rSum > 0) CAR.wheelR = rSum / groups.size;
+  // Ось вращения — задняя ось, а не центр кузова. Передние колёса здесь имеют
+  // z < 0, значит задняя ось на z > 0; её смещение от центра и есть rearZ.
+  if (zMax > 0) CAR.rearZ = zMax;
+  for (const w of CAR.wheels) w.front = w.node.getAbsolutePosition().z < (zMin + zMax) / 2;
+
+  const _swLocal = BABYLON.Matrix.Identity();
+
+  // --- руль в салоне. Поворачивается вместе с колёсами: на полный отворот
+  // колёс (|CAR.steer| = CAR.maxSteer) делает полтора оборота, а не один.
+  // В модели пивот уже есть — пустой узел (steering.pivot, здесь steeringwheel)
+  // стоит ровно в ступице и несёт наклон колонки, но геометрия руля лежит
+  // отдельным мешем (steering.mesh) и в этот узел не входит. Поэтому
+  // перевешиваем её в пивот, пересчитав локальные трансформы из мировых
+  // матриц (setParent этого не делает). Ось вращения — из конфига
+  // (steering.axis): узел уже повёрнут на наклон колонки, и эта ось совпадает
+  // с осью вала (здесь Y: замер дал разброс 54 мм при радиусе 143 мм,
+  // тогда как у X разброс 164 мм).
+  {
+    let pivot = null;
+    for (const n of scene.transformNodes) {
+      if (rx(CAR_MODEL.steering.pivot).test(n.name) && !n.getChildMeshes(false).length && n.parent) { pivot = n; break; }
+    }
+    const parts = [];
+    for (const m of meshes) {
+      if (m.parent && rx(CAR_MODEL.steering.mesh).test(m.parent.name) && m.getTotalVertices() > 0) parts.push(m);
+    }
+    if (pivot && parts.length) {
+      // мировые матрицы деталей ДО перевешивания
+      const worlds = parts.map(m => { m.computeWorldMatrix(true); return m.getWorldMatrix().clone(); });
+
+      {
+        if (!pivot.rotationQuaternion) {
+          pivot.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(pivot.rotation.x, pivot.rotation.y, pivot.rotation.z);
+        }
+        const invPivot = pivot.computeWorldMatrix(true).invert();
+        CAR.steerWheel = pivot;
+        CAR.steerWheelBase = pivot.rotationQuaternion.clone();
+        const swAxis = String((CAR_MODEL.steering && CAR_MODEL.steering.axis) || "Y").toUpperCase();
+        CAR.steerWheelAxis = BABYLON.Axis[swAxis] || BABYLON.Axis.Y;
+        parts.forEach((m, i) => {
+          m.parent = pivot;
+          m.rotationQuaternion = m.rotationQuaternion || new BABYLON.Quaternion();
+          // Babylon строит world = local * parent, поэтому local = world * inv(parent)
+          worlds[i].multiplyToRef(invPivot, _swLocal);
+          _swLocal.decompose(m.scaling, m.rotationQuaternion, m.position);
+        });
+      }
+    }
+  }
+
+  // --- угол полного отворота: измеряем ширину кузова (без колёс и зеркал —
+  // они не входят в габарит разворота) и считаем угол по диаметру разворота.
+  // Ширину берём как наибольшую ширину отдельной детали, а не общий размах:
+  // модель немного несимметрична (двери слева выступают за бамперы), и общий
+  // размах завышал бы габарит почти на 0.22 м.
+  {
+    let w = 0;
+    for (const m of meshes) {
+      if (rx(CAR_MODEL.excludeWidth).test(m.name)) continue;
+      m.computeWorldMatrix(true);   // матрицы протухли после перевешивания на root
+      const bb = m.getBoundingInfo().boundingBox;
+      let lo = 1e9, hi = -1e9;
+      for (let i = 0; i < 8; i++) {
+        BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], m.getWorldMatrix(), tmp);
+        lo = Math.min(lo, tmp.x); hi = Math.max(hi, tmp.x);
+      }
+      w = Math.max(w, hi - lo);
+    }
+    if (w > 0.5) CAR.width = w;
+  }
+  // Замер идёт в ЛОКАЛЬНЫХ координатах машины (через обратную матрицу root), а
+  // не в мировых: сцена собрана с зеркальным корнем scale 1,1,-1, поэтому мировой
+  // замер отражал длину и граница уезжала на другую сторону от кузова.
+  // Полугабариты берём от РЕАЛЬНОГО центра кузова, а не половиной размаха:
+  // кузов смещён относительно CAR.root, и симметричный прямоугольник обрезал
+  // корму и борта, из-за чего часть конусов не сбивалась.
+  {
+    const invRoot = root.getWorldMatrix().clone().invert();
+    const lp = new BABYLON.Vector3();
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const m of meshes) {
+      if (rx(CAR_MODEL.excludeBody).test(m.name)) continue;
+      m.computeWorldMatrix(true);
+      const bb = m.getBoundingInfo().boundingBox;
+      for (let i = 0; i < 8; i++) {
+        BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], m.getWorldMatrix(), tmp);
+        BABYLON.Vector3.TransformCoordinatesToRef(tmp, invRoot, lp);
+        x0 = Math.min(x0, lp.x); x1 = Math.max(x1, lp.x);
+        z0 = Math.min(z0, lp.z); z1 = Math.max(z1, lp.z);
+      }
+    }
+    if (x1 > x0 && z1 > z0) {
+      CAR.bodyCx = (x0 + x1) / 2;
+      CAR.bodyCz = (z0 + z1) / 2;
+      CAR.halfW = Math.max(Math.abs(x0 - CAR.bodyCx), Math.abs(x1 - CAR.bodyCx));
+      CAR.halfL = Math.max(Math.abs(z0 - CAR.bodyCz), Math.abs(z1 - CAR.bodyCz));
+      // CAR.width/CAR.length НЕ трогаем: по ним считается turnRadius и maxSteer,
+      // то есть настроенное руление. Для конусов используем отдельные поля выше.
+    }
+  }
+  CAR.turnRadius = (CAR.turnDiameter - CAR.width) / 2;
+  CAR.maxSteer = Math.atan(CAR.wheelbase / CAR.turnRadius);
+
+  // кузов поднимаем так, чтобы колёса встали на землю
+  CAR.lift = minWheelY < 1e9 ? -minWheelY : -mn.y;
+  root.position.set(0, CAR.lift, 0);
+
+  // ── отладочная рамка физического габарита (?debug=1) ──
+  // Скруглённый прямоугольник halfW/halfL/cornerR вокруг центра кузова:
+  // ровно та геометрия, по которой считаются конусы и бордюры.
+  // Едет вместе с машиной (ребёнок root), в обычном запуске не строится.
+  if (DEBUG_OVERLAY) {
+    try {
+      const hhw = CAR.halfW, hhl = CAR.halfL;
+      const hr = Math.min(CAR.cornerR || 0, hhw, hhl);
+      const hcx = CAR.bodyCx, hcz = CAR.bodyCz, hhy = -CAR.lift + 0.05;
+      const hpts = [];
+      const HSEG = 8;
+      const hquad = (sx, sz) => (sx > 0 ? (sz > 0 ? 0 : 3) : (sz > 0 ? 1 : 2));
+      for (const [hsx, hsz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+        const ha0 = hquad(hsx, hsz) * Math.PI / 2;
+        const hccx = hcx + hsx * (hhw - hr), hccz = hcz + hsz * (hhl - hr);
+        for (let hk = 0; hk <= HSEG; hk++) {
+          const ha = ha0 + (hk / HSEG) * Math.PI / 2;
+          hpts.push(new BABYLON.Vector3(hccx + hr * Math.cos(ha), hhy, hccz + hr * Math.sin(ha)));
+        }
+      }
+      hpts.push(hpts[0].clone());
+      const hitLines = BABYLON.MeshBuilder.CreateLineSystem("hitbox", { lines: [hpts] }, scene);
+      hitLines.color = new BABYLON.Color3(1, 0.15, 0.15);
+      hitLines.parent = root;
+      hitLines.isPickable = false;
+    } catch (e) {}
+  }
+
+  // --- точка обзора для вида из салона. Ориентиры берём из самой модели:
+  // руль задаёт поперечную координату водителя, верх крыши — высоту глаз.
+  {
+    const box = (list) => {
+      const b = { x:[1e9,-1e9], y:[1e9,-1e9], z:[1e9,-1e9] };
+      for (const m of list) {
+        m.computeWorldMatrix(true);
+        const wm = m.getWorldMatrix(), bb = m.getBoundingInfo().boundingBox;
+        for (let i = 0; i < 8; i++) {
+          BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
+          b.x[0] = Math.min(b.x[0], tmp.x); b.x[1] = Math.max(b.x[1], tmp.x);
+          b.y[0] = Math.min(b.y[0], tmp.y); b.y[1] = Math.max(b.y[1], tmp.y);
+          b.z[0] = Math.min(b.z[0], tmp.z); b.z[1] = Math.max(b.z[1], tmp.z);
+        }
+      }
+      return b;
+    };
+    const isWheel = (m) => CAR.wheels.some(w => w.spin.getChildren(n => true).includes(m));
+    const body = box(meshes.filter(m => !isWheel(m)));
+    const sw = box(meshes.filter(m => rx(CAR_MODEL.steering.mesh).test(m.name)));
+    const glass = box(meshes.filter(m => rx(CAR_MODEL.glass).test(m.name)));
+    const hasSw = isFinite(sw.x[0]);
+    // по рулю: поперечная координата водителя и глубина, по остеклению — высота.
+    // ориентир сверху — верх руля, а не крыша: глаза водителя много ниже крыши.
+    // Сдвиги — из конфига (eye): над рулём, под стеклом, впереди руля.
+    const eye = (CAR_MODEL.eye || {});
+    const ex = hasSw ? (sw.x[0] + sw.x[1]) / 2 : body.x[0] + (body.x[1] - body.x[0]) * (eye.driverSideK ?? 0.3);
+    let ey = hasSw ? sw.y[1] + (eye.aboveWheel ?? 0.19) : body.y[1] - 0.5;
+    if (isFinite(glass.y[0])) ey = Math.min(ey, glass.y[1] - (eye.belowGlass ?? 0.1));
+    const ez = hasSw ? (sw.z[0] + sw.z[1]) / 2 + (eye.forwardOfWheel ?? 0.5) : body.z[0] + (body.z[1] - body.z[0]) * 0.55;
+    // мировые координаты при старте = локальные + подъём, его и вычитаем
+    CAR.eye = new BABYLON.Vector3(ex, ey - CAR.lift, ez);
+    // свет салона едет вместе с машиной
+    cabin.parent = root;
+    cabin.position.copyFrom(CAR.eye);
+
+    // камера салона: обычная UniversalCamera, привязанная к кузову, поэтому едет
+    // с машиной сама, а поворот задаётся локально (rotation.y = PI — это вперёд)
+    cockpit = new BABYLON.UniversalCamera("cockpit", BABYLON.Vector3.Zero(), scene);
+    cockpit.parent = root;
+    cockpit.position.set(CAR.eye.x, CAR.eye.y, CAR.eye.z + (CAR.cockpitZOffset || 0));
+    cockpit.rotation.set(COCKPIT_PITCH, Math.PI, 0);
+    cockpit.fov = CAR.camFov;   // угол обзора настраивается колесом и щипком
+    cockpit.minZ = 0.1;     // было 0.04 — увеличено для точности буфера глубины
+    cockpit.inputs.clear();  // обзором рулит общий обработчик мыши
+  }
+
+  // после загрузки геометрии можно настроить поворотники
+  if (typeof window.setupIndicators === "function") window.setupIndicators(meshes);
+  if (typeof window.setupPlateLabels === "function") window.setupPlateLabels(meshes);
+
+  // двигатель скрывается только в X-ray режиме (см. toggleXray)
+  CAR.engineMeshes = meshes.filter(m => rx(CAR_MODEL.engine).test(m.name));
+
+  cam.lowerRadiusLimit = CAM_DIST_MIN;
+  cam.upperRadiusLimit = CAM_DIST_MAX;
+  cam.alpha = CAR.yaw + Math.PI / 2;
+  cam.beta = CAR.camPitch;
+  // интро при запуске: старт со 120 м / 1°, глайд 5 с до 20 м / 30°
+  cam.radius = CAM_DIST_MAX;
+  CAR.camDist = 20;
+  cam.beta = INTRO_BETA_FROM;
+  CAR.camPitch = INTRO_BETA_TO;
+  camIntro = true;
+  camIntroBeta = true;
+  camIntroT0 = performance.now();
+  camTarget.set(0, CAR.lift + 0.75, 0);
+  cam.target.copyFrom(camTarget);
+  if (typeof setupMirrors === "function") setupMirrors({ root: CAR.root, meshes });
+  applyCamMode();
+
+  ready = true;
+  scene.skipPointerMovePicking = true;
+  fill.style.width = "100%";
+  msg.textContent = "готово";
+  setTimeout(() => loader.classList.add("hide"), 250);
+  // Прогрев двустороннего варианта шейдеров в фоне: первое переключение
+  // в салон иначе компилирует их синхронно и подвешивает главный поток.
+  // Не блокируем загрузку — компиляция идёт по одному материалу за кадр.
+  setTimeout(() => { try { prewarmCockpitShaders(); } catch (e) {} }, 600);
+}).catch((e) => {
+  console.error(e);
+  msg.innerHTML = '<span id="err">ошибка загрузки: ' + (e && e.message ? e.message : e) + "</span>";
+  fill.style.background = "#ff6b6b";
+});
+}   // конец startModelLoad
+
+// Конфиг надстроек грузим отдельным тегом: классические скрипты делят
+// лексическую область, но cfg пишет в window.CAR_MODEL присвоением,
+// поэтому конфликта имён нет. Дальше — applyModelConfig + старт модели.
+(function loadModelConfig() {
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    applyModelConfig();
+    // Проверка подписки до загрузки модели. Если гейт выключен или
+    // не настроен (нет apiBase) — запускаем сразу. Если включён, но
+    // access-gate.js не загрузился, приложение не запускаем (fail closed).
+    const start = () => startModelLoad();
+    const wantGate = !!(window.EIA_CONFIG && window.EIA_CONFIG.gate && window.EIA_CONFIG.apiBase);
+    if (wantGate) {
+      if (!window.AccessGate || !window.AccessGate.enabled) {
+        console.error('AccessGate не загрузился — запуск заблокирован');
+        return;
+      }
+      try { window.AccessGate.require(start); } catch (e) { console.error('AccessGate:', e); }
+      return;
+    }
+    start();
+  };
+  try {
+    const s = document.createElement("script");
+    s.src = MODEL_CFG;
+    s.onload = go;
+    s.onerror = go;   // нет файла — молча едем на defaults
+    document.head.appendChild(s);
+  } catch (e) { go(); return; }
+  setTimeout(go, 4000);   // страховка от висящей загрузки
+})();
+
+let last = performance.now();
+// ── debug overlay (?debug=1): счётчики сцены для ловли утечек ────────
+// Ничего не чинит, только показывает: если meshes/tex/rtt стоят на месте,
+// утечки нет — греет чистая нагрузка GPU. Смотреть в салоне на месте 1-2 мин.
+const DEBUG_OVERLAY = new URLSearchParams(location.search).has("debug");
+let dbgEl = null, dbgAcc = 0, dbgFrames = 0, dbgFps = 0;
+if (DEBUG_OVERLAY) {
+  dbgEl = document.createElement("div");
+  dbgEl.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:50;pointer-events:none;font:11px/1.5 monospace;color:#0f0;background:rgba(0,0,0,.65);padding:6px 8px;border-radius:6px;white-space:pre;";
+  document.body.appendChild(dbgEl);
+}
+function debugTick(rawDt) {
+  if (!dbgEl) return;
+  dbgFrames++;
+  dbgAcc += rawDt;
+  if (dbgAcc < 0.5) return;
+  dbgFps = dbgFrames / dbgAcc;
+  dbgFrames = 0; dbgAcc = 0;
+  let mir = "?";
+  try { mir = (typeof mirrorActive !== "undefined" && mirrorActive) ? "on" : "off"; } catch (e) {}
+  try { if (typeof mirrorIdlePaused !== "undefined" && mirrorIdlePaused) mir += "(пауза)"; } catch (e) {}
+  try { if (typeof mirrorRenderEnabled !== "undefined" && !mirrorRenderEnabled) mir += "(рендер выкл)"; } catch (e) {}
+  dbgEl.textContent =
+    "fps " + dbgFps.toFixed(0) +
+    " | meshes " + scene.meshes.length +
+    " | active " + scene.getActiveMeshes().length +
+    " | rtt " + scene.customRenderTargets.length +
+    " | tex " + scene.textures.length +
+    "\nmirror " + mir + " | mode " + CAR.mode;
+}
+const FRAME_MIN_MS = 1000 / 60;   // кап 60fps: на 120Гц-экранах режем работу вдвое
+engine.runRenderLoop(() => {
+  const now = performance.now();
+  // пропуск кадра: last не трогаем, следующий dt накроет пропуск целиком
+  if (now - last < FRAME_MIN_MS - 1.5) return;
+  const rawDt = (now - last) / 1000;
+  const dt = Math.min(rawDt, 0.05);
+  last = now;
+  if (ready) {
+    // Реплей кинематический: часы у него стенные (rawDt), физика не считается —
+    // фиксированный шаг больше не нужен, drive сам разберёт режимы.
+    drive(dt, rawDt);
+    // конусы проверяем ПОСЛЕ движения машины — как в simulator2: иначе удар
+    // считается по позиции прошлого кадра и на большой скорости конус
+    // проскакивает между проверками
+    if (objectTick) objectTick(dt);
+    if (mirrorTick) mirrorTick();
+    if (typeof tickBlink === "function") tickBlink(rawDt); // фаза — стенные часы: под просадкой fps ритм не тянется
+    if (typeof syncTurnHud === "function") syncTurnHud();
+    if (typeof tickBlinkSounds === "function") tickBlinkSounds();
+    if (typeof syncDvWheel === "function") syncDvWheel();
+    // окно открыто — держим его в согласии с тем, что меняли мимо него (клавиша C)
+    if (setWin.classList.contains("open") || mirrorWin.classList.contains("open")) {
+      syncSettings();
+      syncMirrorTunables();
+    }
+  }
+  scene.render();
+  debugTick(rawDt);
+});
+</script>
+<script src="default-map.js?v=2"></script>
+<script src="map.js?v=2"></script>
+<script src="mirror.js?v=2"></script>
+<script src="drive-control.js?v=2"></script>
+<script src="sounds.js?v=2"></script>
+<script src="replay.js?v=2"></script>
+<script src="tts.js?v=2"></script>
+<script>
+  function resizeEngine(){
+    try{
+      if(typeof engine==='undefined'||!engine||!engine.resize)return;
+      engine.resize();
+      requestAnimationFrame(()=>{if(engine&&engine.resize)engine.resize();});
+    }catch(e){}
+  }
+  // SDK вызывается из нескольких мест (сразу, DOMContentLoaded, load, первый
+  // палец). Разовую настройку делаем один раз, иначе ready/expand/цвета
+  // выполняются по 3 раза и засоряют консоль.
+  let tgInited = false;
+  function tgFullscreen(){
+    try{
+      if(!window.Telegram||!Telegram.WebApp)return;
+      document.body.classList.add('tg-app');
+      const wa = Telegram.WebApp;
+      if(!tgInited){
+        tgInited = true;
+        wa.ready();
+        wa.expand();
+        // Методы проверяем по версии: WebView 6.0 иначе пишет warning на
+        // каждый вызов (а мы звали их ещё и трижды).
+        const atLeast = (v) => {
+          try { return typeof wa.isVersionAtLeast === 'function' && wa.isVersionAtLeast(v); }
+          catch (e) { return false; }
+        };
+        if(atLeast('6.9')){
+          if(wa.setHeaderColor)wa.setHeaderColor('#12141a');
+          if(wa.setBackgroundColor)wa.setBackgroundColor('#12141a');
+        }
+        if(atLeast('7.7') && wa.disableVerticalSwipes)wa.disableVerticalSwipes();
+        if(atLeast('8.0')){
+          if(wa.lockOrientation)wa.lockOrientation();
+          if(wa.requestFullscreen && !wa.isFullscreen)wa.requestFullscreen();
+        }
+      }
+      // Высота шапки Telegram = разница между внутренней высотой окна и viewport Telegram
+      const headerH = window.innerHeight - (wa.viewportHeight || window.innerHeight);
+      if(headerH > 0) document.documentElement.style.setProperty('--tg-top', headerH + 'px');
+      resizeEngine();
+    }catch(e){}
+    requestAnimationFrame(resizeEngine);
+  }
+  window.addEventListener('resize',resizeEngine);
+  document.addEventListener('fullscreenchange',resizeEngine);
+  if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.onEvent){
+    Telegram.WebApp.onEvent('viewportChanged',resizeEngine);
+    Telegram.WebApp.onEvent('viewportChanged',()=>{
+      const headerH = window.innerHeight - (Telegram.WebApp.viewportHeight || window.innerHeight);
+      if(headerH > 0) document.documentElement.style.setProperty('--tg-top', headerH + 'px');
+    });
+  }
+  tgFullscreen();
+  document.addEventListener('DOMContentLoaded',tgFullscreen);
+  window.addEventListener('load',tgFullscreen);
+  document.addEventListener('pointerdown',tgFullscreen,{once:true});
+</script>
+</body>
+</html>
