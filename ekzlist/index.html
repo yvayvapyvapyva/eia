@@ -666,18 +666,39 @@
         .archive-save-btn:active:not(:disabled) { transform: scale(0.97); background: var(--tg-soft-active); }
         .archive-save-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
         .archive-back-btn {
-            flex: 0 0 36px; width: 36px; height: 36px; padding: 0 0 2px;
+            flex: 0 0 auto; min-height: 36px; padding: 0 10px;
             border: 1px solid var(--border); border-radius: 10px;
             background: var(--surface-soft-2); color: var(--text);
-            font-family: inherit; font-size: 24px; line-height: 1;
-            display: inline-flex; align-items: center; justify-content: center;
-            cursor: pointer; touch-action: manipulation;
+            font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            white-space: nowrap; cursor: pointer; touch-action: manipulation;
         }
         .archive-back-btn:active { transform: scale(0.94); }
+        .archive-tools { margin-bottom: 10px; }
+        .archive-search-row { display: flex; align-items: center; gap: 6px; }
+        .archive-search {
+            flex: 1 1 0; min-width: 0; height: 38px; padding: 0 10px;
+            border: 1px solid var(--border); border-radius: 10px;
+            background: var(--panel); color: var(--text);
+            font: inherit; font-size: 16px; font-weight: 600;
+        }
+        .archive-search::placeholder { color: var(--muted); font-weight: 400; }
+        .archive-search:focus { outline: none; border-color: var(--tg-border); box-shadow: 0 0 0 3px var(--tg-soft); }
+        .archive-tool-btn, .archive-file-btn {
+            flex: 0 0 auto; height: 38px; padding: 0 9px; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+            font-family: inherit; font-size: 11px; font-weight: 800; white-space: nowrap;
+            cursor: pointer; touch-action: manipulation;
+        }
+        .archive-tool-btn:active:not(:disabled), .archive-file-btn:active:not(:disabled) { transform: scale(0.96); }
+        .archive-tool-btn:disabled, .archive-file-btn:disabled { opacity: 0.45; cursor: default; }
+        .archive-file-actions { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+        .archive-file-btn { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 5px; font-size: 10px; }
+        .archive-clear-btn { border-color: var(--danger-border); background: var(--danger-soft-2); color: var(--danger-text); }
         .archive-list { display: flex; flex-direction: column; gap: 8px; }
         .archive-candidates { display: flex; flex-direction: column; gap: 8px; }
         .archive-candidate-btn {
-            width: 100%; min-height: 54px; padding: 10px 12px;
+            width: 100%; min-height: 56px; padding: 10px 12px;
             display: flex; align-items: center; gap: 10px;
             border: 1px solid var(--border); border-radius: 14px;
             background: var(--panel); color: var(--text); text-align: left;
@@ -685,12 +706,9 @@
             transition: transform .12s ease, background .15s ease;
         }
         .archive-candidate-btn:active { transform: scale(0.99); background: var(--panel2); }
-        .archive-candidate-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-        .archive-candidate-count {
-            flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
-            background: var(--surface-soft); color: var(--muted);
-            font-size: 10px; font-weight: 800; line-height: 1.2;
-        }
+        .archive-candidate-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .archive-candidate-name { font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+        .archive-candidate-meta { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
         .archive-candidate-arrow { flex: 0 0 auto; color: var(--muted); font-size: 20px; line-height: 1; }
         .archive-items { display: flex; flex-direction: column; gap: 6px; }
         .archive-card {
@@ -866,6 +884,12 @@
         .toast.visible { opacity: 1; transform: translate(-50%, 0); }
         .toast.success { border-color: rgba(48,209,88,0.55); }
         .toast.error { border-color: rgba(255,69,58,0.6); }
+        .toast-action {
+            margin-left: 8px; padding: 2px 7px; border-radius: 6px;
+            border: 1px solid var(--border); background: var(--surface-soft);
+            color: var(--text); font-family: inherit; font-size: 12px; font-weight: 800;
+            cursor: pointer; pointer-events: auto; vertical-align: middle;
+        }
 
         .pick-block {
             margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px;
@@ -1358,9 +1382,21 @@
 <main class="split" id="archiveScreen" hidden>
     <section class="pane archive-pane">
         <div class="archive-top">
-            <button type="button" class="archive-back-btn" id="archiveBackBtn" aria-label="Назад" title="Назад" hidden>‹</button>
+            <button type="button" class="archive-back-btn" id="archiveBackBtn" aria-label="К списку кандидатов" title="К списку кандидатов" hidden>‹ К списку</button>
             <div class="archive-title" id="archiveTitle">Архив отчётов</div>
             <button type="button" class="archive-save-btn" id="archiveSaveBtn">Сохранить текущий</button>
+        </div>
+        <div class="archive-tools" id="archiveTools">
+            <div class="archive-search-row">
+                <input class="archive-search" id="archiveSearch" type="search" placeholder="Поиск кандидата" aria-label="Поиск кандидата" autocomplete="off">
+                <button type="button" class="archive-tool-btn" id="archiveSortBtn">Сортировка: А–Я</button>
+            </div>
+            <div class="archive-file-actions">
+                <button type="button" class="archive-file-btn" id="archiveExportBtn" title="Скачать весь архив в файл">Скачать файл</button>
+                <button type="button" class="archive-file-btn" id="archiveImportBtn" title="Загрузить архив из файла">Загрузить файл</button>
+                <button type="button" class="archive-file-btn archive-clear-btn" id="archiveClearBtn" title="Очистить весь архив">Очистить</button>
+                <input type="file" id="archiveImportInput" accept=".json,application/json" hidden>
+            </div>
         </div>
         <div class="archive-list" id="archiveList"></div>
     </section>
@@ -1638,6 +1674,7 @@
     var LIST_SECTIONS_KEY = 'tgbot_list_sections_v1';
     var CANDIDATE_KEY = 'tgbot_candidate_name_v1';
     var ARCHIVE_KEY = 'tgbot_report_archive_v1';
+    var ARCHIVE_SORT_KEY = 'tgbot_archive_sort_v1';
     var state = { reports: loadReports(), sharedReports: null, sharedCandidateName: '', enabled: loadEnabled(), screen: 'list', toastTimer: null };
     var reportMap = null;
     var reportMapReady = null;
@@ -1651,6 +1688,9 @@
     var lastMapSelectedId = null;
     var lastMapSelectedIndex = 0;
     var archiveSelectedKey = null;
+    var archiveSearchQuery = '';
+    var archiveRootScroll = 0;
+    var archiveSortMode = loadArchiveSortMode();
     var mapStepTimer = null;
     var mapStepToken = 0;
     var mapStepUserZoom = null;
@@ -2320,13 +2360,31 @@
         }, 1250);
     }
 
-    function showToast(text, type, duration) {
+    function showToast(text, type, duration, actionLabel, actionFn) {
         var el = document.getElementById('toast');
+        if (!el) return;
         el.textContent = text;
+        if (actionLabel && typeof actionFn === 'function') {
+            var action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'toast-action';
+            action.textContent = actionLabel;
+            action.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (state.toastTimer) {
+                    clearTimeout(state.toastTimer);
+                    state.toastTimer = null;
+                }
+                el.className = 'toast ' + (type || '');
+                actionFn();
+            });
+            el.appendChild(action);
+        }
         el.className = 'toast visible ' + (type || '');
         if (state.toastTimer) clearTimeout(state.toastTimer);
         state.toastTimer = setTimeout(function () {
             el.className = 'toast ' + (type || '');
+            state.toastTimer = null;
         }, duration || 3600);
     }
 
@@ -2604,7 +2662,11 @@
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
         var isArchive = screen === 'archive';
-        if (isArchive && previousScreen !== 'archive') archiveSelectedKey = null;
+        if (isArchive && previousScreen !== 'archive') {
+            archiveSelectedKey = null;
+            archiveSearchQuery = '';
+            archiveRootScroll = 0;
+        }
         if (!isMap) {
             if (typeof cancelMapStepSequence === 'function') cancelMapStepSequence();
             if (mapPicker) cleanupMapPickerUi();
@@ -4051,6 +4113,24 @@
         }
     }
 
+    function loadArchiveSortMode() {
+        try {
+            var saved = localStorage.getItem(ARCHIVE_SORT_KEY);
+            return saved === 'recent' ? 'recent' : 'name';
+        } catch (e) {
+            return 'name';
+        }
+    }
+
+    function pluralReports(n) {
+        n = Math.abs(Number(n) || 0);
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return n + ' отчёт';
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return n + ' отчёта';
+        return n + ' отчётов';
+    }
+
     function createArchiveCard(entry, info) {
         var card = document.createElement('div');
         card.className = 'archive-card';
@@ -4116,8 +4196,12 @@
         var saveBtn = document.getElementById('archiveSaveBtn');
         var backBtn = document.getElementById('archiveBackBtn');
         var titleEl = document.getElementById('archiveTitle');
-        if (saveBtn) saveBtn.disabled = !!state.sharedReports || state.reports.length === 0;
-        list.innerHTML = '';
+        var tools = document.getElementById('archiveTools');
+        var searchInput = document.getElementById('archiveSearch');
+        var sortBtn = document.getElementById('archiveSortBtn');
+        var exportBtn = document.getElementById('archiveExportBtn');
+        var importBtn = document.getElementById('archiveImportBtn');
+        var clearBtn = document.getElementById('archiveClearBtn');
 
         var entries = loadArchiveEntries();
         var groups = [];
@@ -4129,20 +4213,31 @@
             var displayName = info ? (normalizedName || 'Без имени') : 'Повреждённый отчёт';
             var group = groupMap[key];
             if (!group) {
-                group = { key: key, name: displayName, items: [] };
+                group = { key: key, name: displayName, items: [], latestTs: 0, order: groups.length };
                 groupMap[key] = group;
                 groups.push(group);
             }
             group.items.push({ entry: entry, info: info });
+            if (info && info.timestamp && info.timestamp > group.latestTs) group.latestTs = info.timestamp;
         });
 
         var selectedGroup = archiveSelectedKey != null ? groupMap[archiveSelectedKey] : null;
         if (archiveSelectedKey != null && !selectedGroup) archiveSelectedKey = null;
 
         if (backBtn) backBtn.hidden = !selectedGroup;
-        if (saveBtn) saveBtn.hidden = !!selectedGroup;
+        if (saveBtn) {
+            saveBtn.disabled = !!state.sharedReports || state.reports.length === 0;
+            saveBtn.hidden = !!selectedGroup;
+        }
         if (titleEl) titleEl.textContent = selectedGroup ? selectedGroup.name : 'Архив отчётов';
+        if (tools) tools.hidden = !!selectedGroup;
+        if (searchInput && searchInput.value !== archiveSearchQuery) searchInput.value = archiveSearchQuery;
+        if (sortBtn) sortBtn.textContent = archiveSortMode === 'recent' ? 'Сортировка: новые' : 'Сортировка: А–Я';
+        if (exportBtn) exportBtn.disabled = !entries.length;
+        if (clearBtn) clearBtn.disabled = !entries.length;
+        if (importBtn) importBtn.disabled = false;
 
+        list.innerHTML = '';
         if (!groups.length) {
             var empty = document.createElement('div');
             empty.className = 'empty-state';
@@ -4154,36 +4249,73 @@
         if (selectedGroup) {
             var items = document.createElement('div');
             items.className = 'archive-items';
-            selectedGroup.items.forEach(function (item) {
+            selectedGroup.items.slice().sort(function (a, b) {
+                var ta = (a.info && a.info.timestamp) || 0;
+                var tb = (b.info && b.info.timestamp) || 0;
+                return tb - ta;
+            }).forEach(function (item) {
                 items.appendChild(createArchiveCard(item.entry, item.info));
             });
             list.appendChild(items);
             return;
         }
 
+        var query = normalizeCandidateName(archiveSearchQuery).toLocaleLowerCase();
+        var visibleGroups = groups.filter(function (group) {
+            return !query || group.name.toLocaleLowerCase().indexOf(query) !== -1;
+        });
+        if (archiveSortMode === 'recent') {
+            visibleGroups.sort(function (a, b) {
+                if (b.latestTs !== a.latestTs) return b.latestTs - a.latestTs;
+                return a.order - b.order;
+            });
+        } else {
+            visibleGroups.sort(function (a, b) {
+                var cmp = a.name.localeCompare(b.name, 'ru', { sensitivity: 'base' });
+                return cmp || (a.order - b.order);
+            });
+        }
+
+        if (!visibleGroups.length) {
+            var noResults = document.createElement('div');
+            noResults.className = 'empty-state';
+            noResults.textContent = 'Кандидаты не найдены.';
+            list.appendChild(noResults);
+            return;
+        }
+
         var candidates = document.createElement('div');
         candidates.className = 'archive-candidates';
-        groups.forEach(function (group) {
+        visibleGroups.forEach(function (group) {
+            var countLabel = pluralReports(group.items.length);
+            var metaText = countLabel + (group.latestTs ? ' · последний ' + formatDateTime(group.latestTs) : '');
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'archive-candidate-btn';
+            btn.setAttribute('aria-label', group.name + ', ' + countLabel + (group.latestTs ? ', последний ' + formatDateTime(group.latestTs) : ''));
+
+            var main = document.createElement('span');
+            main.className = 'archive-candidate-main';
             var name = document.createElement('span');
             name.className = 'archive-candidate-name';
             name.textContent = group.name;
-            btn.appendChild(name);
-            var count = document.createElement('span');
-            count.className = 'archive-candidate-count';
-            count.textContent = String(group.items.length);
-            btn.appendChild(count);
+            main.appendChild(name);
+            var meta = document.createElement('span');
+            meta.className = 'archive-candidate-meta';
+            meta.textContent = metaText;
+            main.appendChild(meta);
+            btn.appendChild(main);
+
             var arrow = document.createElement('span');
             arrow.className = 'archive-candidate-arrow';
             arrow.setAttribute('aria-hidden', 'true');
             arrow.textContent = '›';
             btn.appendChild(arrow);
             btn.addEventListener('click', function () {
+                var screen = document.getElementById('archiveScreen');
+                archiveRootScroll = screen ? screen.scrollTop : 0;
                 archiveSelectedKey = group.key;
                 renderArchiveScreen();
-                var screen = document.getElementById('archiveScreen');
                 if (screen) screen.scrollTop = 0;
             });
             candidates.appendChild(btn);
@@ -4254,13 +4386,134 @@
 
     function deleteArchiveEntry(id) {
         if (!window.confirm('Удалить отчёт из архива?')) return;
-        var entries = loadArchiveEntries().filter(function (item) { return item.id !== id; });
-        if (!saveArchiveEntries(entries)) {
+        var entries = loadArchiveEntries();
+        var idx = -1;
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].id === id) { idx = i; break; }
+        }
+        if (idx < 0) return;
+        var removed = entries[idx];
+        var next = entries.slice();
+        next.splice(idx, 1);
+        if (!saveArchiveEntries(next)) {
             showToast('Не удалось удалить запись из архива', 'error', 3000);
             return;
         }
+        var screen = document.getElementById('archiveScreen');
+        var scroll = screen ? screen.scrollTop : 0;
         renderArchiveScreen();
-        showToast('Отчёт удалён из архива', 'success', 2200);
+        if (screen) screen.scrollTop = archiveSelectedKey ? scroll : archiveRootScroll;
+        showToast('Отчёт удалён из архива', 'success', 3400, 'Вернуть', function () {
+            var current = loadArchiveEntries();
+            if (current.some(function (item) { return item.id === removed.id; })) return;
+            current.splice(Math.min(idx, current.length), 0, removed);
+            if (saveArchiveEntries(current)) {
+                renderArchiveScreen();
+                showToast('Отчёт возвращён в архив', 'success', 2200);
+            } else {
+                showToast('Не удалось вернуть отчёт', 'error', 3000);
+            }
+        });
+    }
+
+    function exportArchiveFile() {
+        var entries = loadArchiveEntries();
+        if (!entries.length) {
+            showToast('Архив пуст', 'error', 2200);
+            return;
+        }
+        try {
+            var data = JSON.stringify({ version: 1, exportedAt: Date.now(), entries: entries }, null, 2);
+            var blob = new Blob([data], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var d = new Date();
+            var name = 'ekzlist-archive-' + d.getFullYear() + '-' +
+                String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                String(d.getDate()).padStart(2, '0') + '.json';
+            var link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+            showToast('Архив сохранён в файл', 'success', 2400);
+        } catch (e) {
+            showToast('Не удалось сохранить архив в файл', 'error', 3200);
+        }
+    }
+
+    function importArchiveFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+            var input = document.getElementById('archiveImportInput');
+            try {
+                var raw = String(reader.result || '');
+                var parsed = JSON.parse(raw);
+                var items = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.entries) ? parsed.entries : null);
+                if (!items) throw new Error('format');
+                var existing = loadArchiveEntries();
+                var seen = {};
+                existing.forEach(function (item) { seen[item.payload] = true; });
+                var imported = [];
+                items.forEach(function (item) {
+                    if (!item || typeof item.payload !== 'string' || !item.payload) return;
+                    if (seen[item.payload]) return;
+                    var decoded = decodeReports(item.payload);
+                    if (!decoded || !decoded.reports || !decoded.reports.length) return;
+                    seen[item.payload] = true;
+                    imported.push({ id: 'arc-' + makeReportId(), payload: item.payload });
+                });
+                if (!imported.length) {
+                    showToast('Новых отчётов в файле не найдено', 'error', 3000);
+                    return;
+                }
+                var next = imported.concat(existing);
+                if (!saveArchiveEntries(next)) {
+                    showToast('Не удалось сохранить архив: недостаточно места', 'error', 3500);
+                    return;
+                }
+                archiveSelectedKey = null;
+                archiveSearchQuery = '';
+                renderArchiveScreen();
+                showToast('Импортировано отчётов: ' + imported.length, 'success', 2400);
+            } catch (e) {
+                showToast('Не удалось прочитать файл архива', 'error', 3200);
+            } finally {
+                if (input) input.value = '';
+            }
+        };
+        reader.onerror = function () {
+            showToast('Не удалось прочитать файл архива', 'error', 3200);
+            var input = document.getElementById('archiveImportInput');
+            if (input) input.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function clearArchive() {
+        var entries = loadArchiveEntries();
+        if (!entries.length) return;
+        if (!window.confirm('Удалить все отчёты из архива?')) return;
+        if (!saveArchiveEntries([])) {
+            showToast('Не удалось очистить архив', 'error', 3000);
+            return;
+        }
+        archiveSelectedKey = null;
+        archiveSearchQuery = '';
+        archiveRootScroll = 0;
+        renderArchiveScreen();
+        var screen = document.getElementById('archiveScreen');
+        if (screen) screen.scrollTop = 0;
+        showToast('Архив очищен', 'success', 3400, 'Вернуть', function () {
+            if (saveArchiveEntries(entries)) {
+                renderArchiveScreen();
+                showToast('Архив восстановлен', 'success', 2200);
+            } else {
+                showToast('Не удалось восстановить архив', 'error', 3000);
+            }
+        });
     }
 
     function unlockSharedMode() {
@@ -5506,9 +5759,38 @@
                 archiveSelectedKey = null;
                 renderArchiveScreen();
                 var screen = document.getElementById('archiveScreen');
+                if (screen) screen.scrollTop = archiveRootScroll;
+            });
+        }
+        var archiveSearch = document.getElementById('archiveSearch');
+        if (archiveSearch) {
+            archiveSearch.addEventListener('input', function () {
+                archiveSearchQuery = archiveSearch.value;
+                renderArchiveScreen();
+            });
+        }
+        var archiveSortBtn = document.getElementById('archiveSortBtn');
+        if (archiveSortBtn) {
+            archiveSortBtn.addEventListener('click', function () {
+                archiveSortMode = archiveSortMode === 'recent' ? 'name' : 'recent';
+                try { localStorage.setItem(ARCHIVE_SORT_KEY, archiveSortMode); } catch (e) {}
+                renderArchiveScreen();
+                var screen = document.getElementById('archiveScreen');
                 if (screen) screen.scrollTop = 0;
             });
         }
+        var archiveExportBtn = document.getElementById('archiveExportBtn');
+        if (archiveExportBtn) archiveExportBtn.addEventListener('click', exportArchiveFile);
+        var archiveImportBtn = document.getElementById('archiveImportBtn');
+        var archiveImportInput = document.getElementById('archiveImportInput');
+        if (archiveImportBtn && archiveImportInput) {
+            archiveImportBtn.addEventListener('click', function () { archiveImportInput.click(); });
+            archiveImportInput.addEventListener('change', function () {
+                importArchiveFile(archiveImportInput.files && archiveImportInput.files[0]);
+            });
+        }
+        var archiveClearBtn = document.getElementById('archiveClearBtn');
+        if (archiveClearBtn) archiveClearBtn.addEventListener('click', clearArchive);
         var adminContactBtn = document.getElementById('adminContactBtn');
         if (adminContactBtn) {
             adminContactBtn.addEventListener('click', function () {
