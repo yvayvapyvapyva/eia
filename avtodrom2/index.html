@@ -815,8 +815,8 @@ function ensureLampLights() {
     const l = new BABYLON.PointLight("lampLight" + i, new BABYLON.Vector3(p.hx, 5.95, p.hz), scene);
     l.diffuse = new BABYLON.Color3(1.0, 0.80, 0.50);
     l.specular = new BABYLON.Color3(1.0, 0.78, 0.48);
-    l.range = 23;
-    l.intensity = 85;
+    l.range = 32;
+    l.intensity = 320;
     l.setEnabled(false);
     lampLights.push(l);
   }
@@ -884,7 +884,7 @@ function setTimeOfDay(mode, save) {
   applyCockpitNightLighting();
   for (const l of lampLights) {
     l.setEnabled(night);
-    l.intensity = night ? 85 : 0;
+    l.intensity = night ? 320 : 0;
   }
 
   if (timeDayBtn) timeDayBtn.classList.toggle("on", !night);
