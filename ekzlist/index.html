@@ -415,7 +415,6 @@
             color: var(--danger-text); font-size: 12px; font-weight: 700; line-height: 1.35;
         }
         .error-info-card { max-height: min(82vh, 680px); }
-        .memo-card { max-height: min(86vh, 720px); }
         .memo-body { gap: 10px; }
         .memo-section {
             border: 1px solid var(--border); border-radius: 12px;
@@ -1379,7 +1378,7 @@
             <div class="candidate-field" id="candidateField">
                 <input class="candidate-input" id="candidateName" type="text" maxlength="100" autocomplete="name" placeholder="Кандидат" aria-label="Имя кандидата">
             </div>
-            <div class="list-summary" id="listSummary" aria-live="polite">
+            <div class="list-summary" aria-live="polite">
                 <span class="list-summary-item">Задания:<b id="summaryTasks">0</b></span>
                 <span class="list-summary-item">Ошибки:<b id="summaryErrors">0</b></span>
                 <span class="list-summary-item">Баллы:<b id="summaryPoints">0</b></span>
@@ -1425,7 +1424,7 @@
         </div>
         <div class="help-panel" id="helpAppPanel" role="tabpanel" aria-labelledby="helpAppTab" hidden>
             <div class="help-content-title">Как пользоваться приложением</div>
-            <div class="memo-body help-body" id="helpAppBody">
+            <div class="memo-body help-body">
                 <div class="memo-section">
                     <div class="memo-section-title">Геолокация</div>
                     <div class="memo-item-text">Разрешите доступ к геолокации — текущее положение будет видно на карте и использоваться как начальная точка при установке метки.</div>
@@ -1926,10 +1925,6 @@
         out = out.replace(/_+/g, '_').replace(/^_+|_+$/g, '');
         if (out.length > 40) out = out.slice(0, 40).replace(/_+$/g, '');
         return out || 'report';
-    }
-
-    function buildShareValue(encoded, candidateName) {
-        return buildShareSlug(candidateName) + '__' + encoded;
     }
 
     function extractSharePayload(value) {
@@ -2529,13 +2524,6 @@
         }
         geoState.watching = false;
         geoState.watchId = null;
-    }
-
-    function setPillBadge(id, count) {
-        var badge = document.getElementById(id);
-        if (!badge) return;
-        badge.hidden = count === 0;
-        badge.textContent = count > 99 ? '99+' : String(count);
     }
 
     function updateReportBadge() {
