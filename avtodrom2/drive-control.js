@@ -348,115 +348,65 @@ const plateCfg = () => ((typeof CAR_MODEL !== "undefined" && CAR_MODEL && CAR_MO
 const PLATE_TEXT = () => String(plateCfg().text ?? "КОЛЕСО");
 const PLATE_GREEN = "#12b312";
 
-// Текстура слоя букв: белые буквы на прозрачном фоне. Белые, потому что при
-// disableLighting Babylon выводит только цвет материала, а текстуру в
-// emissiveTexture игнорирует — проба с зелёными буквами прямо в текстуре дала
-// сплошной белый прямоугольник. Цвет задаёт emissiveColor слоя, текстура несёт
-// только альфу.
+// Текстура номера: белый фон, чёрная окантовка и цветные буквы рисуются
+// в одну канву — один меш-копия пластины вместо трёх слоёв с zOffset.
+// Так края надписи сглажены (трилинейка + анизотропия), а материал освещается
+// как кузов: днём белый, ночью тёмный (не светится сам по себе).
 //
-// Из-за этого же зелёные буквы и чёрная окантовка нельзя совместить в одной
-// текстуре: цвет у слоя один. Поэтому надпись рисуется двумя слоями —
-// outline=true даёт кольцо вокруг глифов (чёрный), outline=false сами глифы
-// (зелёные). Кольцо получается так: обводим и заливаем текст, затем
-// destination-out выбивает середину, и остаётся только ободок.
-//
-// Ориентацию UV проверяли опросом: непрозрачным делали по очереди каждый
-// квадрант канвы и смотрели, куда он попал на экране. Результат одинаковый у
-// обоих номеров — канва сверху попадает на экран снизу, канва слева налево:
-//   передний (bumper_f_primitive5): x 36..402, y 196..280 для квадранта «сверху»;
-//   задний  (bumper_r_primitive12): x 29..399, y 195..272 для того же квадранта.
-// То есть UV обоих номеров перевёрнуты по вертикали, и без переворота надпись
-// выходит вверх ногами. Горизонталь правильная у обоих, отражать по X не нужно.
-function plateLettersTexture(name, outline) {
-  const tex = new BABYLON.DynamicTexture(name, { width:1024, height:256 }, scene, true);
-  tex.hasAlpha = true;
+// Ориентацию UV проверяли опросом: канва сверху попадает на экран снизу,
+// поэтому при flipY (как у текущей модели) рисунок переворачивается по Y.
+function plateLabelTexture(name) {
+  const W = 1024, H = 256;
+  const tex = new BABYLON.DynamicTexture(name, { width: W, height: H }, scene, true);
+  tex.hasAlpha = false;
+  tex.wrapU = tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
   const g = tex.getContext();
-  g.clearRect(0, 0, 1024, 256);
+  const PTEXT = PLATE_TEXT();
+  const PCOLOR = String(plateCfg().color || PLATE_GREEN);
+  g.fillStyle = "#f1f1ee";
+  g.fillRect(0, 0, W, H);
   g.textAlign = "center";
   g.textBaseline = "middle";
-  // Подгоняем кегль так, чтобы надпись заняла почти всю ширину номера.
-  // Масштабируем в обе стороны, а не только вниз: прежняя проверка «if (w > N)»
-  // умела лишь ужимать текст, который шире N, и при исходных 614 px из 1024
-  // ничего не делала — надпись оставалась мелкой. Теперь кегль всегда
-  // приводит ширину к 1000 px: текстура ровно натянута на номер шириной 0,57 м,
-  // так что это фактически во всю табличку. Запас по краям — на обводку.
   const TARGET = 1000;
-  const PTEXT = PLATE_TEXT();
   let size = 150;
   g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
   size = Math.max(1, Math.round(size * TARGET / g.measureText(PTEXT).width));
   g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
-  // 512,128 — центр текстуры 1024×256, поэтому после переворота (256-128=128)
-  // надпись остаётся центрированной, и подгонка кегля по ширине выше не ломается.
-  // Переворот по Y — из конфига (plates.flipY): UV текущей модели перевёрнуты,
-  // без него надпись выходит вверх ногами. Горизонталь правильная, по X не трогаем.
   g.save();
   if (plateCfg().flipY !== false) {
-    g.translate(0, 256);
+    g.translate(0, H);
     g.scale(1, -1);
   }
-  if (outline) {
-    g.fillStyle = "#ffffff";
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = 12;
-    g.lineJoin = "round";
-    g.miterLimit = 2;
-    g.strokeText(PTEXT, 512, 128);
-    g.fillText(PTEXT, 512, 128);
-    g.globalCompositeOperation = "destination-out";
-    g.fillText(PTEXT, 512, 128);           // выбиваем середину — остаётся ободок
-    g.globalCompositeOperation = "source-over";
-  } else {
-    g.fillStyle = "#ffffff";
-    g.fillText(PTEXT, 512, 128);
-  }
+  g.lineJoin = "round";
+  g.miterLimit = 2;
+  g.strokeStyle = "#111111";
+  g.lineWidth = 14;
+  g.strokeText(PTEXT, W / 2, H / 2);
+  g.fillStyle = PCOLOR;
+  g.fillText(PTEXT, W / 2, H / 2);
   g.restore();
   tex.update();
+  tex.anisotropicFilteringLevel = (typeof QUALITY !== "undefined" && QUALITY === "high") ? 8 : 4;
+  tex.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
   return tex;
 }
 
 function plateLayers(plate, front) {
-  // наружу от таблички: спереди это -Z, сзади +Z. Отсчёт отсюда, иначе на
-  // заднем номере буквенный слой оказывается под фоном и не виден вовсе.
-  const out = front ? -1 : 1;
-
-  // Копия геометрии вместо плоской плоскости: скругление и толщина те же.
-  // clone без newParent наследует родителя оригинала, так что копия едет
-  // вместе с машиной сама.
-  const bg = plate.clone(plate.name + "_label", null, true);
-  bg.isPickable = false;
-  bg.material = new BABYLON.StandardMaterial(plate.name + "_labelMat", scene);
-  bg.material.emissiveColor = new BABYLON.Color3(0.95, 0.95, 0.95);
-  bg.material.diffuseColor = new BABYLON.Color3(0, 0, 0);
-  bg.material.specularColor = new BABYLON.Color3(0, 0, 0);
-  bg.material.disableLighting = true;
-
-  // Копия с материалом слоя: общая заготовка для окантовки и букв.
-  const layer = (suffix, dz, texName, outline, color, zOffset) => {
-    const q = plate.clone(plate.name + suffix, null, true);
-    q.isPickable = false;
-    q.position.z = plate.position.z + out * dz;
-    q.material = new BABYLON.StandardMaterial(plate.name + suffix + "Mat", scene);
-    q.material.opacityTexture = plateLettersTexture(plate.name + texName, outline);
-    q.material.emissiveColor = color;
-    q.material.diffuseColor = new BABYLON.Color3(0, 0, 0);
-    q.material.specularColor = new BABYLON.Color3(0, 0, 0);
-    q.material.disableLighting = true;
-    q.material.zOffset = zOffset;
-    return q;
-  };
-
-  // Окантовка: кольцо вокруг глифов, чёрное. Лежит между фоном и буквами.
-  layer("_labelEdge", 0.0004, "_labelEdgeTex", true, new BABYLON.Color3(0, 0, 0), -4);
-  // Буквы: сами глифы, цветом из конфига, снаружи окантовки — она оставляет
-  // видимую чёрную кромку только там, где глиф её не перекрывает.
-  const fg = layer("_labelFg", 0.0008, "_labelTex", false,
-                   BABYLON.Color3.FromHexString(String(plateCfg().color || PLATE_GREEN)), -8);
-
-  // Оригинал скрываем: копия стоит на его месте и полностью его закрывает,
-  // поэтому ни цифр, ни красной полосы, ни кромки пластины не видно.
+  // Копия геометрии пластины (скругление и толщина те же), один меш
+  // с одной текстурой. Оригинал с цифрами скрываем.
+  const q = plate.clone(plate.name + "_label", null, true);
+  q.isPickable = false;
+  const mat = new BABYLON.StandardMaterial(plate.name + "_labelMat", scene);
+  mat.diffuseTexture = plateLabelTexture(plate.name + "_tex");
+  mat.diffuseColor = new BABYLON.Color3(0.82, 0.82, 0.80);
+  mat.emissiveColor = new BABYLON.Color3(0, 0, 0);
+  mat.specularColor = new BABYLON.Color3(0.10, 0.10, 0.10);
+  mat.specularPower = 48;
+  mat.disableLighting = false;
+  q.material = mat;
+  // Оригинал скрываем: копия стоит на его месте и полностью его закрывает.
   plate.isVisible = false;
-  return fg;
+  return q;
 }
 
 window.setupPlateLabels = function (meshes) {
