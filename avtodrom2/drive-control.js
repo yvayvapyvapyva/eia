@@ -185,9 +185,28 @@ let indHalos=null;   // { left:[меши-ореолы], right:[...] } — еди
 // Свечение линз и GlowLayer убраны: поворотник показывает только ореол.
 function syncIndicatorGlow(){ /* ореолы самодостаточны, GlowLayer не используется */ }
 
+// Ореолы-билборды не могут быть детьми кузова: billboard-режим в Babylon
+// игнорирует поворот родителя, и при повороте машины огонь оставался на месте.
+// Поэтому держим их в мировых координатах и каждый кадр переносим точку
+// источника через матрицу кузова.
+const _haloPosTmp=new BABYLON.Vector3();
+function updateHaloPositions(){
+  if(!indHalos||typeof CAR==='undefined'||!CAR||!CAR.root)return;
+  CAR.root.computeWorldMatrix(true);
+  const wm=CAR.root.getWorldMatrix();
+  const move=(h)=>{
+    const loc=h.metadata&&h.metadata.haloLocal;
+    if(!loc)return;
+    BABYLON.Vector3.TransformCoordinatesToRef(loc,wm,_haloPosTmp);
+    h.position.copyFrom(_haloPosTmp);
+  };
+  for(const h of indHalos.left) move(h);
+  for(const h of indHalos.right) move(h);
+}
 function applyBlink(){
   blinkOn=(blinkT%BLINK)<BLINK_DUTY;
   if(indHalos){
+    updateHaloPositions();
     const show=(typeof CAR==='undefined'||!CAR||CAR.mode!==1);
     const lOn=show&&!!blinkerLeft&&blinkOn;
     const rOn=show&&!!blinkerRight&&blinkOn;
@@ -325,9 +344,10 @@ window.setupIndicators=function(meshes){
         h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
         h.material=haloMat;
         h.isPickable=false;
-        h.parent=CAR.root;
         // ровно в точке источника (чуть наружу 4 см, чтобы не резался кузовом)
-        h.position.set(cx+sx*0.04,cy,cz);
+        const local=new BABYLON.Vector3(cx+sx*0.04,cy,cz);
+        h.metadata={haloLocal:local};
+        h.position.copyFrom(local);
         h.isVisible=false;
         indHalos[side].push(h);
       }
