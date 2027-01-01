@@ -192,10 +192,14 @@
     lampMat.metallic = 0.3;
     lampMat.roughness = 0.35;
     const poles = [], heads = [];
+    // Вплотную к забору, снаружи, по всему периметру (контур забора:
+    // x -3..62, z -27..45 с вырезом x 27..62, z -27..-17).
     const spots = [
-      [-8, -20], [-8, 10], [-8, 40],
-      [67, -15], [67, 15], [67, 42],
-      [10, 52], [45, 52], [28, -33],
+      [-3.4, -18], [-3.4, 8], [-3.4, 36],
+      [10, -27.4],
+      [45, -17.4],
+      [62.4, 5], [62.4, 32],
+      [15, 45.4], [48, 45.4],
     ];
     for (const [x, z] of spots) {
       const pole = BABYLON.MeshBuilder.CreateCylinder('lampPole', {
@@ -209,7 +213,9 @@
       const head = BABYLON.MeshBuilder.CreateBox('lampHead', {
         width: 0.42, height: 0.14, depth: 0.28,
       }, scene);
-      head.position.set(x + (x < 29.5 ? 0.22 : -0.22), 6.22, z);
+      // светильник смещён от столба в сторону площадки
+      const dx = 29.5 - x, dz = 9 - z, dl = Math.hypot(dx, dz) || 1;
+      head.position.set(x + dx / dl * 0.24, 6.22, z + dz / dl * 0.24);
       head.material = lampMat;
       head.isPickable = false;
       heads.push(head);
