@@ -180,6 +180,7 @@ if(dvXray)dvXray.addEventListener('pointerdown',e=>{
 const BLINK=0.8, BLINK_DUTY=0.4;
 let blinkT=0, blinkOn=false;
 let indSides=null;
+let indHalos=null;   // { left:[меши-ореолы], right:[...] } — видны с любого расстояния
 const AMBER=new BABYLON.Color3(4.0, 1.8, 0.15);  // эмиссия с запасом: дальний мелкий фонарь живёт только пересветом
 
 // GlowLayer — полноэкранные проходы каждый кадр, даже когда нечего светить.
@@ -218,10 +219,23 @@ function applyBlink(){
     setSide(indSides.left,blinkerLeft&&blinkOn);
     setSide(indSides.right,blinkerRight&&blinkOn);
   }
+  if(indHalos){
+    const show=(typeof CAR==='undefined'||!CAR||CAR.mode!==1);
+    const lOn=show&&!!blinkerLeft&&blinkOn;
+    const rOn=show&&!!blinkerRight&&blinkOn;
+    for(const h of indHalos.left) h.isVisible=lOn;
+    for(const h of indHalos.right) h.isVisible=rOn;
+  }
   syncIndicatorGlow();
 }
 window.tickBlink=function(dt){
-  if(!blinkerLeft&&!blinkerRight){ syncBlinkBtns(false); syncIndicatorGlow(); return; }
+  if(!blinkerLeft&&!blinkerRight){
+    if(indHalos){
+      for(const h of indHalos.left) h.isVisible=false;
+      for(const h of indHalos.right) h.isVisible=false;
+    }
+    syncBlinkBtns(false); syncIndicatorGlow(); return;
+  }
   blinkT+=dt;applyBlink();
   syncBlinkBtns(blinkOn);
 };
@@ -284,6 +298,10 @@ window.setupIndicators=function(meshes){
   const invRoot=CAR.root.getWorldMatrix().clone().invert();
   const wp=new BABYLON.Vector3(),lp=new BABYLON.Vector3();
   const left=[],right=[];
+  const haloAcc={
+    left:{front:{x:0,y:0,z:0,n:0},rear:{x:0,y:0,z:0,n:0}},
+    right:{front:{x:0,y:0,z:0,n:0},rear:{x:0,y:0,z:0,n:0}},
+  };
   for(const m of ind){
     m.computeWorldMatrix(true);
     const bb=m.getBoundingInfo().boundingBox;
@@ -294,6 +312,12 @@ window.setupIndicators=function(meshes){
     const byName=/indicator_l[a-z]/i.test(m.name)||/indicator_l[a-z]/i.test((m.parent&&m.parent.name)||'');
     const isLeft=indCfg.sideByPosition===false?byName:(Math.abs(lp.x)>xEps?lp.x<0:byName);
     (isLeft?left:right).push(m);
+    // Локальный центр фонаря — для наружного ореола, видимого издалека.
+    const cpos=new BABYLON.Vector3();
+    BABYLON.Vector3.TransformCoordinatesToRef(bb.center,m.getWorldMatrix(),wp);
+    BABYLON.Vector3.TransformCoordinatesToRef(wp,invRoot,cpos);
+    const g=(isLeft?haloAcc.left:haloAcc.right)[cpos.z<0?'front':'rear'];
+    g.x+=cpos.x; g.y+=cpos.y; g.z+=cpos.z; g.n++;
   }
   for(const m of left.concat(right)){
     m.material=(m.material||new BABYLON.StandardMaterial('ind_'+m.name,scene)).clone('indm_'+m.name);
@@ -301,6 +325,51 @@ window.setupIndicators=function(meshes){
     m.isVisible=false;
   }
   indSides={left,right};
+
+  // Наружные ореолы поворотников: аддитивные билборды чуть снаружи кузова.
+  // Нужны, чтобы мигание было хорошо видно при отдалённой камере, когда сам
+  // фонарь занимает пару пикселей. Не зависят от света/теней — не мерцают.
+  {
+    const haloGrad=new BABYLON.DynamicTexture('indHaloTex',{width:128,height:128},scene,true);
+    haloGrad.hasAlpha=true;
+    const ctx=haloGrad.getContext();
+    ctx.clearRect(0,0,128,128);
+    const gr=ctx.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0,'rgba(255,248,225,1)');
+    gr.addColorStop(0.22,'rgba(255,210,120,0.9)');
+    gr.addColorStop(0.55,'rgba(255,150,30,0.38)');
+    gr.addColorStop(1,'rgba(255,120,0,0)');
+    ctx.fillStyle=gr;
+    ctx.fillRect(0,0,128,128);
+    haloGrad.update();
+    const haloMat=new BABYLON.StandardMaterial('indHaloMat',scene);
+    haloMat.disableLighting=true;
+    haloMat.emissiveTexture=haloGrad;
+    haloMat.opacityTexture=haloGrad;
+    haloMat.backFaceCulling=false;
+    haloMat.alphaMode=1; // ALPHA_ADD
+    haloMat.forceDepthWrite=false;
+    haloMat.alpha=0.9;
+    indHalos={left:[],right:[]};
+    for(const side of ['left','right']){
+      for(const part of ['front','rear']){
+        const g=haloAcc[side][part];
+        if(!g.n)continue;
+        const cx=g.x/g.n, cy=g.y/g.n, cz=g.z/g.n;
+        const sx=Math.sign(cx)||0;
+        const h=BABYLON.MeshBuilder.CreatePlane('indHalo_'+side+'_'+part,{size:0.85},scene);
+        h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
+        h.material=haloMat;
+        h.isPickable=false;
+        h.parent=CAR.root;
+        // чуть снаружи кузова, чтобы ореол не прятался в стойке/фонаре
+        h.position.set(cx+sx*0.34,Math.max(0.25,cy),cz);
+        h.isVisible=false;
+        indHalos[side].push(h);
+      }
+    }
+  }
+
   // GlowLayer для индикаторов: включаем только сами фонари.
   // Блюр 512 вместо 256 — ореол шире и тянется дальше, мелкий дальний фонарь
   // даёт заметное пятно, а не точку. Стоит только пока мигает: вне активности
