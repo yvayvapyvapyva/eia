@@ -6,14 +6,25 @@
     <link rel="icon" href="assets/favicon-128.png" type="image/png">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#F4F6FA">
     <script>
         (function () {
-            var theme = '';
-            try { theme = localStorage.getItem('osm_editor_theme_v1') || ''; } catch (e) {}
-            if (theme !== 'dark' && theme !== 'light') {
-                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            var pref = 'system';
+            try {
+                var saved = localStorage.getItem('osm_editor_theme_v1');
+                if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+            } catch (e) {}
+            var theme = pref;
+            if (pref === 'system') {
+                try {
+                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch (e) {
+                    theme = 'light';
+                }
             }
             document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F141C' : '#F4F6FA');
         })();
     </script>
     <link rel="stylesheet" href="assets/css/editor.css?v=15">
@@ -34,6 +45,7 @@
 <div id="map"></div>
 <div class="top-controls" id="uiControls" style="display:none">
     <div class="editor-top-nav" id="editorTopNav" role="tablist" aria-label="Разделы редактора">
+        <span class="editor-top-nav-indicator" id="editorTopNavIndicator" aria-hidden="true"></span>
         <button type="button" class="editor-top-nav-btn" data-tab="routes" role="tab">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="6" cy="19" r="2.5"/>
@@ -84,7 +96,7 @@
 <div id="dropdownOverlay" class="dropdown-overlay" onclick="closeD()"></div>
 <div id="listColorDropdown" class="color-dropdown"></div>
 
-<div id="mapSettingsModal" onclick="if(event.target===this) toggleM('mapSettingsModal')"><div class="modal-sheet"><div class="modal-header"><h3>Настройки</h3><button class="close-circle" onclick="toggleM('mapSettingsModal')">✕</button></div><div class="modal-body-scroll"><div class="settings-card"><div class="settings-card-title">Аккаунт</div><div id="mapSettingsProfile" class="settings-profile" style="display:none;"><div id="settingsProfileAvatar" class="settings-profile-avatar"></div><div class="settings-profile-info"><div id="settingsProfileName" class="settings-profile-name"></div><div id="settingsProfileEmail" class="settings-profile-email"></div></div><button id="editorLogoutBtn" class="settings-logout-btn" onclick="logoutEditor()">Выйти</button></div><div class="settings-name-row"><input id="settingsFolderNameInput" class="settings-name-input" type="text" maxlength="60" placeholder="Название папки с маршрутами" onkeydown="if(event.key==='Enter')saveEditorFolderName()"><button id="settingsFolderNameSave" class="settings-name-save" onclick="saveEditorFolderName()">Сохранить</button></div><div class="settings-name-hint">Так будет называться корневая папка с вашими маршрутами в навигаторе.</div></div><div class="settings-card"><div class="settings-card-title">Слой карты</div><div id="mapStyleGrid" class="map-style-grid"></div></div><div class="settings-card"><div class="settings-card-title">Тема</div><label class="theme-row"><span class="theme-row-label">Тёмная тема</span><span class="theme-switch"><input type="checkbox" id="editorThemeToggle" onchange="applyEditorTheme(this.checked ? 'dark' : 'light')"><span class="theme-switch-track"><span class="theme-switch-thumb"></span></span></span></label></div></div><div class="modal-actions-sm"><button class="btn-action flex-1" onclick="toggleM('mapSettingsModal')">Готово</button></div></div></div>
+<div id="mapSettingsModal" onclick="if(event.target===this) toggleM('mapSettingsModal')"><div class="modal-sheet"><div class="modal-header"><h3>Настройки</h3><button class="close-circle" onclick="toggleM('mapSettingsModal')">✕</button></div><div class="modal-body-scroll"><div class="settings-card"><div class="settings-card-title">Аккаунт</div><div id="mapSettingsProfile" class="settings-profile" style="display:none;"><div id="settingsProfileAvatar" class="settings-profile-avatar"></div><div class="settings-profile-info"><div id="settingsProfileName" class="settings-profile-name"></div><div id="settingsProfileEmail" class="settings-profile-email"></div></div><button id="editorLogoutBtn" class="settings-logout-btn" onclick="logoutEditor()">Выйти</button></div><div class="settings-name-row"><input id="settingsFolderNameInput" class="settings-name-input" type="text" maxlength="60" placeholder="Название папки с маршрутами" onkeydown="if(event.key==='Enter')saveEditorFolderName()"><button id="settingsFolderNameSave" class="settings-name-save" onclick="saveEditorFolderName()">Сохранить</button></div><div class="settings-name-hint">Так будет называться корневая папка с вашими маршрутами в навигаторе.</div></div><div class="settings-card"><div class="settings-card-title">Слой карты</div><div id="mapStyleGrid" class="map-style-grid"></div></div><div class="settings-card"><div class="settings-card-title">Тема</div><div class="theme-choice" role="group" aria-label="Тема оформления"><button type="button" class="theme-choice-btn" data-theme-choice="dark" onclick="applyEditorTheme('dark')">Тёмная</button><button type="button" class="theme-choice-btn" data-theme-choice="light" onclick="applyEditorTheme('light')">Светлая</button><button type="button" class="theme-choice-btn" data-theme-choice="system" onclick="applyEditorTheme('system')">Системная</button></div></div></div><div class="modal-actions-sm"><button class="btn-action flex-1" onclick="toggleM('mapSettingsModal')">Готово</button></div></div></div>
 <div id="pointsOrderModal" onclick="if(event.target===this) toggleM('pointsOrderModal')"><div class="modal-sheet" style="gap:0;"><div class="modal-header"><h3 id="orderModalTitle">Маршрут</h3><button class="close-circle" onclick="toggleM('pointsOrderModal')">✕</button></div><div id="pointsSortList" style="flex:1;overflow-y:auto;padding:14px;"></div><div class="modal-footer"><button id="saveInListBtn" class="btn-action" onclick="handleModalSave()"><span id="saveBtnText">Готово</span></button></div></div></div>
 <div id="settingsModal" onclick="if(event.target===this) toggleM('settingsModal')"><div class="modal-sheet"><div class="modal-header"><span id="settingsTitle">Маршруты</span><div style="display:flex;gap:6px;margin-left:auto;"><button class="close-circle" onclick="toggleM('settingsModal')">✕</button></div></div><nav id="editorRoutesBreadcrumb" class="routes-breadcrumb" aria-label="Путь к папке"></nav><div class="settings-body" id="routesList"></div><div class="modal-actions-sm"><button class="settings-tool-btn settings-tool-btn-green flex-1" onclick="openCreateRouteModal()" style="text-align:center;">Создать маршрут</button><button class="settings-tool-btn settings-tool-btn-blue flex-1" onclick="window.createFolder()" style="text-align:center;">Создать папку</button></div></div></div>
 <div id="createRouteModal" onclick="if(event.target===this) toggleM('createRouteModal')"><div class="modal-sheet modal-sheet-compact"><h3 class="modal-title">Новый маршрут</h3><div class="input-wrapper" style="padding:4px;border-radius:14px;"><input type="text" id="newRouteNameInput" placeholder="Название маршрута"></div><div class="modal-actions"><button class="btn-action flex-1" onclick="toggleM('createRouteModal')">Отмена</button><button class="btn-action btn-primary flex-1" onclick="handleCreateNew()">Создать</button></div></div></div>
@@ -806,25 +818,62 @@ function applyMapLayer(type) {
 function openMapSettingsModal() {
     renderEditorProfile();
     renderMapStyleGrid();
-    const themeToggle = $('editorThemeToggle');
-    if (themeToggle) {
-        themeToggle.checked = document.documentElement.getAttribute('data-theme') === 'dark';
-    }
+    updateEditorThemeChoiceUi(editorThemePreference);
     $('mapSettingsModal').style.display = 'flex';
 }
 
 const EDITOR_THEME_KEY = 'osm_editor_theme_v1';
+const EDITOR_THEME_MEDIA = window.matchMedia('(prefers-color-scheme: dark)');
+let editorThemePreference = 'system';
 
-function applyEditorTheme(theme, persist = true) {
-    const value = theme === 'dark' ? 'dark' : 'light';
+function loadEditorThemePreference() {
+    try {
+        const saved = localStorage.getItem(EDITOR_THEME_KEY);
+        if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch (e) {}
+    return 'system';
+}
+
+function resolveEditorTheme(pref) {
+    if (pref === 'light' || pref === 'dark') return pref;
+    return EDITOR_THEME_MEDIA.matches ? 'dark' : 'light';
+}
+
+function updateEditorThemeChoiceUi(pref) {
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        const active = btn.dataset.themeChoice === pref;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+}
+
+function applyEditorTheme(pref, persist = true) {
+    if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+    const value = resolveEditorTheme(pref);
     document.documentElement.setAttribute('data-theme', value);
-    const toggle = $('editorThemeToggle');
-    if (toggle) toggle.checked = value === 'dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', value === 'dark' ? '#0F141C' : '#F4F6FA');
+    editorThemePreference = pref;
+    updateEditorThemeChoiceUi(pref);
     if (persist) {
-        try { localStorage.setItem(EDITOR_THEME_KEY, value); } catch (e) {}
+        try { localStorage.setItem(EDITOR_THEME_KEY, pref); } catch (e) {}
     }
     redrawRoutePreviews();
 }
+
+function handleEditorSystemThemeChange() {
+    if (editorThemePreference !== 'system') return;
+    applyEditorTheme('system', false);
+}
+
+if (typeof EDITOR_THEME_MEDIA.addEventListener === 'function') {
+    EDITOR_THEME_MEDIA.addEventListener('change', handleEditorSystemThemeChange);
+} else if (typeof EDITOR_THEME_MEDIA.addListener === 'function') {
+    EDITOR_THEME_MEDIA.addListener(handleEditorSystemThemeChange);
+}
+
+editorThemePreference = loadEditorThemePreference();
+updateEditorThemeChoiceUi(editorThemePreference);
 
 function renderEditorProfile() {
     const wrap = $('mapSettingsProfile');
@@ -3269,6 +3318,10 @@ bindSignEditorUi();
     const nav = document.getElementById('editorTopNav');
     if (!nav) return;
     const buttons = Array.from(nav.querySelectorAll('.editor-top-nav-btn'));
+    const indicator = document.getElementById('editorTopNavIndicator');
+    let shownTab = '';
+    let shownBtn = null;
+    let popTimer = null;
 
     const isOpen = id => {
         const el = document.getElementById(id);
@@ -3277,13 +3330,60 @@ bindSignEditorUi();
         return el.style.display === 'flex';
     };
 
+    const popButton = btn => {
+        if (!btn) return;
+        btn.classList.remove('pop');
+        void btn.offsetWidth;
+        btn.classList.add('pop');
+        if (popTimer) clearTimeout(popTimer);
+        popTimer = setTimeout(() => btn.classList.remove('pop'), 430);
+    };
+
+    const positionIndicator = (btn, animate) => {
+        if (!indicator) return;
+        if (!btn) {
+            indicator.style.opacity = '0';
+            return;
+        }
+        const pr = nav.getBoundingClientRect();
+        const br = btn.getBoundingClientRect();
+        if (!pr.width || !br.width) return;
+        const x = br.left - pr.left - nav.clientLeft;
+        if (!animate) indicator.classList.add('no-anim');
+        indicator.style.width = br.width + 'px';
+        indicator.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+        indicator.style.opacity = '1';
+        if (!animate) {
+            void indicator.offsetWidth;
+            indicator.classList.remove('no-anim');
+        }
+    };
+
     const setActive = name => {
+        let activeBtn = null;
         buttons.forEach(btn => {
             const active = btn.dataset.tab === name;
             btn.classList.toggle('active', active);
-            if (active) btn.setAttribute('aria-current', 'page');
-            else btn.removeAttribute('aria-current');
+            if (active) {
+                activeBtn = btn;
+                btn.setAttribute('aria-current', 'page');
+            } else {
+                btn.removeAttribute('aria-current');
+            }
         });
+        const nextTab = activeBtn ? name : '';
+        if (!activeBtn) {
+            if (shownBtn) positionIndicator(null, false);
+            shownTab = '';
+            shownBtn = null;
+            return;
+        }
+        if (shownBtn === activeBtn && shownTab === nextTab) return;
+        const changed = !!shownTab && nextTab !== shownTab;
+        positionIndicator(activeBtn, changed);
+        if (changed) popButton(activeBtn);
+        shownTab = nextTab;
+        shownBtn = activeBtn;
     };
 
     const sync = () => {
@@ -3336,6 +3436,10 @@ bindSignEditorUi();
             attributes: true,
             attributeFilter: ['style', 'class']
         });
+    });
+
+    window.addEventListener('resize', () => {
+        positionIndicator(document.querySelector('#editorTopNav .editor-top-nav-btn.active'), false);
     });
 
     sync();

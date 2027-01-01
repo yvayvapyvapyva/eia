@@ -38,15 +38,15 @@
     --preview-shadow: rgba(18, 28, 46, 0.20);
 
     /* Акценты */
-    --green: #2FA8E0;
-    --green-dark: #1E90D0;
-    --green-soft: #E7F4FC;
-    --green-tint: rgba(47, 168, 224, 0.10);
-    --green-tint-strong: rgba(47, 168, 224, 0.16);
-    --green-line: rgba(47, 168, 224, 0.42);
-    --green-line-soft: rgba(47, 168, 224, 0.26);
-    --green-focus: rgba(47, 168, 224, 0.55);
-    --green-glow: rgba(47, 168, 224, 0.18);
+    --green: #6B7280;
+    --green-dark: #374151;
+    --green-soft: #F3F4F6;
+    --green-tint: rgba(107, 114, 128, 0.10);
+    --green-tint-strong: rgba(107, 114, 128, 0.16);
+    --green-line: rgba(107, 114, 128, 0.42);
+    --green-line-soft: rgba(107, 114, 128, 0.26);
+    --green-focus: rgba(107, 114, 128, 0.55);
+    --green-glow: rgba(107, 114, 128, 0.18);
     --danger: #DC2626;
     --danger-soft: #FDE8E8;
     --danger-line: rgba(220, 38, 38, 0.28);
@@ -70,10 +70,10 @@
     --text-tertiary: var(--text-soft);
     --accent-green: var(--green);
     --accent-green-glow: var(--green-glow);
-    --accent-blue: #0A84FF;
+    --accent-blue: #6B7280;
     --accent-red: #FF453A;
     --accent-orange: #FF9F0A;
-    --success: #2FA8E0;
+    --success: #6B7280;
     --shadow-soft: var(--shadow-card);
     --shadow-medium: var(--shadow-float);
     --shadow-strong: var(--shadow-raised);
@@ -115,15 +115,15 @@
     --preview-bg-to: #121923;
     --preview-shadow: rgba(232, 237, 245, 0.22);
 
-    --green: #2FA8E0;
-    --green-dark: #60A5FA;
-    --green-soft: #0A4A6B;
-    --green-tint: rgba(47, 168, 224, 0.14);
-    --green-tint-strong: rgba(47, 168, 224, 0.22);
-    --green-line: rgba(47, 168, 224, 0.55);
-    --green-line-soft: rgba(47, 168, 224, 0.32);
-    --green-focus: rgba(47, 168, 224, 0.70);
-    --green-glow: rgba(47, 168, 224, 0.22);
+    --green: #9CA3AF;
+    --green-dark: #D1D5DB;
+    --green-soft: #2B303A;
+    --green-tint: rgba(156, 163, 175, 0.14);
+    --green-tint-strong: rgba(156, 163, 175, 0.22);
+    --green-line: rgba(156, 163, 175, 0.55);
+    --green-line-soft: rgba(156, 163, 175, 0.32);
+    --green-focus: rgba(156, 163, 175, 0.70);
+    --green-glow: rgba(156, 163, 175, 0.22);
     --danger: #F87171;
     --danger-soft: #3A1D20;
     --danger-line: rgba(248, 113, 113, 0.40);
@@ -145,10 +145,10 @@
     --text-tertiary: var(--text-soft);
     --accent-green: var(--green);
     --accent-green-glow: var(--green-glow);
-    --accent-blue: #0A84FF;
+    --accent-blue: #9CA3AF;
     --accent-red: #FF453A;
     --accent-orange: #FF9F0A;
-    --success: #2FA8E0;
+    --success: #9CA3AF;
     --shadow-soft: var(--shadow-card);
     --shadow-medium: var(--shadow-float);
     --shadow-strong: var(--shadow-raised);
@@ -463,56 +463,86 @@ html, body {
     position: relative;
     display: flex;
     align-items: center;
-    width: 100%;
-    max-width: 640px;
-    height: 56px;
-    padding: 6px 8px;
-    border-radius: 26px;
-    background: color-mix(in srgb, var(--surface) 75%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    gap: 2px;
+    width: min(420px, calc(100vw - 20px));
+    height: 60px;
+    padding: 5px;
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
     border: 1px solid var(--line-surface);
-    box-shadow: var(--shadow-float);
+    box-shadow: var(--shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.10);
     box-sizing: border-box;
     pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.editor-top-nav-indicator {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    z-index: 0;
+    width: 0;
+    height: 50px;
+    border-radius: 25px;
+    background: rgba(17, 24, 39, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.36s cubic-bezier(0.22, 0.9, 0.3, 1.18),
+                width 0.36s cubic-bezier(0.22, 0.9, 0.3, 1.18),
+                opacity 0.18s ease;
+    will-change: transform, width;
+}
+
+.editor-top-nav-indicator.no-anim {
+    transition: none !important;
 }
 
 .editor-top-nav-btn {
-    flex: 1;
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 50px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-width: 0;
-    padding: 6px 8px 4px;
+    gap: 2px;
+    padding: 0 2px;
     color: var(--text);
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
-    line-height: 1.05;
+    line-height: 1.1;
     cursor: pointer;
     touch-action: manipulation;
-    transition: color 0.18s ease, transform 0.12s ease;
     background: transparent;
     border: none;
-    border-radius: 0;
+    border-radius: 25px;
     outline: none;
     box-shadow: none;
     -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.35),
+                color 0.2s ease;
 }
 
 .editor-top-nav-btn svg {
     display: block;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
     flex-shrink: 0;
-    transition: transform 0.18s ease, filter 0.18s ease;
+    transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.35);
 }
 
 .editor-top-nav-btn span {
@@ -521,50 +551,92 @@ html, body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    transition: opacity 0.2s ease;
 }
 
-.editor-top-nav-btn:active:not(.active) {
-    transform: scale(0.94);
-    color: var(--text);
+.editor-top-nav-btn:active {
+    transform: scale(0.93);
+    transition-duration: 0.07s;
+    transition-timing-function: ease-out;
+}
+
+.editor-top-nav-btn:active svg {
+    transform: scale(0.88);
+    transition-duration: 0.07s;
+    transition-timing-function: ease-out;
 }
 
 .editor-top-nav-btn.active {
-    color: var(--green);
-    background: color-mix(in srgb, var(--green) 12%, transparent);
-    border: 1px solid var(--green-line-soft);
-    border-radius: 26px;
-    box-shadow: 0 0 14px var(--green-glow);
+    color: #111827;
 }
 
-.editor-top-nav-btn.active svg {
-    color: var(--green);
-    filter: drop-shadow(0 0 8px var(--green-glow));
+[data-theme="dark"] .editor-top-nav-indicator {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .editor-top-nav-btn.active {
+    color: #FFFFFF;
 }
 
 .editor-top-nav-btn.active span {
     font-weight: 700;
-    color: var(--green);
+}
+
+@keyframes editorNavBtnPop {
+    0% { transform: scale(0.93); }
+    55% { transform: scale(1.045); }
+    100% { transform: scale(1); }
+}
+
+@keyframes editorNavIconPop {
+    0% { transform: scale(0.86); }
+    55% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.editor-top-nav-btn.pop {
+    animation: editorNavBtnPop 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+
+.editor-top-nav-btn.pop svg {
+    animation: editorNavIconPop 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .editor-top-nav-indicator,
+    .editor-top-nav-btn,
+    .editor-top-nav-btn svg {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .editor-top-nav-btn:active,
+    .editor-top-nav-btn:active svg {
+        transform: none;
+    }
 }
 
 @media (max-width: 380px) {
     .editor-top-nav {
-        height: 52px;
-        padding: 5px 6px;
-        border-radius: 24px;
+        height: 54px;
+        padding: 4px;
+        border-radius: 27px;
+    }
+
+    .editor-top-nav-indicator {
+        top: 3px;
+        height: 46px;
+        border-radius: 23px;
     }
 
     .editor-top-nav-btn {
-        padding: 7px 3px 5px;
+        height: 46px;
         font-size: 9px;
     }
 
     .editor-top-nav-btn svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .editor-top-nav-btn.active {
-        border-radius: 24px;
+        width: 18px;
+        height: 18px;
     }
 }
 
@@ -1817,65 +1889,36 @@ input, textarea, select {
    ============================================ */
 
 /* ---- Переключатель темы ---- */
-.theme-row {
+.theme-choice {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    min-height: 32px;
+    gap: 6px;
 }
 
-.theme-row-label {
-    flex: 1;
-    font-size: 15px;
-    font-weight: 600;
+.theme-choice-btn {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-subtle);
     color: var(--text);
-}
-
-.theme-switch {
-    position: relative;
-    flex: 0 0 auto;
-    width: 52px;
-    height: 32px;
-}
-
-.theme-switch input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    z-index: 2;
+    touch-action: manipulation;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
 }
 
-.theme-switch-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background: var(--toggle-off);
-    transition: background 0.2s ease;
+.theme-choice-btn:active {
+    transform: scale(0.97);
 }
 
-.theme-switch-thumb {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-    transition: transform 0.2s ease;
-}
-
-.theme-switch input:checked + .theme-switch-track {
-    background: var(--green);
-}
-
-.theme-switch input:checked + .theme-switch-track .theme-switch-thumb {
-    transform: translateX(20px);
+.theme-choice-btn.active {
+    background: var(--green-tint-strong);
+    border-color: var(--green-line-soft);
+    color: var(--text);
+    font-weight: 700;
 }
 
 /* ---- Базовые цвета ---- */

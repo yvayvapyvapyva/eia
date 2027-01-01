@@ -7,19 +7,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#F4F6FA">
     <script>
-        /* Тема применяется до первой отрисовки, чтобы не было вспышки светлого фона.
-           Выбор пользователя живёт только в памяти вкладки, поэтому после
-           перезагрузки снова берём схему устройства. */
+        /* Тема применяется до первой отрисовки: светлая, тёмная или системная. */
         (function () {
-            var theme = 'light';
+            var pref = 'system';
             try {
-                if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+                var saved = localStorage.getItem('osm_theme_v1');
+                if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
             } catch (e) {}
+            var theme = pref;
+            if (pref === 'system') {
+                try {
+                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch (e) {
+                    theme = 'light';
+                }
+            }
             document.documentElement.setAttribute('data-theme', theme);
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F141C' : '#F4F6FA');
-            /* Ключ из прошлых версий больше не нужен. */
-            try { localStorage.removeItem('osm_theme_v1'); } catch (e) {}
         })();
     </script>
     <link rel="stylesheet" href="assets/css/navigator.css?v=25">
@@ -46,6 +51,7 @@
 
 <div id="topActions" class="top-nav" aria-label="Разделы">
     <div class="top-nav-container">
+        <span class="top-nav-indicator" id="topNavIndicator" aria-hidden="true"></span>
         <button type="button" class="top-nav-btn active" data-tab="routes">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="6" cy="19" r="2.5"/>
@@ -190,33 +196,47 @@ function saveLastPos(lon, lat) {
   try { localStorage.setItem(LAST_POS_KEY, JSON.stringify([lon, lat])); } catch (e) {}
 }
 
-/* Выбор темы живёт только в памяти: после перезагрузки приложение снова
-   следует схеме устройства. */
-let sessionTheme = null;
-
+/* Тема оформления: светлая, тёмная или системная. */
+const THEME_KEY = 'osm_theme_v1';
 const THEME_MEDIA = window.matchMedia('(prefers-color-scheme: dark)');
+let themePreference = 'system';
 
 function loadThemePreference() {
-  return sessionTheme ? sessionTheme === 'dark' : THEME_MEDIA.matches;
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+  } catch (e) {}
+  return 'system';
 }
 
-function applyThemePreference(isDark, remember) {
-  const theme = isDark ? 'dark' : 'light';
+function resolveTheme(pref) {
+  if (pref === 'light' || pref === 'dark') return pref;
+  return THEME_MEDIA.matches ? 'dark' : 'light';
+}
+
+function updateThemeChoiceUi(pref) {
+  document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+    const active = btn.dataset.themeChoice === pref;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+
+function applyThemePreference(pref, persist = true) {
+  if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
+  const theme = resolveTheme(pref);
+  const isDark = theme === 'dark';
   const previousTheme = document.documentElement.getAttribute('data-theme');
   document.documentElement.setAttribute('data-theme', theme);
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', isDark ? '#0F141C' : '#F4F6FA');
 
-  const toggle = document.getElementById('themeToggle');
-  if (toggle) toggle.checked = isDark;
-
-  const value = document.getElementById('themeValue');
-  if (value) value.textContent = isDark ? 'Вкл' : 'Выкл';
-
-  /* remember === false — тему выставила система или старт приложения, а не
-     пользователь: выбор не фиксируем и продолжаем следить за системой. */
-  if (remember !== false) sessionTheme = theme;
+  themePreference = pref;
+  updateThemeChoiceUi(pref);
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+  }
 
   if (previousTheme && previousTheme !== theme &&
       typeof MenuModule !== 'undefined' &&
@@ -225,17 +245,14 @@ function applyThemePreference(isDark, remember) {
   }
 }
 
-/* Пока тема не выбрана вручную, приложение следует за системной: если
-   пользователь переключит оформление на устройстве, тема обновится сразу. */
-function handleSystemThemeChange(event) {
-  if (sessionTheme) return;
-  applyThemePreference(event.matches, false);
+function handleSystemThemeChange() {
+  if (themePreference !== 'system') return;
+  applyThemePreference('system', false);
 }
 
 if (typeof THEME_MEDIA.addEventListener === 'function') {
   THEME_MEDIA.addEventListener('change', handleSystemThemeChange);
 } else if (typeof THEME_MEDIA.addListener === 'function') {
-  /* Safari до 14 не поддерживает addEventListener у MediaQueryList. */
   THEME_MEDIA.addListener(handleSystemThemeChange);
 }
 
@@ -1500,8 +1517,7 @@ function openSettings() {
     if (!$('navSettingsModal').classList.contains('hidden')) { closeSettings(); return; }
     closeAllSheets();
     renderMapSettings();
-    $('themeToggle').checked = document.documentElement.getAttribute('data-theme') === 'dark';
-    $('themeValue').textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? 'Вкл' : 'Выкл';
+    updateThemeChoiceUi(themePreference);
     $('commentToggle').checked = APP._commentEnabled;
     const signsToggle = $('signsToggle');
     if (signsToggle) signsToggle.checked = APP._signsEnabled;
@@ -2814,7 +2830,8 @@ function closeInstruction() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    applyThemePreference(loadThemePreference(), false);
+    themePreference = loadThemePreference();
+    applyThemePreference(themePreference, false);
     syncCmdBannerToggle();
     syncCmdBannerStrengthRow();
     applyCmdBannerStrength(false);
@@ -3243,15 +3260,10 @@ if (typeof maplibregl === 'undefined') {
 
             <div class="settings-group">
                 <div class="settings-label">Оформление</div>
-                <div class="trigger-setting-row">
-                    <div class="trigger-setting-header">
-                        <label class="toggle-switch">
-                            <input type="checkbox" class="toggle-input" id="themeToggle" onchange="applyThemePreference(this.checked)">
-                            <span class="toggle-slider"></span>
-                        </label>
-                        <span class="label">Тёмная тема</span>
-                        <span class="value" id="themeValue">Выкл</span>
-                    </div>
+                <div class="theme-choice" role="group" aria-label="Тема оформления">
+                    <button type="button" class="theme-choice-btn" data-theme-choice="dark" onclick="applyThemePreference('dark')">Тёмная</button>
+                    <button type="button" class="theme-choice-btn" data-theme-choice="light" onclick="applyThemePreference('light')">Светлая</button>
+                    <button type="button" class="theme-choice-btn" data-theme-choice="system" onclick="applyThemePreference('system')">Системная</button>
                 </div>
             </div>
 
@@ -3322,20 +3334,70 @@ if (typeof maplibregl === 'undefined') {
     if (!nav) return;
 
     const tabs = Array.from(nav.querySelectorAll('.top-nav-btn'));
-    const order = tabs.map(tab => tab.dataset.tab);
+    const indicator = document.getElementById('topNavIndicator');
+    let shownTab = '';
+    let shownBtn = null;
+    let popTimer = null;
 
     const isOpen = id => {
         const el = document.getElementById(id);
         return !!el && !el.classList.contains('hidden');
     };
 
+    const popButton = btn => {
+        if (!btn) return;
+        btn.classList.remove('pop');
+        void btn.offsetWidth;
+        btn.classList.add('pop');
+        if (popTimer) clearTimeout(popTimer);
+        popTimer = setTimeout(() => btn.classList.remove('pop'), 430);
+    };
+
+    const positionIndicator = (btn, animate) => {
+        if (!indicator) return;
+        if (!btn) {
+            indicator.style.opacity = '0';
+            return;
+        }
+        const pr = nav.querySelector('.top-nav-container').getBoundingClientRect();
+        const br = btn.getBoundingClientRect();
+        if (!pr.width || !br.width) return;
+        const x = br.left - pr.left - nav.querySelector('.top-nav-container').clientLeft;
+        if (!animate) indicator.classList.add('no-anim');
+        indicator.style.width = br.width + 'px';
+        indicator.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+        indicator.style.opacity = '1';
+        if (!animate) {
+            void indicator.offsetWidth;
+            indicator.classList.remove('no-anim');
+        }
+    };
+
     const setActive = name => {
+        let activeBtn = null;
         tabs.forEach(tab => {
             const active = tab.dataset.tab === name;
             tab.classList.toggle('active', active);
-            if (active) tab.setAttribute('aria-current', 'page');
-            else tab.removeAttribute('aria-current');
+            if (active) {
+                activeBtn = tab;
+                tab.setAttribute('aria-current', 'page');
+            } else {
+                tab.removeAttribute('aria-current');
+            }
         });
+        const nextTab = activeBtn ? name : '';
+        if (!activeBtn) {
+            if (shownBtn) positionIndicator(null, false);
+            shownTab = '';
+            shownBtn = null;
+            return;
+        }
+        if (shownBtn === activeBtn && shownTab === nextTab) return;
+        const changed = !!shownTab && nextTab !== shownTab;
+        positionIndicator(activeBtn, changed);
+        if (changed) popButton(activeBtn);
+        shownTab = nextTab;
+        shownBtn = activeBtn;
     };
 
     const sync = () => {
@@ -3343,10 +3405,7 @@ if (typeof maplibregl === 'undefined') {
         else if (isOpen('profileModal')) setActive('profile');
         else if (isOpen('navSettingsModal')) setActive('settings');
         else if (isOpen('instructionModal')) setActive('instruction');
-        else tabs.forEach(tab => {
-            tab.classList.remove('active');
-            tab.removeAttribute('aria-current');
-        });
+        else setActive('');
     };
 
     const closeInstructionScreen = () => {
@@ -3402,6 +3461,9 @@ if (typeof maplibregl === 'undefined') {
         });
         wait.observe(document.body, { childList: true, subtree: true });
     }
+    window.addEventListener('resize', () => {
+        positionIndicator(document.querySelector('#topActions .top-nav-btn.active'), false);
+    });
     sync();
 })();
 </script>

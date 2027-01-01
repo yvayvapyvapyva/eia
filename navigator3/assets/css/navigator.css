@@ -35,16 +35,16 @@
     --line-surface: rgba(18, 28, 46, 0.16);
 
     /* Акценты */
-    --green: #1876B5;
-    --green-dark: #12608F;
-    --green-soft: #E4F1FA;
-    --green-tint: rgba(24, 118, 181, 0.10);
-    --green-tint-strong: rgba(24, 118, 181, 0.16);
-    --green-line: rgba(24, 118, 181, 0.42);
-    --green-line-soft: rgba(24, 118, 181, 0.26);
-    --green-focus: rgba(24, 118, 181, 0.55);
-    --green-glow: rgba(24, 118, 181, 0.18);
-    --success-solid: #1876B5;
+    --green: #6B7280;
+    --green-dark: #374151;
+    --green-soft: #F3F4F6;
+    --green-tint: rgba(107, 114, 128, 0.10);
+    --green-tint-strong: rgba(107, 114, 128, 0.16);
+    --green-line: rgba(107, 114, 128, 0.42);
+    --green-line-soft: rgba(107, 114, 128, 0.26);
+    --green-focus: rgba(107, 114, 128, 0.55);
+    --green-glow: rgba(107, 114, 128, 0.18);
+    --success-solid: #6B7280;
     --violet: #7C4DFF;
     --violet-dark: #6A3DE8;
     --danger: #DC2626;
@@ -102,16 +102,16 @@
     --line-strong: rgba(232, 237, 245, 0.20);
     --line-surface: var(--line);
 
-    --green: #4FB0E6;
-    --green-dark: #7FCBF2;
-    --green-soft: #0A3550;
-    --green-tint: rgba(79, 176, 230, 0.14);
-    --green-tint-strong: rgba(79, 176, 230, 0.22);
-    --green-line: rgba(79, 176, 230, 0.55);
-    --green-line-soft: rgba(79, 176, 230, 0.32);
-    --green-focus: rgba(79, 176, 230, 0.70);
-    --green-glow: rgba(79, 176, 230, 0.22);
-    --success-solid: #4FB0E6;
+    --green: #9CA3AF;
+    --green-dark: #D1D5DB;
+    --green-soft: #2B303A;
+    --green-tint: rgba(156, 163, 175, 0.14);
+    --green-tint-strong: rgba(156, 163, 175, 0.22);
+    --green-line: rgba(156, 163, 175, 0.55);
+    --green-line-soft: rgba(156, 163, 175, 0.32);
+    --green-focus: rgba(156, 163, 175, 0.70);
+    --green-glow: rgba(156, 163, 175, 0.22);
+    --success-solid: #9CA3AF;
     --violet: #8B6BFF;
     --violet-dark: #7A55F5;
     --danger: #F87171;
@@ -1648,6 +1648,40 @@ button, input, select, textarea {
 }
 
 /* ---- Trigger settings ---- */
+.theme-choice {
+    display: flex;
+    gap: 6px;
+    padding: 0 2px 2px;
+}
+
+.theme-choice-btn {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 0 10px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--line);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.theme-choice-btn:active {
+    transform: scale(0.97);
+}
+
+.theme-choice-btn.active {
+    background: var(--green-tint-strong);
+    border-color: var(--green-line-soft);
+    color: var(--text);
+    font-weight: 700;
+}
+
 .trigger-setting-row {
     display: flex;
     flex-direction: column;
@@ -2058,42 +2092,72 @@ button, input, select, textarea {
     position: relative;
     display: flex;
     align-items: center;
-    height: 56px;
-    padding: 6px 8px;
-    max-width: none;
-    width: 100%;
-    border-radius: 26px;
-    background: color-mix(in srgb, var(--surface) 75%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    gap: 2px;
+    width: min(420px, calc(100vw - 20px));
+    height: 60px;
+    padding: 5px;
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
     border: 1px solid var(--line-surface);
-    box-shadow: var(--shadow-float);
+    box-shadow: var(--shadow-float), inset 0 1px 0 rgba(255, 255, 255, 0.10);
     box-sizing: border-box;
+    touch-action: manipulation;
+}
+
+.top-nav-indicator {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    z-index: 0;
+    width: 0;
+    height: 50px;
+    border-radius: 25px;
+    background: rgba(17, 24, 39, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.36s cubic-bezier(0.22, 0.9, 0.3, 1.18),
+                width 0.36s cubic-bezier(0.22, 0.9, 0.3, 1.18),
+                opacity 0.18s ease;
+    will-change: transform, width;
+}
+
+.top-nav-indicator.no-anim {
+    transition: none !important;
 }
 
 /* Кнопки без фона, без рамок — только иконка + текст */
 .top-nav-btn {
-    flex: 1;
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 50px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-width: 0;
-    padding: 6px 8px 4px;
+    gap: 2px;
+    padding: 0 2px;
     color: var(--text);
     font-size: 10px;
     font-weight: 600;
-    line-height: 1.05;
+    line-height: 1.1;
     cursor: pointer;
     touch-action: manipulation;
-    transition: color 0.18s ease, transform 0.12s ease;
     background: transparent;
     border: none;
-    border-radius: 0;
+    border-radius: 25px;
     outline: none;
     box-shadow: none;
     -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.35),
+                color 0.2s ease;
 }
 
 .top-nav-btn .top-nav-icon {
@@ -2106,15 +2170,15 @@ button, input, select, textarea {
 
 .top-nav-btn svg {
     display: block;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
     flex-shrink: 0;
-    transition: transform 0.18s ease, filter 0.18s ease;
+    transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.35);
 }
 
 .top-nav-btn span {
@@ -2123,57 +2187,92 @@ button, input, select, textarea {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+    transition: opacity 0.2s ease;
 }
 
-.top-nav-btn:active:not(.active) {
-    transform: scale(0.94);
-    color: var(--text);
+.top-nav-btn:active {
+    transform: scale(0.93);
+    transition-duration: 0.07s;
+    transition-timing-function: ease-out;
 }
 
-/* Активная вкладка — светящаяся рамка-пилюля, как на gdebenz.ru */
+.top-nav-btn:active svg {
+    transform: scale(0.88);
+    transition-duration: 0.07s;
+    transition-timing-function: ease-out;
+}
+
 .top-nav-btn.active {
-    color: var(--green);
-    background: color-mix(in srgb, var(--green) 12%, transparent);
-    border: 1px solid var(--green-line-soft);
-    border-radius: 26px;
-    box-shadow: 0 0 14px var(--green-glow);
+    color: #111827;
 }
 
-.top-nav-btn.active svg {
-    color: var(--green);
-    filter: drop-shadow(0 0 8px var(--green-glow));
+[data-theme="dark"] .top-nav-indicator {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .top-nav-btn.active {
+    color: #FFFFFF;
 }
 
 .top-nav-btn.active span {
     font-weight: 700;
-    color: var(--green);
 }
 
-@media (max-width: 430px) {
-    .top-nav-btn {
-        padding: 6px 3px 4px;
+@keyframes topNavBtnPop {
+    0% { transform: scale(0.93); }
+    55% { transform: scale(1.045); }
+    100% { transform: scale(1); }
+}
+
+@keyframes topNavIconPop {
+    0% { transform: scale(0.86); }
+    55% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.top-nav-btn.pop {
+    animation: topNavBtnPop 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+
+.top-nav-btn.pop svg {
+    animation: topNavIconPop 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .top-nav-indicator,
+    .top-nav-btn,
+    .top-nav-btn svg {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .top-nav-btn:active,
+    .top-nav-btn:active svg {
+        transform: none;
     }
 }
 
 @media (max-width: 380px) {
     .top-nav-container {
-        height: 52px;
-        padding: 5px 6px;
-        border-radius: 24px;
+        height: 54px;
+        padding: 4px;
+        border-radius: 27px;
+    }
+
+    .top-nav-indicator {
+        top: 3px;
+        height: 46px;
+        border-radius: 23px;
     }
 
     .top-nav-btn {
-        padding: 7px 3px 5px;
+        height: 46px;
         font-size: 9px;
     }
 
     .top-nav-btn svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .top-nav-btn.active {
-        border-radius: 24px;
+        width: 18px;
+        height: 18px;
     }
 }
 
