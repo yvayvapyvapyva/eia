@@ -743,20 +743,7 @@
         }
         .archive-stat b { color: var(--text); font-weight: 800; }
         .archive-actions { flex: 0 0 auto; display: flex; flex-direction: row; gap: 6px; align-items: stretch; }
-        .archive-load-btn, .archive-del-btn, .archive-view-btn, .archive-map-btn {
-            flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 10px; border-radius: 10px;
-            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-            font-family: inherit; font-size: 12px; font-weight: 800; white-space: nowrap;
-            cursor: pointer; touch-action: manipulation;
-        }
-        .archive-load-btn svg, .archive-del-btn svg, .archive-view-btn svg, .archive-map-btn svg { width: 16px; height: 16px; display: block; flex: 0 0 auto; }
-        .archive-view-btn { border: 1px solid var(--tg-border); background: var(--tg-soft); color: var(--tg-button-text); }
-        .archive-map-btn { border: 1px solid var(--border); background: var(--surface-soft-2); color: var(--text); }
-        .archive-load-btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); }
-        .archive-del-btn { border: 1px solid var(--danger-border); background: var(--danger-soft-2); color: var(--danger-text); }
-        .archive-load-btn:active:not(:disabled), .archive-del-btn:active,
-        .archive-view-btn:active:not(:disabled), .archive-map-btn:active:not(:disabled) { transform: scale(0.96); }
-        .archive-load-btn:disabled, .archive-view-btn:disabled, .archive-map-btn:disabled { opacity: 0.45; cursor: default; }
+        .archive-actions .header-action { max-width: none; }
         .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
         .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); overflow: hidden; }
         .exam-section-summary {
@@ -4263,38 +4250,38 @@
         }
         card.appendChild(main);
 
-        var viewActions = document.createElement('div');
-        viewActions.className = 'archive-actions archive-view-actions';
+        var actions = document.createElement('div');
+        actions.className = 'archive-actions';
 
         var viewBtn = document.createElement('button');
         viewBtn.type = 'button';
-        viewBtn.className = 'archive-view-btn';
+        viewBtn.className = 'header-action archive-view-btn';
         viewBtn.title = 'Посмотреть отчёт без загрузки';
+        viewBtn.setAttribute('aria-label', 'Посмотреть отчёт без загрузки');
         viewBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"></path><circle cx="12" cy="12" r="2.8"></circle></svg><span>Просмотр</span>';
         viewBtn.disabled = !info || !!state.sharedReports;
         viewBtn.addEventListener('click', function () {
             openArchivePreviewReport(entry.id);
         });
-        viewActions.appendChild(viewBtn);
+        actions.appendChild(viewBtn);
 
         var mapBtn = document.createElement('button');
         mapBtn.type = 'button';
-        mapBtn.className = 'archive-map-btn';
+        mapBtn.className = 'header-action archive-map-btn';
         mapBtn.title = 'Посмотреть отчёт на карте без загрузки';
+        mapBtn.setAttribute('aria-label', 'Посмотреть отчёт на карте без загрузки');
         mapBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>На карте</span>';
         mapBtn.disabled = !info || !!state.sharedReports;
         mapBtn.addEventListener('click', function () {
             openArchivePreviewMap(entry.id);
         });
-        viewActions.appendChild(mapBtn);
-        card.appendChild(viewActions);
-
-        var actions = document.createElement('div');
-        actions.className = 'archive-actions';
+        actions.appendChild(mapBtn);
 
         var loadBtn = document.createElement('button');
         loadBtn.type = 'button';
-        loadBtn.className = 'archive-load-btn';
+        loadBtn.className = 'header-action archive-load-btn';
+        loadBtn.title = 'Загрузить отчёт из архива';
+        loadBtn.setAttribute('aria-label', 'Загрузить отчёт из архива');
         loadBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg><span>Загрузить</span>';
         loadBtn.disabled = !info || !!state.sharedReports;
         loadBtn.addEventListener('click', function () {
@@ -4304,7 +4291,9 @@
 
         var delBtn = document.createElement('button');
         delBtn.type = 'button';
-        delBtn.className = 'archive-del-btn';
+        delBtn.className = 'header-action archive-del-btn';
+        delBtn.title = 'Удалить отчёт из архива';
+        delBtn.setAttribute('aria-label', 'Удалить отчёт из архива');
         delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 15h10l1-15"></path><path d="M10 11v6M14 11v6"></path></svg><span>Удалить</span>';
         delBtn.addEventListener('click', function () {
             deleteArchiveEntry(entry.id);
