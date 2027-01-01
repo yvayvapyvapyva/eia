@@ -19,12 +19,12 @@ const BUDGET = {
 const pageBundles = {
     'navigator.html': {
         stylesheet: 'assets/css/navigator.css',
-        scripts: ['assets/js/tts-client.js', 'assets/js/map-styles.js', 'assets/js/menu-module.js', 'assets/js/auth-module.js'],
+        scripts: ['assets/js/tts-client.js', 'assets/js/map-styles.js', 'assets/js/map-common.js', 'assets/js/menu-module.js', 'assets/js/auth-module.js'],
         instruction: 'instr.html',
     },
     'editor.html': {
         stylesheet: 'assets/css/editor.css',
-        scripts: ['assets/js/config.js', 'assets/js/tts-client.js', 'assets/js/map-styles.js'],
+        scripts: ['assets/js/config.js', 'assets/js/tts-client.js', 'assets/js/map-styles.js', 'assets/js/map-common.js'],
         instruction: 'instr_editor.html',
     },
 };

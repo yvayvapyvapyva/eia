@@ -182,6 +182,7 @@
 <script src="assets/js/config.js?v=2"></script>
 <script src="assets/js/tts-client.js"></script>
 <script src="assets/js/map-styles.js?v=10"></script>
+<script src="assets/js/map-common.js"></script>
 <script>
 (function (global) {
   const byId = (id) => document.getElementById(id);
@@ -203,70 +204,7 @@ const f6 = round6;
 // на шлюзе передаёт запрос в legacy-обработчик функции.
 const EDITOR_API_URL = '/api/editor';
 
-/* ---------- Яндекс.Спутник: проекция EPSG:3395 -> Web Mercator ---------- */
-const YANDEX_MERC_E = 0.0818191908426;
 let _yandexProtoRegistered = false;
-
-function webRowToLat(R, worldPx) {
-    return Math.atan(Math.sinh(Math.PI * (1 - 2 * R / worldPx))) * 180 / Math.PI;
-}
-
-function latToYandexRow(lat, worldPx) {
-    const b = lat * Math.PI / 180;
-    const phi = (1 - YANDEX_MERC_E * Math.sin(b)) / (1 + YANDEX_MERC_E * Math.sin(b));
-    const theta = Math.tan(Math.PI / 4 + b / 2) * Math.pow(phi, YANDEX_MERC_E / 2);
-    return worldPx * (1 - Math.log(theta) / Math.PI) / 2;
-}
-
-function makeCanvas(w, h) {
-    if (typeof OffscreenCanvas !== 'undefined') {
-        const c = new OffscreenCanvas(w, h);
-        return { canvas: c, ctx: c.getContext('2d'), offscreen: true };
-    }
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    return { canvas: c, ctx: c.getContext('2d'), offscreen: false };
-}
-
-async function fetchTileBitmap(url, signal) {
-    const res = await fetch(url, { signal, mode: 'cors' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return await createImageBitmap(await res.blob());
-}
-
-async function buildYandexTile(params, abortController) {
-    const m = /yandexsat:\/\/sat\/(\d+)\/(\d+)\/(\d+)/.exec((params && params.url) || '');
-    if (!m) throw new Error('Некорректный URL тайла Яндекса');
-    const z = +m[1], x = +m[2], y = +m[3];
-    const n = Math.pow(2, z);
-    const worldPx = 256 * n;
-
-    const lat = webRowToLat(256 * y, worldPx);
-    const yRow = latToYandexRow(lat, worldPx);
-    let srcY = Math.floor(yRow / 256);
-    srcY = Math.max(0, Math.min(n - 1, srcY));
-    const shiftUp = Math.max(0, Math.min(255.999, yRow - 256 * srcY));
-    const snap = Math.max(0, Math.min(255, Math.round(shiftUp)));
-
-    const base = 'https://core-sat.maps.yandex.net/tiles?l=sat&x=' + x + '&y=';
-    const signal = abortController && abortController.signal;
-    const secondY = Math.min(n - 1, srcY + 1);
-    const [imgA, imgB] = await Promise.all([
-        fetchTileBitmap(base + srcY + '&z=' + z, signal),
-        snap > 0
-            ? fetchTileBitmap(base + secondY + '&z=' + z, signal).catch(() => null)
-            : Promise.resolve(null)
-    ]);
-
-    const { canvas, ctx, offscreen } = makeCanvas(256, 256);
-    ctx.drawImage(imgA, 0, -snap);
-    if (imgB) ctx.drawImage(imgB, 0, 256 - snap);
-    if (imgA.close) imgA.close();
-    if (imgB && imgB.close) imgB.close();
-
-    const data = offscreen ? canvas.transferToImageBitmap() : await createImageBitmap(canvas);
-    return { data };
-}
 
 function registerYandexProtocol() {
     if (_yandexProtoRegistered) return;
@@ -787,14 +725,6 @@ function getNavIconSvg(col, txt, az, isEnd = false, isCurr = false, hasComm = fa
     return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 }
 const getUserLocSvg = () => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#007AFF" stroke="white" stroke-width="2.5"/><circle cx="8" cy="8" r="7.5" fill="none" stroke="#007AFF" stroke-width="1" opacity="0.3"/></svg>`);
-function calcAzimuth(p1, p2) {
-    if (!p1 || !p2) return 0;
-    const [la1, lo1] = p1.map(v => v * Math.PI / 180);
-    const [la2, lo2] = p2.map(v => v * Math.PI / 180);
-    const y = Math.sin(lo2 - lo1) * Math.cos(la2);
-    const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(lo2 - lo1);
-    return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
-}
 const serializePoints = () => JSON.stringify(points.map(p => ({ id: p.id, color: p.color, pts: p.pts, cmd: p.cmd, comm: p.comm })));
 
 const clearRouteObjects = () => {
@@ -837,15 +767,6 @@ const setActivePoint = (p, center = false) => {
     }
     syncActiveListCard();
 };
-const applySnapshot = (snapshot) => {
-    const data = JSON.parse(snapshot || "[]");
-    clearRouteObjects();
-    data.forEach(d => addP(d.pts[0], d, true));
-    recalculateIds();
-    setActivePoint(null);
-    updateSaveState();
-};
-
 let initialCenter = [56.3399, 43.9332];
 let currentLayerType = 'yandex_sat';
 
@@ -1107,18 +1028,6 @@ if (typeof maplibregl === 'undefined') {
     if (wsEl) wsEl.style.display = 'none';
 });
 }
-
-function getDistanceFromLatLonInM(lat1, lon1, lat2, lon2) {
-    const R = 6371000;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
-}
-
 
 const initGeolocation = () => {
     if (navigator.geolocation) {

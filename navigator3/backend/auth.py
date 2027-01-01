@@ -11,7 +11,6 @@ import hmac
 import json
 import os
 import secrets
-from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlencode
 from urllib.request import Request, urlopen
@@ -428,7 +427,3 @@ def origin_allowed(event):
     if not origin:
         return True
     return any(hmac.compare_digest(origin, item) for item in allowed)
-
-
-def now_utc():
-    return datetime.now(timezone.utc)

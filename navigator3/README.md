@@ -56,7 +56,6 @@ https://<домен-шлюза>/
   /api/owners             → функция osmn3 (корневые папки владельцев и счётчики)
   /api/catalog?owner=...  → функция osmn3 (маршруты и знаки владельца)
   /api/catalog?m=...      → функция osmn3 (пакет владельца по маршруту)
-  /api/signs?owner=...    → функция osmn3 (только знаки владельца)
   /api/route?m=...        → функция osmn3
   /api/editor?action=...   → функция osmn3 (редактор)
   /auth/yandex/start      → функция osmn3
@@ -87,6 +86,7 @@ navigator3/
 │       ├── menu-module.js      # дерево папок, /api/catalog, /api/route
 │       ├── auth-module.js      # вход, /api/me, выход
 │       ├── config.js           # палитра и названия категорий
+│       ├── map-common.js       # общие функции карты и тайлов
 │       ├── map-styles.js
 │       └── tts-client.js
 ├── backend/
@@ -158,7 +158,6 @@ owner_user_id Utf8         -- users.user_id владельца маршрута
 | GET | `/api/owners` | `{"owners":[{"root_folder_id","name","routes_count"}]}` |
 | GET | `/api/catalog?owner=<root_folder_id>` | пакет владельца: `folders`, `routes`, `signs`; у маршрутов есть `data` |
 | GET | `/api/catalog?m=<m>` | пакет владельца маршрута (для прямых ссылок) |
-| GET | `/api/signs?owner=<root_folder_id>` | `{"signs":[...]}` только знаки владельца |
 | GET | `/api/route?m=<m>` | маршрут с `data` |
 | GET | `/api/route/view?m=...` | отметка загрузки маршрута |
 | POST | `/api/editor?action=...` | операции редактора маршрутов и знаков |

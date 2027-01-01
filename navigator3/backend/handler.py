@@ -37,15 +37,19 @@ import store
 # ---------------------------------------------------------------------------
 
 
-def execute_list_folders(session):
+
+def execute_list_owner_folders(session, owner_user_id):
     query = """
+        DECLARE $owner_user_id AS Utf8;
         SELECT folder_id, parent_id, name, sort_order, owner_user_id
         FROM folders
+        WHERE owner_user_id = $owner_user_id
         ORDER BY sort_order, name;
     """
     prepared = session.prepare(query)
-    return session.transaction().execute(prepared, commit_tx=True)
-
+    return session.transaction().execute(
+        prepared, {"$owner_user_id": str(owner_user_id)}, commit_tx=True
+    )
 
 def execute_list_editor_folders(session, owner_user_id):
     query = """
@@ -97,6 +101,7 @@ def execute_get_folder_owner(session, folder_id):
     )
 
 
+
 def execute_list_public_routes(session):
     query = """
         SELECT m, description, folder_id, title, owner_user_id
@@ -108,16 +113,32 @@ def execute_list_public_routes(session):
     return session.transaction().execute(prepared, commit_tx=True)
 
 
-def execute_list_public_routes_geometry(session):
+def execute_list_public_routes_for_owner(session, owner_user_id):
     query = """
-        SELECT m, description, json, folder_id, title, owner_user_id
+        DECLARE $owner_user_id AS Utf8;
+        SELECT m, description, folder_id, title, owner_user_id
         FROM roads
-        WHERE visible = true
+        WHERE visible = true AND owner_user_id = $owner_user_id
         ORDER BY title, m;
     """
     prepared = session.prepare(query)
-    return session.transaction().execute(prepared, commit_tx=True)
+    return session.transaction().execute(
+        prepared, {"$owner_user_id": str(owner_user_id)}, commit_tx=True
+    )
 
+
+def execute_list_public_routes_geometry_for_owner(session, owner_user_id):
+    query = """
+        DECLARE $owner_user_id AS Utf8;
+        SELECT m, description, json, folder_id, title, owner_user_id
+        FROM roads
+        WHERE visible = true AND owner_user_id = $owner_user_id
+        ORDER BY title, m;
+    """
+    prepared = session.prepare(query)
+    return session.transaction().execute(
+        prepared, {"$owner_user_id": str(owner_user_id)}, commit_tx=True
+    )
 
 def execute_list_owner_names(session):
     query = """
@@ -598,27 +619,11 @@ def _current_user(event):
     return user
 
 
-def _catalog_data(include_geometry=False, owner_user_id=None):
+
+def _owner_names():
     pool = store.get_pool()
-    folder_rows = _rows(pool.retry_operation_sync(execute_list_folders))
-    route_query = (
-        execute_list_public_routes_geometry
-        if include_geometry
-        else execute_list_public_routes
-    )
-    route_rows = _rows(pool.retry_operation_sync(route_query))
-    if owner_user_id is not None:
-        owner_user_id = _text(owner_user_id)
-        route_rows = [
-            row for row in route_rows
-            if _text(_row_value(row, "owner_user_id")) == owner_user_id
-        ]
-        folder_rows = [
-            row for row in folder_rows
-            if _text(_row_value(row, "owner_user_id")) == owner_user_id
-        ]
     owner_rows = _rows(pool.retry_operation_sync(execute_list_owner_names))
-    owner_names = {
+    return {
         _text(_row_value(row, "user_id")): (
             _text(_row_value(row, "routes_folder_name")).strip()
             or _text(_row_value(row, "display_name")).strip()
@@ -628,6 +633,25 @@ def _catalog_data(include_geometry=False, owner_user_id=None):
         for row in owner_rows
         if _text(_row_value(row, "user_id"))
     }
+
+
+def _catalog_data(include_geometry=False, owner_user_id=None):
+    pool = store.get_pool()
+    owner_user_id = _text(owner_user_id)
+    folder_rows = _rows(
+        pool.retry_operation_sync(
+            execute_list_owner_folders, owner_user_id=owner_user_id
+        )
+    )
+    route_query = (
+        execute_list_public_routes_geometry_for_owner
+        if include_geometry
+        else execute_list_public_routes_for_owner
+    )
+    route_rows = _rows(
+        pool.retry_operation_sync(route_query, owner_user_id=owner_user_id)
+    )
+    owner_names = _owner_names()
     all_folders = [_folder_dict(row) for row in folder_rows]
     all_by_id = {folder["folder_id"]: folder for folder in all_folders}
     folder_owners = {
@@ -636,30 +660,28 @@ def _catalog_data(include_geometry=False, owner_user_id=None):
         )
         for row in folder_rows
     }
-    public_owners = {
-        _text(_row_value(row, "owner_user_id")) for row in route_rows
-    }
+    public_owners = {owner_user_id}
     public_folder_ids = set()
     for row in route_rows:
-        owner_user_id = _text(_row_value(row, "owner_user_id"))
+        row_owner = _text(_row_value(row, "owner_user_id"))
         folder_id = _text(_row_value(row, "folder_id"))
         public_folder_ids.update(
             folder["folder_id"]
             for folder in _folder_chain(all_by_id, folder_id)
-            if folder_owners.get(folder["folder_id"], "") == owner_user_id
+            if folder_owners.get(folder["folder_id"], "") == row_owner
         )
 
     folders = []
-    for owner_user_id in sorted(public_owners):
+    for owner in sorted(public_owners):
         folders.append(
             {
-                "folder_id": _owner_folder_id(owner_user_id),
+                "folder_id": _owner_folder_id(owner),
                 "parent_id": "",
                 "name": owner_names.get(
-                    owner_user_id, "Без владельца" if not owner_user_id else "Владелец"
+                    owner, "Без владельца" if not owner else "Владелец"
                 ),
                 "sort_order": 0,
-                "owner_user_id": owner_user_id,
+                "owner_user_id": owner,
                 "is_owner_root": True,
             }
         )
@@ -668,24 +690,23 @@ def _catalog_data(include_geometry=False, owner_user_id=None):
         folder_id = folder["folder_id"]
         if folder_id not in public_folder_ids:
             continue
-        owner_user_id = folder_owners.get(folder_id, "")
+        owner = folder_owners.get(folder_id, "")
         parent_id = folder["parent_id"]
         if (
             not parent_id
             or parent_id not in public_folder_ids
-            or folder_owners.get(parent_id, "") != owner_user_id
+            or folder_owners.get(parent_id, "") != owner
         ):
-            parent_id = _owner_folder_id(owner_user_id)
+            parent_id = _owner_folder_id(owner)
         folders.append(
             {
                 **folder,
                 "parent_id": parent_id,
-                "owner_user_id": owner_user_id,
+                "owner_user_id": owner,
             }
         )
     by_id = {folder["folder_id"]: folder for folder in folders}
     return folders, route_rows, by_id
-
 
 def _owner_folder_id(owner_user_id):
     if not owner_user_id:
@@ -951,10 +972,13 @@ def _owner_signs(owner_user_id):
     return _signs_from_scene_data(data)
 
 
+
 def _api_owners(event):
     """Корневые папки владельцев и количество маршрутов в них."""
     try:
-        folders, route_rows, _ = _catalog_data(include_geometry=False)
+        pool = store.get_pool()
+        route_rows = _rows(pool.retry_operation_sync(execute_list_public_routes))
+        owner_names = _owner_names()
     except Exception as exc:  # noqa: BLE001
         print(f"[owners] read failed: {exc}")
         return auth.json_response(500, {"error": "storage_failed"})
@@ -965,17 +989,14 @@ def _api_owners(event):
         total[owner] = total.get(owner, 0) + 1
 
     owners = []
-    for folder in folders:
-        if not folder.get("is_owner_root"):
-            continue
-        owner = _text(folder.get("owner_user_id"))
+    for owner, count in total.items():
         if not owner:
             continue
         owners.append(
             {
-                "root_folder_id": folder["folder_id"],
-                "name": folder["name"],
-                "routes_count": total.get(owner, 0),
+                "root_folder_id": _owner_folder_id(owner),
+                "name": owner_names.get(owner, "Владелец"),
+                "routes_count": count,
             }
         )
     owners.sort(key=lambda item: item["name"].lower())
@@ -986,12 +1007,18 @@ def _owner_user_id_for_root(root_folder_id):
     root_folder_id = _text(root_folder_id).strip()
     if not root_folder_id:
         return None
-    folders, _, _ = _catalog_data(include_geometry=False)
-    for folder in folders:
-        if folder.get("is_owner_root") and folder["folder_id"] == root_folder_id:
-            return _text(folder.get("owner_user_id"))
+    for owner_user_id in _owner_names():
+        if _owner_folder_id(owner_user_id) == root_folder_id:
+            return owner_user_id
+    if root_folder_id == _owner_folder_id(""):
+        return ""
+    pool = store.get_pool()
+    route_rows = _rows(pool.retry_operation_sync(execute_list_public_routes))
+    for row in route_rows:
+        owner_user_id = _text(_row_value(row, "owner_user_id"))
+        if owner_user_id and _owner_folder_id(owner_user_id) == root_folder_id:
+            return owner_user_id
     return None
-
 
 def _owner_bundle(owner_user_id, user, views):
     folders, route_rows, by_id = _catalog_data(
@@ -1076,33 +1103,6 @@ def _api_catalog(event):
         return auth.json_response(500, {"error": "storage_failed"})
 
 
-def _api_signs(event):
-    """Совместимый endpoint: знаки владельца по owner или m.
-
-    Основной клиент получает знаки внутри /api/catalog?owner=... .
-    """
-    owner_param = _text(_query(event).get("owner")).strip()
-    route_param = _text(_query(event).get("m")).strip()
-    try:
-        if owner_param:
-            owner_user_id = _owner_user_id_for_root(owner_param)
-        elif route_param:
-            rows = _rows(
-                store.get_pool().retry_operation_sync(
-                    execute_get_public_route, m_param=route_param
-                )
-            )
-            owner_user_id = _text(_row_value(rows[0], "owner_user_id")) if rows else None
-        else:
-            owner_user_id = None
-        if not owner_user_id:
-            return auth.json_response(404, {"error": "owner_not_found"})
-        return auth.json_response(200, {"signs": _owner_signs(owner_user_id)})
-    except Exception as exc:  # noqa: BLE001
-        print(f"[signs] read failed: {exc}")
-        return auth.json_response(500, {"error": "storage_failed"})
-
-
 def _api_me(event):
     """Текущий пользователь либо 401 для гостя."""
     user = _current_user(event)
@@ -1181,10 +1181,12 @@ def _api_route(event):
         if not rows:
             return auth.json_response(404, {"error": "route_not_found"})
 
-        _, _, by_id = _catalog_data()
         row = rows[0]
         data = _json_value(_row_value(row, "json"))
         owner_user_id = _text(_row_value(row, "owner_user_id"))
+        _, _, by_id = _catalog_data(
+            include_geometry=False, owner_user_id=owner_user_id
+        )
         folder_id = _text(_row_value(row, "folder_id"))
         if not folder_id or folder_id not in by_id:
             folder_id = _owner_folder_id(owner_user_id)
@@ -1634,9 +1636,6 @@ def _handle_api(event, path, method):
 
     if normalized == "/api/catalog" and method == "GET":
         return _api_catalog(event)
-
-    if normalized == "/api/signs" and method == "GET":
-        return _api_signs(event)
 
     if normalized == "/api/route/view" and method == "GET":
         return _api_route_view(event)

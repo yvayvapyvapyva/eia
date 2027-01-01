@@ -1500,11 +1500,6 @@ button, input, select, textarea {
     font-weight: 600;
 }
 
-.routes-empty-hint {
-    color: var(--text-faint);
-    font-size: 13px;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .route-preview.is-loading::after {
         animation: none;
