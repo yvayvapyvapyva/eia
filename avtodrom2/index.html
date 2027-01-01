@@ -798,6 +798,34 @@ function ensureLampLights() {
   }
   applyMaxLightsToMaterials();
 }
+// Ночью в салоне: фонари, луна и заполняющий свет не должны освещать
+// интерьер сквозь кузов (у PointLight/солнца нет теней от крыши — иначе
+// белый потолок и панель светятся как днём). Исключаем меши машины из этих
+// источников только в виде из салона ночью; снаружи всё освещается как обычно.
+// Свет салона днём включён, ночью выключен.
+function applyCockpitNightLighting() {
+  if (typeof CAR === "undefined" || !CAR) return;
+  const night = (typeof timeOfDay !== "undefined" && timeOfDay === "night");
+  const cockpit = CAR.mode === 1;
+  const dark = night && cockpit;
+  const carMeshes = (typeof meshes !== "undefined" && meshes.length) ? meshes : null;
+  if (carMeshes) {
+    for (const l of [sun, hemi, ...lampLights]) {
+      if (!l) continue;
+      try { l.excludedMeshes = dark ? carMeshes.slice() : []; } catch (e) {}
+    }
+  }
+  if (cockpit) {
+    cabin.setEnabled(true);
+    // днём — яркий тёплый свет, ночью — едва заметная холодная подсветка,
+    // чтобы читались приборы, но потолок и панель не светились как днём
+    cabin.intensity = dark ? 0.008 : 0.85;
+  } else {
+    cabin.intensity = 0;
+    cabin.setEnabled(false);
+  }
+  scene.environmentIntensity = dark ? 0.02 : (night ? 0.07 : 0.85);
+}
 function setTimeOfDay(mode, save) {
   const night = mode === "night";
   timeOfDay = night ? "night" : "day";
@@ -827,6 +855,9 @@ function setTimeOfDay(mode, save) {
     lm.emissiveColor = night ? new BABYLON.Color3(1.0, 0.78, 0.42) : new BABYLON.Color3(0, 0, 0);
     lm.emissiveIntensity = night ? 4.0 : 1;
   }
+  // Свет салона и ночные исключения для кузова (днём тёплый, ночью темно).
+  cabin.diffuse = night ? new BABYLON.Color3(0.55, 0.65, 0.85) : new BABYLON.Color3(1, 0.96, 0.9);
+  applyCockpitNightLighting();
   for (const l of lampLights) {
     l.setEnabled(night);
     l.intensity = night ? 60 : 0;
@@ -1045,9 +1076,9 @@ function applyCamMode() {
   scene.activeCamera = m === 1 ? cockpit : cam;
   if (m === 2) { cam.attachControl(canvas, true); cam.inputs.attachedToElement = true; }
   else { cam.detachControl(true); cam.inputs.attachedToElement = false; }
-  // салон освещён только изнутри: снаружи свет не нужен и портил бы вид
-  cabin.intensity = m === 1 ? 0.85 : 0;
-  cabin.setEnabled(m === 1);   // выключенный свет не занимает слот источников
+  // Салон освещён только изнутри (днём). Ночью в салоне свет выключен,
+  // а фонари/луна не светят на кузов изнутри — см. applyCockpitNightLighting.
+  applyCockpitNightLighting();
   setTwoSided(m === 1);
   setGlassOff(m === 1);
   if (typeof setMirrorsActive === "function") setMirrorsActive(m === 1);
