@@ -162,6 +162,12 @@
 <script src="assets/js/auth-module.js?v=4"></script>
 <script>
 const MAP_PREFS_KEY = 'osm_map_prefs_v1';
+const NAV_SETTINGS_KEYS = {
+  shockEnabled: 'osm_nav_shock_enabled_v1',
+  shockThreshold: 'osm_nav_shock_threshold_v1',
+  speedThreshold: 'osm_nav_speed_alert_v1',
+  commentsEnabled: 'osm_nav_comments_v1'
+};
 
 function loadMapPrefs() {
   const prefs = { style: 'nn_3d' };
@@ -1215,41 +1221,109 @@ function updateShockDisplay() {
     $('triggerShockVal').textContent = val + 'g';
 }
 
+function saveNavSetting(key, value) {
+    try { localStorage.setItem(key, String(value)); } catch (e) {}
+}
+
+function readNavNumber(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (raw === null || raw === '') return fallback;
+        const value = parseFloat(raw);
+        return Number.isFinite(value) ? value : fallback;
+    } catch (e) {
+        return fallback;
+    }
+}
+
 function applyShockConfig() {
     const on = $('triggerShockToggle').checked;
+    const sliderValue = parseFloat($('triggerShock').value);
+    const thresholdValue = Number.isFinite(sliderValue) ? sliderValue : 1;
+    APP._savedShockThreshold = thresholdValue;
+    saveNavSetting(NAV_SETTINGS_KEYS.shockThreshold, thresholdValue);
+
     if (on && !APP._motionPermissionGranted) {
         ensureMotionTracking().then(granted => {
             if (!granted) {
                 $('triggerShockToggle').checked = false;
                 $('triggerShockVal').textContent = 'Выкл';
+                APP.navConfig.SHOCK_THRESHOLD = 0;
+                saveNavSetting(NAV_SETTINGS_KEYS.shockEnabled, '0');
+                updateShockBarVisibility();
                 return;
             }
-            const val = parseFloat($('triggerShock').value);
-            APP.navConfig.SHOCK_THRESHOLD = val;
+            APP.navConfig.SHOCK_THRESHOLD = thresholdValue;
             APP.navConfig.SHOCK_PHRASE = 'Сильный удар';
+            saveNavSetting(NAV_SETTINGS_KEYS.shockEnabled, '1');
             updateShockBarVisibility();
-            $('triggerShockVal').textContent = val + 'g';
+            $('triggerShockVal').textContent = thresholdValue + 'g';
         });
         return;
     }
-    const val = on ? parseFloat($('triggerShock').value) : 0;
+    const val = on ? thresholdValue : 0;
     APP.navConfig.SHOCK_THRESHOLD = val;
     APP.navConfig.SHOCK_PHRASE = 'Сильный удар';
+    saveNavSetting(NAV_SETTINGS_KEYS.shockEnabled, on ? '1' : '0');
     updateShockBarVisibility();
-    $('triggerShockVal').textContent = val + 'g';
+    $('triggerShockVal').textContent = on ? thresholdValue + 'g' : 'Выкл';
 }
 function applySpeedConfig() {
     const on = $('triggerSpeedAlertToggle').checked;
-    const val = on ? parseInt($('triggerSpeedAlert').value) || 58 : 0;
+    const val = on ? parseInt($('triggerSpeedAlert').value, 10) || 58 : 0;
     APP.navConfig.SPEED_ALERT_THRESHOLD = val;
     APP.navConfig.SPEED_ALERT_PHRASE = 'Превышение скорости';
+    saveNavSetting(NAV_SETTINGS_KEYS.speedThreshold, val);
 }
 function applyCommentConfig() {
     APP._commentEnabled = $('commentToggle').checked;
+    saveNavSetting(NAV_SETTINGS_KEYS.commentsEnabled, APP._commentEnabled ? '1' : '0');
     if (!APP._commentEnabled) APP._commentAudio.pause();
     const ct = $('commentText');
     ct.style.display = APP._commentEnabled && ct.textContent.trim() ? 'block' : 'none';
     syncFollowPadding();
+}
+
+function restoreNavigatorSettings() {
+    const savedShockThreshold = Math.min(3, Math.max(0.5, readNavNumber(NAV_SETTINGS_KEYS.shockThreshold, 1)));
+    APP._savedShockThreshold = savedShockThreshold;
+
+    let shockEnabled = false;
+    try { shockEnabled = localStorage.getItem(NAV_SETTINGS_KEYS.shockEnabled) === '1'; } catch (e) {}
+    if (shockEnabled) {
+        APP.navConfig.SHOCK_THRESHOLD = savedShockThreshold;
+        ensureMotionTracking().then(granted => {
+            if (granted) {
+                APP.navConfig.SHOCK_THRESHOLD = savedShockThreshold;
+                updateShockBarVisibility();
+                return;
+            }
+            APP.navConfig.SHOCK_THRESHOLD = 0;
+            updateShockBarVisibility();
+            const retry = () => {
+                document.removeEventListener('pointerdown', retry, true);
+                ensureMotionTracking().then(ok => {
+                    if (!ok) return;
+                    APP.navConfig.SHOCK_THRESHOLD = savedShockThreshold;
+                    updateShockBarVisibility();
+                });
+            };
+            document.addEventListener('pointerdown', retry, true);
+        });
+    } else {
+        APP.navConfig.SHOCK_THRESHOLD = 0;
+    }
+
+    const savedSpeed = readNavNumber(NAV_SETTINGS_KEYS.speedThreshold, 58);
+    APP.navConfig.SPEED_ALERT_THRESHOLD = savedSpeed > 0 ? Math.round(savedSpeed) : 0;
+
+    let commentsEnabled = true;
+    try {
+        const savedComments = localStorage.getItem(NAV_SETTINGS_KEYS.commentsEnabled);
+        if (savedComments === '0') commentsEnabled = false;
+    } catch (e) {}
+    APP._commentEnabled = commentsEnabled;
+    updateShockBarVisibility();
 }
 
 async function requestMotionPermission() {
@@ -1522,8 +1596,9 @@ function openSettings() {
     const signsToggle = $('signsToggle');
     if (signsToggle) signsToggle.checked = APP._signsEnabled;
     const shockOn = APP.navConfig.SHOCK_THRESHOLD > 0 && APP._motionPermissionGranted;
+    const shockSliderValue = APP._savedShockThreshold || (APP.navConfig.SHOCK_THRESHOLD > 0 ? APP.navConfig.SHOCK_THRESHOLD : 1);
     $('triggerShockToggle').checked = shockOn;
-    $('triggerShock').value = shockOn ? APP.navConfig.SHOCK_THRESHOLD : 1;
+    $('triggerShock').value = shockSliderValue;
     $('triggerShockVal').textContent = shockOn ? APP.navConfig.SHOCK_THRESHOLD + 'g' : 'Выкл';
     const speedOn = APP.navConfig.SPEED_ALERT_THRESHOLD > 0;
     $('triggerSpeedAlertToggle').checked = speedOn;
@@ -2832,6 +2907,7 @@ function closeInstruction() {
 document.addEventListener('DOMContentLoaded', () => {
     themePreference = loadThemePreference();
     applyThemePreference(themePreference, false);
+    restoreNavigatorSettings();
     syncCmdBannerToggle();
     syncCmdBannerStrengthRow();
     applyCmdBannerStrength(false);
