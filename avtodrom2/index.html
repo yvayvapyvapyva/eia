@@ -83,7 +83,7 @@
   body.tg-app #gearBtn { top:calc(max(14px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
   /* Кнопка упражнений: сверху по центру, с текстом */
   #exBtn { position:fixed; left:50%; transform:translateX(-50%);
-    top:calc(max(14px,env(safe-area-inset-top,0px)) + var(--tg-top)); z-index:7;
+    top:calc(max(10px,env(safe-area-inset-top,0px)) + var(--tg-top)); z-index:7;
     height:40px; padding:0 16px; display:flex; align-items:center; justify-content:center;
     border-radius:14px; cursor:pointer; font:inherit; font-size:13px; font-weight:600;
     letter-spacing:.2px; white-space:nowrap; color:#d8e5ee; background:rgba(12,22,32,.85);
@@ -91,7 +91,6 @@
     user-select:none; -webkit-user-select:none; }
   #exBtn:hover { border-color:var(--acc); color:var(--acc); }
   #exBtn:active { background:#ff6d00; border-color:#ff6d00; color:#12141a; }
-  body.tg-app #exBtn { top:calc(max(14px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
   /* Переключатель день/ночь: под кнопкой «?» в правом верхнем углу */
   #timeBtn { position:fixed; right:max(14px,env(safe-area-inset-right,0px));
     top:calc(max(14px,env(safe-area-inset-top,0px)) + 54px + var(--tg-top)); z-index:7; width:40px; height:40px; padding:0;
