@@ -332,4 +332,62 @@ document.addEventListener('click', function (event) {
     });
 })();
 
+// Индикатор активной кнопки нижней панели вьювера.
+(function () {
+    const bar = document.getElementById('viewerBottomBar');
+    if (!bar) return;
+    let shownBtn = null;
+    let popTimer = null;
 
+    function activeButton() {
+        return bar.querySelector('#baseLayerBtn.open, #saveBtn.active, #viewerHelpBtn.active');
+    }
+
+    function popButton(btn) {
+        if (!btn) return;
+        bar.querySelectorAll('.viewer-pill-pop').forEach(b => b.classList.remove('viewer-pill-pop'));
+        void btn.offsetWidth;
+        btn.classList.add('viewer-pill-pop');
+        if (popTimer) clearTimeout(popTimer);
+        popTimer = setTimeout(() => btn.classList.remove('viewer-pill-pop'), 430);
+    }
+
+    function positionIndicator(btn, animate) {
+        const indicator = document.getElementById('viewerPillIndicator');
+        if (!indicator) return;
+        if (!btn) {
+            indicator.style.opacity = '0';
+            return;
+        }
+        const pr = bar.getBoundingClientRect();
+        const br = btn.getBoundingClientRect();
+        if (!pr.width || !br.width) return;
+        const x = br.left - pr.left - bar.clientLeft;
+        if (!animate) indicator.classList.add('no-anim');
+        indicator.style.width = br.width + 'px';
+        indicator.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+        indicator.style.opacity = '1';
+        if (!animate) {
+            void indicator.offsetWidth;
+            indicator.classList.remove('no-anim');
+        }
+    }
+
+    function sync() {
+        const btn = activeButton();
+        if (btn === shownBtn) return;
+        const changed = !!shownBtn && !!btn;
+        positionIndicator(btn, changed);
+        if (changed) popButton(btn);
+        shownBtn = btn;
+    }
+
+    window.syncViewerPillIndicator = sync;
+    new MutationObserver(sync).observe(bar, {
+        attributes: true,
+        attributeFilter: ['class'],
+        subtree: true
+    });
+    window.addEventListener('resize', function () { positionIndicator(shownBtn, false); });
+    sync();
+})();

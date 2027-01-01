@@ -947,6 +947,11 @@
         const viewerBar = viewOnly ? document.getElementById('viewerBottomBar') : null;
         let group;
         if (viewerBar) {
+            const indicator = document.createElement('span');
+            indicator.className = 'viewer-pill-indicator';
+            indicator.id = 'viewerPillIndicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            viewerBar.appendChild(indicator);
             group = viewerBar;
         } else {
             group = document.createElement('div');

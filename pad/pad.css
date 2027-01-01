@@ -50,53 +50,110 @@
         #viewerSceneChip.error { border-color:rgba(255,69,58,0.45); }
         #viewerSceneChip.error #viewerSceneChipDot { background:#FF453A; box-shadow:0 0 0 3px rgba(255,69,58,0.16); }
         @keyframes viewerSceneSpin { to { transform:rotate(360deg); } }
-        /* Нижняя плавающая панель вьювера */
+        /* Нижняя плавающая панель вьювера в стиле нижней панели экзаменационного листа */
         #viewerBottomBar {
             position:fixed; left:0; right:0; margin:0 auto;
             bottom:calc(12px + env(safe-area-inset-bottom));
             z-index:9006;
             display:flex; align-items:center; gap:2px;
-            width:min(360px, calc(100vw - 24px)); height:58px; padding:5px;
+            width:min(420px, calc(100vw - 20px)); height:60px; padding:5px;
             box-sizing:border-box;
-            background:rgba(18,18,20,0.72);
-            border:0.5px solid rgba(255,255,255,0.14);
-            border-radius:29px;
-            box-shadow:0 12px 40px rgba(0,0,0,0.45);
-            backdrop-filter:blur(24px) saturate(1.25); -webkit-backdrop-filter:blur(24px) saturate(1.25);
+            background:rgba(34,38,46,0.45);
+            border:1px solid rgba(255,255,255,0.30);
+            border-radius:30px;
+            box-shadow:0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.10);
+            backdrop-filter:blur(18px) saturate(1.25); -webkit-backdrop-filter:blur(18px) saturate(1.25);
             touch-action:manipulation;
         }
         #viewerBottomBar:empty { display:none; }
         #viewerBottomBar > * { flex:1 1 0; min-width:0; }
+        #viewerBottomBar > .viewer-pill-indicator {
+            position:absolute; left:0; top:4px; z-index:0;
+            width:0; height:50px; border-radius:25px;
+            background:rgba(255,255,255,0.12);
+            opacity:0; pointer-events:none;
+            transform:translate3d(0, 0, 0);
+            transition:transform .36s cubic-bezier(.22,.9,.3,1.18),
+                        width .36s cubic-bezier(.22,.9,.3,1.18),
+                        opacity .18s ease;
+            will-change:transform, width;
+            flex:none;
+        }
+        #viewerBottomBar > .viewer-pill-indicator.no-anim { transition:none !important; }
         #viewerBottomBar #baseLayerWrap { display:flex; position:relative; }
         #viewerBottomBar #baseLayerBtn,
         #viewerBottomBar #saveBtn,
         #viewerBottomBar #viewerHelpBtn {
-            position:static; top:auto; right:auto; left:auto; transform:none;
-            width:100%; height:48px; min-width:0; border-radius:24px;
+            position:relative; z-index:1; top:auto; right:auto; left:auto; transform:none;
+            width:100%; height:50px; min-width:0; border-radius:25px;
             border:none; background:transparent; box-shadow:none;
-            display:flex; align-items:center; justify-content:center; gap:6px;
-            padding:0 8px; color:#fff; font-size:13px; font-weight:600;
-            cursor:pointer; touch-action:manipulation;
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+            gap:2px; padding:0 2px; color:#fff; font-size:10px; font-weight:600;
+            line-height:1.1; cursor:pointer; touch-action:manipulation;
+            -webkit-tap-highlight-color:transparent;
+            user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+            transition:transform .32s cubic-bezier(.2,.9,.25,1.35), color .2s ease;
         }
-        #viewerBottomBar #baseLayerBtn svg { width:19px; height:19px; flex:0 0 auto; }
+        #viewerBottomBar #baseLayerBtn svg,
+        #viewerBottomBar #saveBtn svg,
+        #viewerBottomBar #viewerHelpBtn svg {
+            width:20px; height:20px; flex:0 0 auto;
+            transition:transform .32s cubic-bezier(.2,.9,.25,1.35);
+        }
         #viewerBottomBar #baseLayerBtn:active,
         #viewerBottomBar #saveBtn:active,
-        #viewerBottomBar #viewerHelpBtn:active { background:rgba(255,255,255,0.10); }
+        #viewerBottomBar #viewerHelpBtn:active {
+            transform:scale(0.93);
+            transition-duration:.07s; transition-timing-function:ease-out;
+        }
+        #viewerBottomBar #baseLayerBtn:active svg,
+        #viewerBottomBar #saveBtn:active svg,
+        #viewerBottomBar #viewerHelpBtn:active svg {
+            transform:scale(0.88);
+            transition-duration:.07s; transition-timing-function:ease-out;
+        }
         #viewerBottomBar #baseLayerBtn.open,
         #viewerBottomBar #saveBtn.active,
-        #viewerBottomBar #viewerHelpBtn.active {
-            background:rgba(255,255,255,0.12); color:#fff;
-        }
+        #viewerBottomBar #viewerHelpBtn.active { color:#fff; background:transparent; }
         #viewerBottomBar #baseLayerBtn.open { box-shadow:none; }
         #viewerBottomBar #baseLayerBtn.open svg path,
-        #viewerBottomBar #viewerHelpBtn.active svg path { fill:#fff; }
+        #viewerBottomBar #viewerHelpBtn.active svg path { fill:currentColor; }
+        @keyframes viewerPillBtnPop {
+            0% { transform:scale(0.93); }
+            55% { transform:scale(1.045); }
+            100% { transform:scale(1); }
+        }
+        @keyframes viewerPillIconPop {
+            0% { transform:scale(0.86); }
+            55% { transform:scale(1.1); }
+            100% { transform:scale(1); }
+        }
+        #viewerBottomBar .viewer-pill-pop { animation:viewerPillBtnPop .34s cubic-bezier(.2,.9,.25,1.15); }
+        #viewerBottomBar .viewer-pill-pop svg { animation:viewerPillIconPop .4s cubic-bezier(.2,.9,.25,1.25); }
+        @media (prefers-reduced-motion: reduce) {
+            #viewerBottomBar > .viewer-pill-indicator,
+            #viewerBottomBar #baseLayerBtn,
+            #viewerBottomBar #saveBtn,
+            #viewerBottomBar #viewerHelpBtn,
+            #viewerBottomBar #baseLayerBtn svg,
+            #viewerBottomBar #saveBtn svg,
+            #viewerBottomBar #viewerHelpBtn svg {
+                transition:none !important; animation:none !important;
+            }
+            #viewerBottomBar #baseLayerBtn:active,
+            #viewerBottomBar #saveBtn:active,
+            #viewerBottomBar #viewerHelpBtn:active { transform:none; }
+        }
         .viewer-bar-icon {
             display:flex; align-items:center; justify-content:center;
-            width:19px; height:19px; flex:0 0 auto; font-size:17px; font-weight:700; line-height:1;
+            width:20px; height:20px; flex:0 0 auto; font-size:17px; font-weight:700; line-height:1;
         }
-        .viewer-bar-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .viewer-bar-label {
+            display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+            white-space:nowrap; transition:opacity .2s ease;
+        }
         html.scene-viewer #baseLayerPanel {
-            position:fixed; left:50%; top:auto; bottom:calc(80px + env(safe-area-inset-bottom));
+            position:fixed; left:50%; top:auto; bottom:calc(82px + env(safe-area-inset-bottom));
             transform:translateX(-50%);
             width:min(360px, calc(100vw - 24px));
             max-height:min(60vh, 420px); padding:6px; gap:6px;
@@ -185,7 +242,7 @@
         #viewerHelpClose:active { background:#1E90D0; }
         html.scene-viewer #viewerHelpModal {
             display:flex; align-items:flex-end; justify-content:center;
-            padding:0 12px calc(80px + env(safe-area-inset-bottom));
+            padding:0 12px calc(82px + env(safe-area-inset-bottom));
             background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;
             opacity:0; visibility:hidden; pointer-events:none;
             transition:opacity .2s ease, visibility .2s;
@@ -525,7 +582,7 @@
         body.signs-layer-mode #widthControl { display:none !important; }
         body.signs-layer-mode.signs-line-mode #eraserBtn {
             display:flex !important; z-index:9433;
-            bottom:calc(80px + env(safe-area-inset-bottom));
+            bottom:calc(82px + env(safe-area-inset-bottom));
             right:12px; left:auto;
         }
         body.signs-layer-mode.signs-line-mode #colorPanel.visible {
