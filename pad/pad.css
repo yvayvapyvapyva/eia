@@ -24,11 +24,11 @@
             z-index:9005; display:none; align-items:center; gap:8px;
             max-width:calc(100vw - 32px); height:38px; padding:0 14px;
             box-sizing:border-box; border-radius:19px;
-            border:0.5px solid rgba(255,255,255,0.14);
-            background:rgba(18,18,20,0.68); color:#fff;
+            border:1px solid rgba(255,255,255,0.30);
+            background:rgba(34,38,46,0.45); color:#fff;
             font-size:13px; font-weight:600; letter-spacing:-0.1px;
-            box-shadow:0 8px 28px rgba(0,0,0,0.35);
-            backdrop-filter:blur(20px) saturate(1.25); -webkit-backdrop-filter:blur(20px) saturate(1.25);
+            box-shadow:0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.10);
+            backdrop-filter:blur(18px) saturate(1.25); -webkit-backdrop-filter:blur(18px) saturate(1.25);
             cursor:pointer; touch-action:manipulation;
             user-select:none; -webkit-user-select:none; white-space:nowrap;
         }
@@ -155,36 +155,36 @@
         html.scene-viewer #baseLayerPanel {
             position:fixed; left:50%; top:auto; bottom:calc(82px + env(safe-area-inset-bottom));
             transform:translateX(-50%);
-            width:min(360px, calc(100vw - 24px));
+            width:min(420px, calc(100vw - 20px));
             max-height:min(60vh, 420px); padding:6px; gap:6px;
             display:flex; flex-direction:column;
             opacity:0; visibility:hidden; pointer-events:none;
-            transition:opacity .18s ease, visibility .18s;
-            border-radius:20px; border:0.5px solid rgba(255,255,255,0.14);
-            background:linear-gradient(180deg,rgba(30,30,30,0.98) 0%,rgba(18,18,18,0.98) 100%);
-            box-shadow:0 12px 40px rgba(0,0,0,0.45);
-            backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+            transition:none;
+            border-radius:22px; border:1px solid rgba(255,255,255,0.30);
+            background:rgba(34,38,46,0.45);
+            box-shadow:0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.10);
+            backdrop-filter:blur(18px) saturate(1.25); -webkit-backdrop-filter:blur(18px) saturate(1.25);
         }
         html.scene-viewer #baseLayerPanel.visible {
             opacity:1; visibility:visible; pointer-events:auto;
         }
         html.scene-viewer #baseLayerPanel button {
             width:100%; min-height:56px; padding:14px 16px;
-            border:1px solid transparent; border-radius:14px;
-            background:rgba(255,255,255,0.05); color:#fff;
+            border:1px solid rgba(255,255,255,0.10); border-radius:16px;
+            background:rgba(255,255,255,0.06); color:#fff;
             font-size:15px; font-weight:600; text-align:left;
             display:flex; align-items:center;
             cursor:pointer; touch-action:manipulation;
         }
-        html.scene-viewer #baseLayerPanel button:active { background:rgba(255,255,255,0.12); }
+        html.scene-viewer #baseLayerPanel button:active { background:rgba(255,255,255,0.14); }
         html.scene-viewer #baseLayerPanel button.active {
-            background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.16); color:#fff;
+            background:rgba(255,255,255,0.14); border-color:rgba(255,255,255,0.28); color:#fff;
         }
         html.scene-viewer .scene-io-item.active {
-            background:rgba(255,255,255,0.10); border-color:rgba(255,255,255,0.16);
+            background:rgba(255,255,255,0.14); border-color:rgba(255,255,255,0.28);
         }
         html.scene-viewer .scene-io-item.active:active {
-            background:rgba(255,255,255,0.16);
+            background:rgba(255,255,255,0.18);
         }
         html.scene-viewer .scene-io-item.active .scene-io-item-meta {
             color:rgba(255,255,255,0.55);
@@ -232,7 +232,7 @@
         }
         #viewerBaseButtons button:active { background:rgba(255,255,255,0.18); }
         #viewerBaseButtons button.active {
-            background:rgba(48,209,88,0.22); border-color:#30D158; color:#fff;
+            background:rgba(255,255,255,0.14); border-color:rgba(255,255,255,0.28); color:#fff;
         }
         #viewerHelpClose {
             display:block; width:100%; margin-top:18px; height:44px; border-radius:12px;
@@ -242,20 +242,20 @@
         #viewerHelpClose:active { background:#1E90D0; }
         html.scene-viewer #viewerHelpModal {
             display:flex; align-items:flex-end; justify-content:center;
-            padding:0 12px calc(82px + env(safe-area-inset-bottom));
+            padding:0 10px calc(82px + env(safe-area-inset-bottom));
             background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;
             opacity:0; visibility:hidden; pointer-events:none;
-            transition:opacity .2s ease, visibility .2s;
+            transition:none;
         }
         html.scene-viewer #viewerHelpModal.visible { opacity:1; visibility:visible; }
         html.scene-viewer #viewerHelpCard {
-            width:min(100%,360px); max-width:360px; max-height:min(70vh,520px);
-            padding:6px; border-radius:20px; overflow:hidden;
+            width:min(100%,420px); max-width:420px; max-height:min(70vh,520px);
+            padding:6px; border-radius:22px; overflow:hidden;
             display:flex; flex-direction:column;
-            background:linear-gradient(180deg,rgba(30,30,30,0.98) 0%,rgba(18,18,18,0.98) 100%);
-            border:0.5px solid rgba(255,255,255,0.14);
-            box-shadow:0 12px 40px rgba(0,0,0,0.45);
-            backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+            background:rgba(34,38,46,0.45);
+            border:1px solid rgba(255,255,255,0.30);
+            box-shadow:0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.10);
+            backdrop-filter:blur(18px) saturate(1.25); -webkit-backdrop-filter:blur(18px) saturate(1.25);
             pointer-events:auto;
             transform:none; transition:none;
             box-sizing:border-box;
@@ -270,8 +270,9 @@
             padding:10px 12px 4px; font-size:13px; line-height:1.4;
         }
         html.scene-viewer .viewer-help-row {
-            margin-top:6px; padding:10px 12px; border-radius:14px;
-            background:rgba(255,255,255,0.05);
+            margin-top:6px; padding:10px 12px; border-radius:16px;
+            background:rgba(255,255,255,0.06);
+            border:1px solid rgba(255,255,255,0.10);
         }
         html.scene-viewer #viewerHelpContact {
             display:flex; align-items:center; justify-content:center; gap:8px;

@@ -16,9 +16,9 @@ const scripts = [
     'saveState.js',
 ];
 // Вьювер — отдельная страница для учеников: справочник ПДД (pdd.js,
-// ~228 КБ) ему не нужен. Остальные модули общие — они рисуют сцену,
-// проигрывают запись и показывают районы.
-const viewerScripts = ['viewer.js'].concat(scripts.filter(file => file !== 'pdd.js'));
+// ~228 КБ) и запись/воспроизведение (recplay.js, ~95 КБ) ему не нужны.
+// Остальные модули общие — они рисуют сцену и показывают районы.
+const viewerScripts = ['viewer.js'].concat(scripts.filter(file => file !== 'pdd.js' && file !== 'recplay.js'));
 
 // Файлы вьювера лежат в pad/viewer/, общие модули — в pad/.
 function resolvedPath(file) {
@@ -27,6 +27,31 @@ function resolvedPath(file) {
         if (fs.existsSync(candidate)) return candidate;
     }
     throw new Error('Не найден файл: ' + file);
+}
+
+
+function minifyCss(source, file) {
+    const strings = [];
+    let css = source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/g, (match) => {
+            strings.push(match);
+            return `\u0000${strings.length - 1}\u0000`;
+        })
+        .replace(/\s+/g, ' ')
+        .replace(/\s*([{};,])\s*/g, '$1')
+        .replace(/:\s+/g, ':')
+        .replace(/;}/g, '}')
+        .trim()
+        .replace(/\u0000(\d+)\u0000/g, (_, index) => strings[Number(index)]);
+    let depth = 0;
+    for (const char of css) {
+        if (char === '{') depth += 1;
+        if (char === '}') depth -= 1;
+        if (depth < 0) throw new Error(`Unbalanced CSS braces in ${file}`);
+    }
+    if (depth !== 0) throw new Error(`Unbalanced CSS braces in ${file}`);
+    return css;
 }
 
 function minifyJavaScript(source, file) {
@@ -90,7 +115,7 @@ for (const page of ['pad.html', 'viewer.html']) {
         `<link\\b[^>]*href=["']${cssHref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\?[^"']*)?["'][^>]*>`,
         'i'
     );
-    const css = fs.readFileSync(path.join(root, 'pad.css'), 'utf8');
+    const css = minifyCss(fs.readFileSync(path.join(root, 'pad.css'), 'utf8'), 'pad.css');
     html = html.replace(cssPattern, () => `<style>${css}</style>`);
 
     for (const file of pageScripts) {

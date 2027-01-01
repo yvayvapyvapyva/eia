@@ -137,7 +137,7 @@
 (function () {
     // Единая синхронизация активной подложки для PAD и вьювера.
     function syncAllBaseLayerButtons(mode) {
-        document.querySelectorAll('#baseLayerPanel button, #viewerBaseButtons button').forEach(function (b) {
+        document.querySelectorAll('#baseLayerPanel button').forEach(function (b) {
             b.classList.toggle('active', b.getAttribute('data-base-layer') === mode);
         });
     }
@@ -154,7 +154,6 @@
 
     const btn = document.getElementById('viewerHelpBtn');
     const modal = document.getElementById('viewerHelpModal');
-    const close = document.getElementById('viewerHelpClose');
     if (!btn || !modal) return;
     window.openViewerHelp = function () {
         if (modal.classList.contains('visible')) {
@@ -173,7 +172,6 @@
         document.body.classList.remove('viewer-overlay-open');
     };
     btn.addEventListener('click', window.openViewerHelp);
-    if (close) close.addEventListener('click', window.closeViewerHelp);
 
     // Связь с администратором: открываем чат в Telegram.
     const contact = document.getElementById('viewerHelpContact');
@@ -191,28 +189,6 @@
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') window.closeViewerHelp();
     });
-
-    // Переключение подложки: спутник / схема / гибрид.
-    const baseButtons = Array.from(document.querySelectorAll('#viewerBaseButtons button'));
-    function syncBaseButtons(mode) {
-        if (typeof window.padSyncBaseLayerButtons === 'function') {
-            window.padSyncBaseLayerButtons(mode);
-            return;
-        }
-        baseButtons.forEach(function (b) {
-            b.classList.toggle('active', b.getAttribute('data-base-layer') === mode);
-        });
-    }
-    baseButtons.forEach(function (b) {
-        b.addEventListener('click', function () {
-            const mode = b.getAttribute('data-base-layer');
-            const applied = typeof window.padSetBaseLayer === 'function'
-                ? window.padSetBaseLayer(mode)
-                : mode;
-            syncBaseButtons(applied);
-        });
-    });
-    syncBaseButtons(typeof window.padGetBaseLayer === 'function' ? window.padGetBaseLayer() : 'sat');
 
     // Кнопка подложки в PAD: спутник / схема / гибрид.
     const padBaseBtn = document.getElementById('baseLayerBtn');
@@ -382,7 +358,6 @@ document.addEventListener('click', function (event) {
         shownBtn = btn;
     }
 
-    window.syncViewerPillIndicator = sync;
     new MutationObserver(sync).observe(bar, {
         attributes: true,
         attributeFilter: ['class'],

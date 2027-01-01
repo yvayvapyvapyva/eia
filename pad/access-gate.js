@@ -26,11 +26,11 @@
 
   const CSS = [
     '#eiaGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;',
-    'background:rgba(10,12,16,.94);color:#e8ebf2;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;',
+    'background:rgba(10,12,16,.62);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);color:#e8ebf2;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;',
     '-webkit-user-select:none;user-select:none;}',
     '#eiaGate[hidden]{display:none}',
-    '.eia-gate-card{width:min(380px,100%);box-sizing:border-box;background:#181c24;border:1px solid rgba(255,255,255,.14);',
-    'border-radius:16px;padding:24px 22px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.55);}',
+    '.eia-gate-card{width:min(380px,100%);box-sizing:border-box;background:rgba(34,38,46,0.45);border:1px solid rgba(255,255,255,0.30);',
+    'border-radius:22px;padding:24px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.10);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);}',
     '.eia-gate-logo{font-size:34px;line-height:1;margin-bottom:10px}',
     '.eia-gate-card h2{margin:0 0 10px;font-size:18px;line-height:1.25}',
     '.eia-gate-text{color:#98a0b3;font-size:13px;line-height:1.5;margin:0 0 16px;white-space:pre-line}',
