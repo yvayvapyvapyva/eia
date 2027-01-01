@@ -256,6 +256,7 @@ function refreshMirrorList(force) {
   mirrorList.length = 0;
   for (const m of all) {
     if (mirrorPlates.has(m)) continue;   // стекло в своё отражение не рисуем
+    if (m.metadata && m.metadata.mirror === false) continue;   // дальний фон/декор — мимо зеркал
     if (mirrorNearMeshes && mirrorNearMeshes.has(m)) continue;  // корпус зеркала
     // из кузова — только двери (правдоподобный край своей машины),
     // остальное железо (~90% вершин) в зеркалах не считаем вовсе

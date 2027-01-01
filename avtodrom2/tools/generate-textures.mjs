@@ -209,3 +209,59 @@ async function writeWebp(name, w, h, rgba, quality) {
   }
   await writeWebp('sky.webp', W, H, buf, 82);
 }
+
+// ── Трава/грунт за забором: albedo 512×512 ───────────────────────────
+{
+  const N = 512;
+  const buf = Buffer.alloc(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    const v = y / N;
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      const big = fbm(u, v, 4, 4, 401);
+      const mid = fbm(u, v, 24, 3, 419);
+      const fine = fbm(u, v, 180, 2, 433);
+      const grain = hash2(x, y, 449) - 0.5;
+      const dirt = smooth(clamp((big - 0.52) / 0.22, 0, 1));
+      let r = mix(58, 96, dirt) + (mid - 0.5) * 16 + (fine - 0.5) * 14 + grain * 10;
+      let g = mix(82, 84, dirt) + (mid - 0.5) * 18 + (fine - 0.5) * 16 + grain * 10;
+      let b = mix(42, 58, dirt) + (mid - 0.5) * 10 + (fine - 0.5) * 8 + grain * 6;
+      // светлые сухие травинки
+      if (fine > 0.67) { r += 12; g += 16; b += 6; }
+      const i = (y * N + x) * 4;
+      buf[i] = clamp(Math.round(r), 0, 255);
+      buf[i + 1] = clamp(Math.round(g), 0, 255);
+      buf[i + 2] = clamp(Math.round(b), 0, 255);
+      buf[i + 3] = 255;
+    }
+  }
+  await writeWebp('grass_albedo.webp', N, N, buf, 80);
+}
+
+// ── Дорожные знаки: SVG → WebP 256×256 с прозрачным фоном ────────────
+const SIGNS = {
+  'sign_stop.webp': `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <polygon points="80,12 176,12 244,80 244,176 176,244 80,244 12,176 12,80" fill="#c62828" stroke="#ffffff" stroke-width="8"/>
+    <text x="128" y="140" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="62" font-weight="700" fill="#ffffff">СТОП</text>
+  </svg>`,
+  'sign_speed10.webp': `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <circle cx="128" cy="128" r="112" fill="#ffffff" stroke="#c62828" stroke-width="22"/>
+    <text x="128" y="164" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="118" font-weight="700" fill="#111111">10</text>
+  </svg>`,
+  'sign_parking.webp': `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <rect x="16" y="16" width="224" height="224" rx="22" fill="#1565c0" stroke="#ffffff" stroke-width="14"/>
+    <text x="128" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="176" font-weight="700" fill="#ffffff">P</text>
+  </svg>`,
+  'sign_yield.webp': `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <polygon points="128,18 242,228 14,228" fill="#ffffff" stroke="#c62828" stroke-width="20" stroke-linejoin="round"/>
+  </svg>`,
+  'sign_main.webp': `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <polygon points="128,10 246,128 128,246 10,128" fill="#f9a825" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+    <polygon points="128,34 222,128 128,222 34,128" fill="none" stroke="#111111" stroke-width="5"/>
+  </svg>`,
+};
+for (const [name, svg] of Object.entries(SIGNS)) {
+  const file = path.join(OUT, name);
+  await sharp(Buffer.from(svg)).resize(256, 256).webp({ quality: 88 }).toFile(file);
+  console.log(name, ((fs.statSync(file).size) / 1024).toFixed(0) + ' КБ');
+}

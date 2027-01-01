@@ -615,6 +615,15 @@ const canvas = document.getElementById("view");
 const isMobile = ((window.Telegram && window.Telegram.WebApp && /ios|android/i.test(window.Telegram.WebApp.platform || ""))) ||
   (window.matchMedia && window.matchMedia("(pointer:coarse)").matches) ||
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+// Пресет качества: ?quality=low|high переопределяет автоопределение.
+// low — телефон (тени 1024, анизотропия ниже), high — ПК (тени 2048).
+const QUALITY = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("quality");
+    if (q === "low" || q === "high") return q;
+  } catch (e) {}
+  return isMobile ? "low" : "high";
+})();
 const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:false }, true);
 // Кап DPR общий: не рендерим выше 1.5× CSS (избегаем 4-9× пикселей)
 const dpr = window.devicePixelRatio || 1;
@@ -666,12 +675,12 @@ sun.intensity = 2.3;
 // Тени от солнца: одна карта на всю сцену, фрустум следует за машиной
 // (см. render loop), поэтому тени остаются чёткими на всей площадке.
 // На телефоне — карта меньше и мягче, чтобы не просаживать FPS.
-const SHADOW_SIZE = isMobile ? 1024 : 2048;
+const SHADOW_SIZE = QUALITY === "high" ? 2048 : 1024;
 const sunShadow = new BABYLON.ShadowGenerator(SHADOW_SIZE, sun);
 sunShadow.usePercentageCloserFiltering = true;
-sunShadow.filteringQuality = isMobile
-  ? BABYLON.ShadowGenerator.QUALITY_LOW
-  : BABYLON.ShadowGenerator.QUALITY_MEDIUM;
+sunShadow.filteringQuality = QUALITY === "high"
+  ? BABYLON.ShadowGenerator.QUALITY_MEDIUM
+  : BABYLON.ShadowGenerator.QUALITY_LOW;
 sun.autoUpdateExtends = false;
 sun.shadowFrustumSize = 60;
 sun.shadowMinZ = 1;
@@ -722,7 +731,7 @@ const groundOrm = new BABYLON.Texture("textures/asphalt_orm.webp", scene);
 for (const t of [groundTex, groundNormal, groundOrm]) {
   t.wrapU = t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
   t.uScale = t.vScale = groundRepeat;
-  t.anisotropicFilteringLevel = isMobile ? 4 : 8;
+  t.anisotropicFilteringLevel = QUALITY === "high" ? 8 : 4;
   t.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
 }
 groundNormal.gammaSpace = false;
@@ -762,6 +771,9 @@ const CAR = {
   steerWheelAxis: null, // ось вращения руля в локальной системе узла
   steerWheelTurns: 1.5, // оборотов руля на полный отворот колёс в каждую сторону
   v: 0,            // м/с, + = вперёд
+  vPrev: 0,        // прошлая скорость для расчёта продольного ускорения (клевки кузова)
+  bodyRoll: 0,     // крен кузова в повороте, рад (визуальный эффект подвески)
+  bodyPitch: 0,    // продольный клевок при разгоне/торможении, рад
   yaw: 0,          // рад, + = налево
   steer: 0,        // текущий угол поворота колёс, + = налево
   y: 0,            // высота опоры под кузовом, м (0 = ровная земля)
@@ -1272,7 +1284,8 @@ addEventListener("keydown", (e) => {
 
 function resetCar() {
   if (!CAR.root) return;
-  CAR.v = 0; CAR.yaw = 0; CAR.steer = 0;
+  CAR.v = 0; CAR.vPrev = 0; CAR.yaw = 0; CAR.steer = 0;
+  CAR.bodyRoll = 0; CAR.bodyPitch = 0;
   CAR.lookYaw = 0; CAR.lookPitch = 0;
   CAR.lookYawTarget = 0; CAR.lookPitchTarget = 0;
   CAR.y = 0; CAR.vy = 0;
@@ -1389,6 +1402,22 @@ const camTarget = new BABYLON.Vector3(0, 0, 0);
 const camTargetTmp = new BABYLON.Vector3();   // для LerpToRef без аллокаций
 const fwdVec = new BABYLON.Vector3();         // forward вектор машины (переиспользуется)
 let cockpit = null;   // камера салона, едет вместе с кузовом
+// Постобработка (FXAA). Bloom намеренно выключен: белый кузов под ACES
+// уходит в пересвет и даёт розовое свечение. Тонмаппинг уже в шейдерах
+// (scene.imageProcessingConfiguration), поэтому imageProcessing в пайплайне
+// выключен, чтобы не применять его дважды.
+let defaultPipeline = null;
+function initPostFx() {
+  if (defaultPipeline) return;
+  try {
+    const cams = cockpit ? [cam, cockpit] : [cam];
+    const p = new BABYLON.DefaultRenderingPipeline("defaultFx", true, scene, cams);
+    p.fxaaEnabled = true;
+    p.bloomEnabled = false;
+    p.imageProcessingEnabled = false;
+    defaultPipeline = p;
+  } catch (e) { console.warn("postfx:", e); }
+}
 let camIntro = false; // интро-глайд при запуске (см. drive, режим 0)
 let camIntroBeta = false; // интро угла: 1° → 30° за те же 5 с
 let camIntroT0 = 0;
@@ -1419,6 +1448,9 @@ const carUp = new BABYLON.Vector3(0, 1, 0);
 const carRight = new BABYLON.Vector3(1, 0, 0);
 const carBack = new BABYLON.Vector3(0, 0, 1);
 const carQuat = new BABYLON.Quaternion();
+const bodyPitchQ = new BABYLON.Quaternion();
+const bodyRollQ = new BABYLON.Quaternion();
+const bodyTmpQ = new BABYLON.Quaternion();
 // gp — уклон вперёд, gq — уклон вбок: это те же pitch/roll, что в рабочем
 // проекте, только в виде наклона нормали вместо углов
 const supY = { y: 0, gp: 0, gq: 0, steep: 0, hit: true };
@@ -1477,6 +1509,14 @@ function applySupport() {
   BABYLON.Vector3.CrossToRef(carUp, carBack, carRight);
   carRight.normalize();
   BABYLON.Quaternion.RotationQuaternionFromAxisToRef(carRight, carUp, carBack, carQuat);
+  // Визуальный крен/клевок подвески: локальные повороты поверх опоры.
+  // Крен — вокруг продольной оси (Z), клевок — вокруг поперечной (X).
+  if (CAR.bodyRoll || CAR.bodyPitch) {
+    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.X, CAR.bodyPitch, bodyPitchQ);
+    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, -CAR.bodyRoll, bodyRollQ);
+    carQuat.multiplyToRef(bodyPitchQ, bodyTmpQ);
+    bodyTmpQ.multiplyToRef(bodyRollQ, carQuat);
+  }
   p.y = CAR.y + CAR.lift;
   if (CAR.root.rotationQuaternion) CAR.root.rotationQuaternion.copyFrom(carQuat);
   else CAR.root.rotationQuaternion = carQuat.clone();
@@ -1626,6 +1666,19 @@ const maxSteer = CAR.maxSteer;
   const cap = (hand ? CAR.grip * 0.5 : CAR.grip) / Math.max(Math.abs(CAR.v), 2);
   yawRate = clamp(yawRate, -cap, cap);
   CAR.yaw += yawRate * dt;
+
+  // Визуальная динамика кузова (подвеска): клевок от продольного ускорения
+  // и крен от бокового. Мягко сглажено и ограничено — на управление не влияет.
+  {
+    const accel = (CAR.v - CAR.vPrev) / Math.max(dt, 1e-4);
+    CAR.vPrev = CAR.v;
+    const latAcc = CAR.v * yawRate;
+    const rollTarget = clamp(latAcc * 0.006, -0.055, 0.055);
+    const pitchTarget = clamp(accel * 0.004, -0.035, 0.035);
+    const kb = 1 - Math.exp(-dt * 7);
+    CAR.bodyRoll += (rollTarget - CAR.bodyRoll) * kb;
+    CAR.bodyPitch += (pitchTarget - CAR.bodyPitch) * kb;
+  }
 
   // трансформ кузова
   fwdVec.set(Math.sin(CAR.yaw), 0, -Math.cos(CAR.yaw));
@@ -2132,6 +2185,7 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   camTarget.set(0, CAR.lift + 0.75, 0);
   cam.target.copyFrom(camTarget);
   if (typeof setupMirrors === "function") setupMirrors({ root: CAR.root, meshes });
+  initPostFx();
   applyCamMode();
 
   // Тени машины: прозрачные стёкла/линзы не отбрасывают тень.
@@ -2263,6 +2317,7 @@ engine.runRenderLoop(() => {
 </script>
 <script src="default-map.js?v=2"></script>
 <script src="map.js?v=2"></script>
+<script src="scenery.js?v=1"></script>
 <script src="mirror.js?v=2"></script>
 <script src="drive-control.js?v=2"></script>
 <script src="sounds.js?v=2"></script>

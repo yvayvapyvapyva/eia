@@ -9,7 +9,7 @@ const { execSync } = require('child_process');
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'deploy');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gta4-deploy-'));
-const MODULES = ['default-map.js', 'map.js', 'mirror.js', 'drive-control.js', 'sounds.js', 'replay.js', 'tts.js'];
+const MODULES = ['default-map.js', 'map.js', 'scenery.js', 'mirror.js', 'drive-control.js', 'sounds.js', 'replay.js', 'tts.js'];
 const kb = n => (n / 1024).toFixed(0) + ' КБ';
 
 function minifyJS(code, name) {

@@ -810,3 +810,68 @@ if (typeof ground !== "undefined" && ground) freezeStatic(ground);
 updateCount();
 updateCounts();
 for (const m of scene.meshes) mapMeshes.add(m);
+
+// ── батчинг статики в игре ───────────────────────────────────────────
+// В игре карта не редактируется, а в редакторе объекты нужны поштучно
+// (выделение/перетаскивание/удаление). Поэтому только в игре склеиваем
+// одинаковые объекты в один меш по материалу: конусы (47×3 меша → 3),
+// рейки/столбы забора, разметку и бордюры. Физика/редактор работают по
+// drawStore и coneNodes, поэтому склейка мешей их не затрагивает.
+const IS_MAP_EDITOR = !!document.getElementById("count");
+function detachShadowCaster(mesh) {
+  if (typeof sunShadow !== "undefined" && sunShadow && typeof sunShadow.removeShadowCaster === "function") {
+    try { sunShadow.removeShadowCaster(mesh); } catch (e) {}
+  }
+}
+function mergeStaticGroup(list, material, name, shadowCast) {
+  const src = list.filter(Boolean);
+  if (!src.length) return null;
+  if (src.length === 1) return src[0];
+  for (const m of src) { detachShadowCaster(m); m.computeWorldMatrix(true); }
+  const merged = BABYLON.Mesh.MergeMeshes(src, true, true, undefined, false, false);
+  if (!merged) return null;
+  merged.name = name;
+  merged.material = material;
+  merged.isPickable = false;
+  merged.receiveShadows = true;
+  addShadowCaster(merged);
+  freezeStatic(merged);
+  mapMeshes.add(merged);
+  return merged;
+}
+function batchStaticMap() {
+  const coneBase = [], coneBody = [], coneStripe = [];
+  for (const n of coneNodes) {
+    for (const m of n.getChildMeshes(false)) {
+      if (m.material === matBase) coneBase.push(m);
+      else if (m.material === matBody) coneBody.push(m);
+      else if (m.material === matStripe) coneStripe.push(m);
+    }
+  }
+  mergeStaticGroup(coneBase, matBase, "conesBase");
+  mergeStaticGroup(coneBody, matBody, "conesBody");
+  mergeStaticGroup(coneStripe, matStripe, "conesStripe");
+
+  const rails = [], posts = [];
+  for (const m of scene.meshes) {
+    if (!m.metadata || m.metadata.stype !== "fence") continue;
+    if (m.material === matRail) rails.push(m);
+    else if (m.material === matPost) posts.push(m);
+  }
+  mergeStaticGroup(rails, matRail, "fenceRails");
+  mergeStaticGroup(posts, matPost, "fencePosts");
+
+  const lineSegs = [], curbSegs = [];
+  for (const m of scene.meshes) {
+    if (!m.metadata || !m.metadata.isLine) continue;
+    if (m.metadata.stype === "lines" && m.material === matLine) lineSegs.push(m);
+    else if (m.metadata.stype === "curb" && m.material === matCurb) curbSegs.push(m);
+  }
+  mergeStaticGroup(lineSegs, matLine, "linesMerged");
+  mergeStaticGroup(curbSegs, matCurb, "curbsMerged");
+  updateCount();
+  updateCounts();
+}
+if (!IS_MAP_EDITOR) {
+  try { batchStaticMap(); } catch (e) { console.warn("batchStaticMap:", e); }
+}
