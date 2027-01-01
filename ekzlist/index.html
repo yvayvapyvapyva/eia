@@ -655,6 +655,24 @@
             .list-summary-item, .report-summary .summary-chip { font-size: 7px; }
         }
         .archive-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
+        .help-pane { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); gap: 10px; }
+        .help-title { font-size: 17px; font-weight: 800; color: var(--text); padding: 0 2px; }
+        .help-tabs {
+            display: flex; gap: 4px; padding: 4px;
+            border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
+        }
+        .help-tab-btn {
+            flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 8px;
+            border: none; border-radius: 10px; background: transparent; color: var(--muted);
+            font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2;
+            white-space: nowrap; cursor: pointer; touch-action: manipulation;
+            transition: background .15s ease, color .15s ease, transform .12s ease;
+        }
+        .help-tab-btn:active { transform: scale(0.98); }
+        .help-tab-btn.active { background: var(--tg-soft); color: var(--tg-button-text); }
+        .help-panel { display: flex; flex-direction: column; }
+        .help-content-title { font-size: 16px; font-weight: 800; line-height: 1.3; color: var(--text); padding: 2px 2px 8px; }
+        .help-body { display: flex; flex-direction: column; gap: 10px; }
         .archive-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
         .archive-title { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 800; color: var(--text); }
         .archive-save-btn {
@@ -927,17 +945,6 @@
         .admin-contact-text { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
         .admin-contact-title { font-weight: 800; }
         .admin-contact-handle { margin-top: 1px; font-size: 12px; font-weight: 500; opacity: 0.85; }
-        .help-open-btn {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            width: calc(100% - 20px); min-height: 48px; margin: 4px 10px 10px; padding: 8px 12px;
-            border: 1px solid var(--tg-border); border-radius: 14px;
-            background: var(--tg-soft); color: var(--tg-button-text);
-            font-family: inherit; font-size: 14px; font-weight: 800;
-            cursor: pointer; touch-action: manipulation;
-            transition: transform .12s ease, background .15s ease;
-        }
-        .help-open-btn:active { transform: scale(0.98); background: var(--tg-soft-active); }
-        .help-open-btn svg { width: 18px; height: 18px; flex: 0 0 auto; display: block; }
         .theme-switch { display: flex; gap: 6px; padding: 6px 10px 10px; }
         .theme-btn {
             flex: 1 1 0; min-height: 44px; padding: 0 10px; border-radius: 12px;
@@ -1370,10 +1377,6 @@
             </svg>
             <span>Поделиться</span>
         </button>
-        <button type="button" class="header-action header-memo" id="examMemoBtn" aria-label="Как проходит практический экзамен" title="Как проходит практический экзамен">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle></svg>
-            <span>О экзамене</span>
-        </button>
     </div>
 </header>
     <section class="pane list-pane">
@@ -1414,15 +1417,51 @@
     </section>
 </main>
 
+<main class="split" id="helpScreen" hidden>
+    <section class="pane help-pane">
+        <div class="help-title">Справка</div>
+        <div class="help-tabs" role="tablist" aria-label="Разделы справки">
+            <button type="button" class="help-tab-btn active" id="helpExamTab" data-help-tab="exam" role="tab" aria-selected="true" aria-controls="helpExamPanel">О экзамене</button>
+            <button type="button" class="help-tab-btn" id="helpAppTab" data-help-tab="app" role="tab" aria-selected="false" aria-controls="helpAppPanel">Инструкция</button>
+        </div>
+        <div class="help-panel" id="helpExamPanel" role="tabpanel" aria-labelledby="helpExamTab">
+            <div class="help-content-title" id="helpExamTitle">Практический экзамен</div>
+            <div class="memo-body help-body" id="helpExamBody"></div>
+        </div>
+        <div class="help-panel" id="helpAppPanel" role="tabpanel" aria-labelledby="helpAppTab" hidden>
+            <div class="help-content-title">Как пользоваться приложением</div>
+            <div class="memo-body help-body" id="helpAppBody">
+                <div class="memo-section">
+                    <div class="memo-section-title">Геолокация</div>
+                    <div class="memo-item-text">Разрешите доступ к геолокации — текущее положение будет видно на карте и использоваться как начальная точка при установке метки.</div>
+                </div>
+                <div class="memo-section">
+                    <div class="memo-section-title">Лист</div>
+                    <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Справа от поля кандидата показаны количества заданий, ошибок и сумма баллов; сумма баллов также дублируется на кнопке «Лист». Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «Карта» в верхней панели открывает карту текущего отчёта, а памятка об экзамене и эта инструкция находятся в разделе «Справка».</div>
+                </div>
+                <div class="memo-section">
+                    <div class="memo-section-title">Отчёт</div>
+                    <div class="memo-item-text">Кнопка «Отчёт» открывает сводку и список выбранных точек: номер точки, тип с баллами, дата и название. Нажатие на карточку показывает точку на карте; кнопки справа в строке даты удаляют запись и открывают её для перемещения. Пояснение открывается нажатием на круг с номером пункта. «Сброс» удаляет все отметки. В разделе «Архив» можно сохранить текущий отчёт, посмотреть сохранённый отчёт или его карту без загрузки, а также загрузить ранее сохранённый отчёт.</div>
+                </div>
+                <div class="memo-section">
+                    <div class="memo-section-title">Поделиться</div>
+                    <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. В начале ссылки имя кандидата написано латиницей для удобства, а в отчёте оно показывается на русском. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
+                </div>
+                <div class="memo-section">
+                    <div class="memo-section-title">Карта</div>
+                    <div class="memo-item-text">Карта открывается кнопкой «Карта» в верхней панели листа и показывает метки текущего отчёта. Кнопка «‹ Лист» в левом верхнем углу возвращает к листу на то же место прокрутки. На карте видны метки, текущее положение и переключатель подложки. В карточке точки показаны номер, тип с баллами, дата и название; там же можно удалить точку или включить её перемещение. Пояснение открывается нажатием на круг с номером пункта, переходить между точками помогают стрелки или свайп.</div>
+                </div>
+                <div class="memo-section">
+                    <div class="memo-section-title">Настройки</div>
+                    <div class="memo-item-text">Можно выбрать тему, включить постоянное отображение экрана, скрыть ненужные пункты и написать администратору. Списки заданий и ошибок раскрываются нажатием.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
 <main class="split" id="settingsScreen" hidden>
     <section class="pane settings-pane">
-        <div class="pick-block help-block">
-            <div class="pick-head">Инструкция</div>
-            <button type="button" class="help-open-btn" id="appHelpBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M4 5.5v16"></path><path d="M8 7h8M8 11h6"></path></svg>
-                <span>Как пользоваться приложением</span>
-            </button>
-        </div>
         <div class="pick-block">
             <div class="pick-head">Тема</div>
             <div class="theme-switch" role="group" aria-label="Тема оформления">
@@ -1553,57 +1592,6 @@
     </div>
 </div>
 
-<div class="share-modal" id="appHelpModal" hidden>
-    <div class="share-modal-card error-info-card memo-card" role="dialog" aria-modal="true" aria-labelledby="appHelpTitle">
-        <div class="error-info-top">
-            <div class="error-info-head">
-                <span class="error-info-code">Справка</span>
-            </div>
-            <button class="modal-close-btn" id="appHelpCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
-        </div>
-        <div class="share-modal-title" id="appHelpTitle">Как пользоваться приложением</div>
-        <div class="error-info-body memo-body" id="appHelpBody">
-            <div class="memo-section">
-                <div class="memo-section-title">Геолокация</div>
-                <div class="memo-item-text">Разрешите доступ к геолокации — текущее положение будет видно на карте и использоваться как начальная точка при установке метки.</div>
-            </div>
-            <div class="memo-section">
-                <div class="memo-section-title">Лист</div>
-                <div class="memo-item-text">Нажмите на задание или ошибку, выберите место на карте и сохраните метку. Зелёным обозначены задания; ошибки — по баллам: 7 — красный, 4 — оранжевый, 3 — жёлтый, 2 — синий, 1 — серый. Счётчик «×N» показывает, сколько раз отмечен пункт. Справа от поля кандидата показаны количества заданий, ошибок и сумма баллов; сумма баллов также дублируется на кнопке «Лист». Нажмите на круг с номером пункта слева, чтобы открыть пояснение — он не добавляет метку. Кнопка «Карта» в верхней панели открывает карту текущего отчёта, а «О экзамене» — памятку о практическом экзамене.</div>
-            </div>
-            <div class="memo-section">
-                <div class="memo-section-title">Отчёт</div>
-                <div class="memo-item-text">Кнопка «Отчёт» открывает сводку и список выбранных точек: номер точки, тип с баллами, дата и название. Нажатие на карточку показывает точку на карте; кнопки справа в строке даты удаляют запись и открывают её для перемещения. Пояснение открывается нажатием на круг с номером пункта. «Сброс» удаляет все отметки. В разделе «Архив» можно сохранить текущий отчёт, посмотреть сохранённый отчёт или его карту без загрузки, а также загрузить ранее сохранённый отчёт.</div>
-            </div>
-            <div class="memo-section">
-                <div class="memo-section-title">Поделиться</div>
-                <div class="memo-item-text">«Поделиться» создаёт Telegram-ссылку на отчёт с именем кандидата и выбранными метками. В начале ссылки имя кандидата написано латиницей для удобства, а в отчёте оно показывается на русском. Без выбранных меток ссылка ведёт на приложение. Получатель открывает отчёт в режиме просмотра на карте и видит имя кандидата в поле на листе; редактирование, сброс, перемещение меток и запрос геолокации недоступны.</div>
-            </div>
-            <div class="memo-section">
-                <div class="memo-section-title">Карта</div>
-                <div class="memo-item-text">Карта открывается кнопкой «Карта» в верхней панели листа и показывает метки текущего отчёта. Кнопка «‹ Лист» в левом верхнем углу возвращает к листу на то же место прокрутки. На карте видны метки, текущее положение и переключатель подложки. В карточке точки показаны номер, тип с баллами, дата и название; там же можно удалить точку или включить её перемещение. Пояснение открывается нажатием на круг с номером пункта, переходить между точками помогают стрелки или свайп.</div>
-            </div>
-            <div class="memo-section">
-                <div class="memo-section-title">Настройки</div>
-                <div class="memo-item-text">Можно выбрать тему, включить постоянное отображение экрана, скрыть ненужные пункты, открыть инструкцию и написать администратору. Списки заданий и ошибок раскрываются нажатием.</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="share-modal" id="examMemoModal" hidden>
-    <div class="share-modal-card error-info-card memo-card" role="dialog" aria-modal="true" aria-labelledby="examMemoTitle">
-        <div class="error-info-top">
-            <div class="error-info-head">
-                <span class="error-info-code">Приказ МВД России № 80</span>
-            </div>
-            <button class="modal-close-btn" id="examMemoCloseBtn" type="button" aria-label="Закрыть" title="Закрыть">×</button>
-        </div>
-        <div class="share-modal-title" id="examMemoTitle">Практический экзамен</div>
-        <div class="error-info-body memo-body" id="examMemoBody"></div>
-    </div>
-</div>
-
 <div class="share-modal clause-modal" id="clauseModal" hidden>
     <div class="share-modal-card error-info-card" role="dialog" aria-modal="true" aria-labelledby="clauseTitle">
         <div class="clause-head">
@@ -1660,6 +1648,10 @@
     <button type="button" class="pill-btn" data-screen="archive" aria-label="Архив" title="Архив">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v12h14V8"></path><path d="M10 12h4"></path></svg>
         <span class="pill-label">Архив</span>
+    </button>
+    <button type="button" class="pill-btn" data-screen="help" aria-label="Справка" title="Справка">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.2a2.5 2.5 0 1 1 3.9 2.1c-.9.6-1.5 1.2-1.5 2.2"></path><circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none"></circle></svg>
+        <span class="pill-label">Справка</span>
     </button>
     <button type="button" class="pill-btn" data-screen="settings" aria-label="Настройки" title="Настройки">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>
@@ -2670,14 +2662,15 @@
         var ids = {
             list: 'listScreen',
             settings: 'settingsScreen',
-            archive: 'archiveScreen'
+            archive: 'archiveScreen',
+            help: 'helpScreen'
         };
         var el = document.getElementById(ids[state.screen] || '');
         if (el) el.scrollTop = 0;
     }
 
     function setScreen(screen, options) {
-        if (screen !== 'list' && screen !== 'map' && screen !== 'settings' && screen !== 'archive') {
+        if (screen !== 'list' && screen !== 'map' && screen !== 'settings' && screen !== 'archive' && screen !== 'help') {
             screen = 'list';
         }
         var previousScreen = state.screen;
@@ -2686,6 +2679,7 @@
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
         var isArchive = screen === 'archive';
+        var isHelp = screen === 'help';
         if (isArchive && previousScreen !== 'archive' && !(options && options.preserveArchive)) {
             archiveSelectedKey = null;
             archiveSearchQuery = '';
@@ -2705,6 +2699,7 @@
         document.getElementById('listScreen').hidden = !isList;
         document.getElementById('settingsScreen').hidden = !isSettings;
         document.getElementById('archiveScreen').hidden = !isArchive;
+        document.getElementById('helpScreen').hidden = !isHelp;
         document.getElementById('mapScreen').hidden = !isMap;
         var tasksPick = document.getElementById('tasksPick');
         if (tasksPick) tasksPick.hidden = shared;
@@ -2729,6 +2724,10 @@
         if (isList) renderExamSheet();
         if (isSettings) syncPickCheckboxes();
         if (isArchive) renderArchiveScreen();
+        if (isHelp) {
+            renderExamMemo();
+            setHelpTab(helpActiveTab);
+        }
         if (isMap) {
             ensureReportMap().then(function () {
                 if (state.screen !== 'map') return;
@@ -3664,12 +3663,12 @@
     }
 
     function renderExamMemo() {
-        var body = document.getElementById('examMemoBody');
+        var body = document.getElementById('helpExamBody');
         if (!body) return;
         body.innerHTML = '';
         var memo = window.TGBOT_EXAM_MEMO;
         if (!memo || !memo.sections) return;
-        var titleEl = document.getElementById('examMemoTitle');
+        var titleEl = document.getElementById('helpExamTitle');
         if (titleEl) titleEl.textContent = memo.title || 'Практический экзамен';
         var sheet = window.TGBOT_EXAM_SHEET;
         if (sheet && sheet.pages && sheet.pages.length) {
@@ -3730,24 +3729,19 @@
         });
     }
 
-    function openExamMemo() {
-        closeClause();
-        renderExamMemo();
-        var modal = document.getElementById('examMemoModal');
-        if (!modal) return;
-        modal.hidden = false;
-        var body = document.getElementById('examMemoBody');
-        if (body) body.scrollTop = 0;
-        var closeBtn = document.getElementById('examMemoCloseBtn');
-        if (closeBtn) {
-            try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
-        }
-    }
+    var helpActiveTab = 'exam';
 
-    function closeExamMemo() {
-        closeClause();
-        var modal = document.getElementById('examMemoModal');
-        if (modal) modal.hidden = true;
+    function setHelpTab(tab) {
+        helpActiveTab = tab === 'app' ? 'app' : 'exam';
+        document.querySelectorAll('.help-tab-btn').forEach(function (btn) {
+            var active = btn.dataset.helpTab === helpActiveTab;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        var examPanel = document.getElementById('helpExamPanel');
+        var appPanel = document.getElementById('helpAppPanel');
+        if (examPanel) examPanel.hidden = helpActiveTab !== 'exam';
+        if (appPanel) appPanel.hidden = helpActiveTab !== 'app';
     }
 
     var examSheetPageIndex = 0;
@@ -3791,22 +3785,6 @@
         modal.classList.remove('zoomed');
     }
 
-    function openAppHelp() {
-        var modal = document.getElementById('appHelpModal');
-        if (!modal) return;
-        modal.hidden = false;
-        var body = document.getElementById('appHelpBody');
-        if (body) body.scrollTop = 0;
-        var closeBtn = document.getElementById('appHelpCloseBtn');
-        if (closeBtn) {
-            try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
-        }
-    }
-
-    function closeAppHelp() {
-        var modal = document.getElementById('appHelpModal');
-        if (modal) modal.hidden = true;
-    }
 
     function getTelegramStartParam() {
         var candidates = [];
@@ -6104,14 +6082,6 @@
                 closeErrorInfo();
                 return;
             }
-            if (e.key === 'Escape' && !document.getElementById('examMemoModal').hidden) {
-                closeExamMemo();
-                return;
-            }
-            if (e.key === 'Escape' && !document.getElementById('appHelpModal').hidden) {
-                closeAppHelp();
-                return;
-            }
             if (e.key === 'Escape' && !document.getElementById('confirmModal').hidden) {
                 closeConfirmDelete();
                 return;
@@ -6183,15 +6153,12 @@
         document.getElementById('errorInfoModal').addEventListener('click', function (e) {
             if (e.target === this) closeErrorInfo();
         });
-        document.getElementById('examMemoBtn').addEventListener('click', openExamMemo);
-        document.getElementById('examMemoCloseBtn').addEventListener('click', closeExamMemo);
-        document.getElementById('examMemoModal').addEventListener('click', function (e) {
-            if (e.target === this) closeExamMemo();
-        });
-        document.getElementById('appHelpBtn').addEventListener('click', openAppHelp);
-        document.getElementById('appHelpCloseBtn').addEventListener('click', closeAppHelp);
-        document.getElementById('appHelpModal').addEventListener('click', function (e) {
-            if (e.target === this) closeAppHelp();
+        document.querySelectorAll('.help-tab-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setHelpTab(btn.dataset.helpTab);
+                var helpScreen = document.getElementById('helpScreen');
+                if (helpScreen) helpScreen.scrollTop = 0;
+            });
         });
         document.getElementById('figureViewerImg').addEventListener('click', toggleFigureZoom);
         document.getElementById('figureViewerScroll').addEventListener('click', function (e) {
