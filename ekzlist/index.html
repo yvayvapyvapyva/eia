@@ -743,7 +743,15 @@
         }
         .archive-stat b { color: var(--text); font-weight: 800; }
         .archive-actions { flex: 0 0 auto; display: flex; flex-direction: row; gap: 6px; align-items: stretch; }
-        .archive-actions .header-action { max-width: none; }
+        .archive-actions .header-action {
+            flex: 1 1 auto; max-width: none;
+            padding-left: 2px; padding-right: 2px;
+        }
+        @media (max-width: 360px) {
+            .archive-card { padding: 8px; }
+            .archive-actions { gap: 2px; }
+            .archive-actions .header-action { padding-left: 1px; padding-right: 1px; }
+        }
         .exam-inner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
         .exam-section { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); overflow: hidden; }
         .exam-section-summary {
@@ -4002,20 +4010,13 @@
         openTelegramShareFallback(shareUrl);
     }
 
-    function shareReport() {
-        var reports = activeReports();
-        if (!reports.length) return;
-        var candidateInput = document.getElementById('candidateName');
-        var candidateName = candidateInput ? candidateInput.value : '';
-        var fitted = null;
+    function openShareForReports(reports, candidateName) {
+        if (!reports || !reports.length) return;
+        var fitted;
         var url;
         try {
-            if (reports.length) {
-                fitted = fitShareReports(reports, candidateName);
-                url = buildShareUrl(fitted.shareValue);
-            } else {
-                url = buildShareUrl('');
-            }
+            fitted = fitShareReports(reports, candidateName);
+            url = buildShareUrl(fitted.shareValue);
         } catch (e) {
             showToast('Не удалось сформировать ссылку на отчёт.', 'error');
             return;
@@ -4024,8 +4025,26 @@
             showToast('Не настроена Telegram-ссылка для отчёта.', 'error');
             return;
         }
-        if (fitted) openShareModal(url, fitted.included, fitted.total, fitted.shareValue, fitted.nameTruncated);
-        else openShareModal(url, null, null, '', false);
+        openShareModal(url, fitted.included, fitted.total, fitted.shareValue, fitted.nameTruncated);
+    }
+
+    function shareReport() {
+        var reports = activeReports();
+        if (!reports.length) return;
+        var candidateInput = document.getElementById('candidateName');
+        openShareForReports(reports, candidateInput ? candidateInput.value : '');
+    }
+
+    function shareArchiveEntry(entryId) {
+        if (state.sharedReports) return;
+        var entry = loadArchiveEntries().filter(function (item) { return item.id === entryId; })[0];
+        if (!entry) return;
+        var decoded = decodeReports(entry.payload);
+        if (!decoded || !decoded.reports || !decoded.reports.length) {
+            showToast('Не удалось прочитать отчёт из архива', 'error', 3000);
+            return;
+        }
+        openShareForReports(decoded.reports, decoded.candidateName || '');
     }
 
     function applySharedFromHash() {
@@ -4288,6 +4307,18 @@
             loadArchiveEntry(entry.id);
         });
         actions.appendChild(loadBtn);
+
+        var shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'header-action archive-share-btn';
+        shareBtn.title = 'Поделиться отчётом из архива';
+        shareBtn.setAttribute('aria-label', 'Поделиться отчётом из архива');
+        shareBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path></svg><span>Поделиться</span>';
+        shareBtn.disabled = !info || !!state.sharedReports;
+        shareBtn.addEventListener('click', function () {
+            shareArchiveEntry(entry.id);
+        });
+        actions.appendChild(shareBtn);
 
         var delBtn = document.createElement('button');
         delBtn.type = 'button';
