@@ -967,6 +967,12 @@ const CAR = {
   maxSteer: 0.56,       // предельный угол колёс, рад (~32°)
   steerLockToLock: 0.5, // секунд на поворот руля от края до края (ползунок в настройках)
   camYaw: 0, camPitch: 1 * Math.PI / 180, camDist: CAM_DIST_MAX,
+  // Авто-камера (режим «следом»): сглаженные параметры от скорости и поворота.
+  // CAM.camDist/camPitch остаются пользовательскими настройками — авто-камера
+  // лишь добавляет к ним динамические поправки, не меняя значения в меню.
+  camSpeedN: 0,      // доля скорости 0..1 (20 км/ч = 1)
+  camLookAhead: 0,   // вынос точки прицеливания вперёд, м
+  camTurnLead: 0,    // доворот камеры в сторону поворота, рад
   camFov: 1.45,    // угол обзора салона, рад (~83° по вертикали)
   cockpitZOffset: 0.05, // смещение камеры салона по Z (м), настраивается в настройках
   mode: 0,           // 0 следом · 1 салон · 2 свободная
@@ -1450,6 +1456,7 @@ function resetCar() {
   if (!CAR.root) return;
   CAR.v = 0; CAR.yaw = 0; CAR.steer = 0;
   CAR.bodyRoll = 0;
+  CAR.camSpeedN = 0; CAR.camLookAhead = 0; CAR.camTurnLead = 0;
   CAR.lookYaw = 0; CAR.lookPitch = 0;
   CAR.lookYawTarget = 0; CAR.lookPitchTarget = 0;
   CAR.y = 0; CAR.vy = 0;
@@ -1838,6 +1845,20 @@ const maxSteer = CAR.maxSteer;
     CAR.bodyRoll += (rollTarget - CAR.bodyRoll) * kb;
   }
 
+  // Авто-камера: с ростом скорости цель уходит вперёд (больше видно дороги),
+  // камера чуть отъезжает и поднимается; в повороте — лёгкий доворот в него.
+  // Всё сглажено, чтобы камера не дёргалась.
+  {
+    const speedRef = 20 / 3.6;   // 20 км/ч — верхняя шкала ползунка скорости
+    const speedN = clamp(Math.abs(CAR.v) / speedRef, 0, 1);
+    const lookTarget = CAR.v > 0 ? Math.min(CAR.v * 0.7, 3.0) : 0;
+    const leadTarget = clamp(yawRate * 0.35, -0.22, 0.22) * Math.min(1, Math.abs(CAR.v) / 1.5);
+    const kc = 1 - Math.exp(-dt * 3);
+    CAR.camSpeedN += (speedN - CAR.camSpeedN) * kc;
+    CAR.camLookAhead += (lookTarget - CAR.camLookAhead) * kc;
+    CAR.camTurnLead += (leadTarget - CAR.camTurnLead) * kc;
+  }
+
   // трансформ кузова
   fwdVec.set(Math.sin(CAR.yaw), 0, -Math.cos(CAR.yaw));
   const p = CAR.root.position;
@@ -1932,14 +1953,20 @@ const maxSteer = CAR.maxSteer;
   // камера. target пишем напрямую: setTarget() пересчитывает alpha/beta/radius
   // по текущей позиции и каждый кадр уводил бы камеру в сторону.
   if (CAR.mode === 0) {
-    camTargetTmp.set(p.x, p.y + 0.75, p.z);
+    // Точка прицеливания: чуть впереди машины на скорости — обзор дороги лучше,
+    // сама машина остаётся в кадре, но ниже центра.
+    camTargetTmp.set(
+      p.x + fwd.x * CAR.camLookAhead,
+      p.y + 0.75,
+      p.z + fwd.z * CAR.camLookAhead
+    );
     BABYLON.Vector3.LerpToRef(camTarget, camTargetTmp, 1 - Math.exp(-dt * 9), camTarget);
     cam.target.copyFrom(camTarget);
     const k = 1 - Math.exp(-dt * 5);
     // автовозврат камеры за спину через 5 с бездействия (по кратчайшему пути)
     if (performance.now() - CAR.idle > 5000) {
       const decay = 1 - Math.exp(-dt * 1.2);
-      const targetAlpha = CAR.yaw + Math.PI / 2; // строго за спиной
+      const targetAlpha = CAR.yaw + Math.PI / 2 + CAR.camTurnLead; // за спиной (+ доворот)
       let diff = targetAlpha - cam.alpha;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
@@ -1948,7 +1975,7 @@ const maxSteer = CAR.maxSteer;
       CAR.camYaw = wrapAngle(cam.alpha - targetAlpha);
     }
     // не оборачиваем целевой угол — позволяем camYaw расти бесконечно
-    const targetAlpha2 = CAR.yaw + Math.PI / 2 + CAR.camYaw;
+    const targetAlpha2 = CAR.yaw + Math.PI / 2 + CAR.camYaw + CAR.camTurnLead;
     // кратчайший угловой интерполированный путь
     let diff2 = targetAlpha2 - cam.alpha;
     while (diff2 > Math.PI) diff2 -= Math.PI * 2;
@@ -1974,8 +2001,16 @@ const maxSteer = CAR.maxSteer;
         }
       }
     }
-    if (!camIntro) cam.radius += (CAR.camDist - cam.radius) * (1 - Math.exp(-dt * 7));
-    if (!camIntroBeta) cam.beta += (CAR.camPitch - cam.beta) * (1 - Math.exp(-dt * 7));
+    // Авто-отдаление/подъём камеры пропорционально скорости (до +30% дистанции
+    // и -5° по beta — камера выше и видит больше). Касание зума/наклона
+    // пользователем меняет базовые CAR.camDist/camPitch, поправка остаётся сверху.
+    const distTarget = CAR.camDist * (1 + 0.30 * CAR.camSpeedN);
+    const betaTarget = clamp(
+      CAR.camPitch - (5 * Math.PI / 180) * CAR.camSpeedN,
+      1 * Math.PI / 180, 89 * Math.PI / 180
+    );
+    if (!camIntro) cam.radius += (distTarget - cam.radius) * (1 - Math.exp(-dt * 7));
+    if (!camIntroBeta) cam.beta += (betaTarget - cam.beta) * (1 - Math.exp(-dt * 7));
   } else if (CAR.mode === 1) {
     // салон: плавная интерполяция взгляда к целевому
     const k = 1 - Math.exp(-dt * 10); // скорость поворота головы

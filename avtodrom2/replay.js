@@ -398,6 +398,7 @@ function resetCarToFrame(frame) {
   CAR.yaw = frame.yaw;
   CAR.v = frame.v;
   CAR.bodyRoll = 0;
+  CAR.camSpeedN = 0; CAR.camLookAhead = 0; CAR.camTurnLead = 0;
   CAR.steer = frame.steer || 0;
   CAR.vy = frame.vy ?? 0;
   CAR.y = frame.groundY ?? frame.pos.y; // fallback на старый формат
