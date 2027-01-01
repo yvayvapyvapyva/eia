@@ -877,9 +877,7 @@ const CAR = {
   steerWheelAxis: null, // ось вращения руля в локальной системе узла
   steerWheelTurns: 1.5, // оборотов руля на полный отворот колёс в каждую сторону
   v: 0,            // м/с, + = вперёд
-  vPrev: 0,        // прошлая скорость для расчёта продольного ускорения (клевки кузова)
   bodyRoll: 0,     // крен кузова в повороте, рад (визуальный эффект подвески)
-  bodyPitch: 0,    // продольный клевок при разгоне/торможении, рад
   yaw: 0,          // рад, + = налево
   steer: 0,        // текущий угол поворота колёс, + = налево
   y: 0,            // высота опоры под кузовом, м (0 = ровная земля)
@@ -1391,8 +1389,8 @@ addEventListener("keydown", (e) => {
 
 function resetCar() {
   if (!CAR.root) return;
-  CAR.v = 0; CAR.vPrev = 0; CAR.yaw = 0; CAR.steer = 0;
-  CAR.bodyRoll = 0; CAR.bodyPitch = 0;
+  CAR.v = 0; CAR.yaw = 0; CAR.steer = 0;
+  CAR.bodyRoll = 0;
   CAR.lookYaw = 0; CAR.lookPitch = 0;
   CAR.lookYawTarget = 0; CAR.lookPitchTarget = 0;
   CAR.y = 0; CAR.vy = 0;
@@ -1555,7 +1553,6 @@ const carUp = new BABYLON.Vector3(0, 1, 0);
 const carRight = new BABYLON.Vector3(1, 0, 0);
 const carBack = new BABYLON.Vector3(0, 0, 1);
 const carQuat = new BABYLON.Quaternion();
-const bodyPitchQ = new BABYLON.Quaternion();
 const bodyRollQ = new BABYLON.Quaternion();
 const bodyTmpQ = new BABYLON.Quaternion();
 // gp — уклон вперёд, gq — уклон вбок: это те же pitch/roll, что в рабочем
@@ -1616,13 +1613,12 @@ function applySupport() {
   BABYLON.Vector3.CrossToRef(carUp, carBack, carRight);
   carRight.normalize();
   BABYLON.Quaternion.RotationQuaternionFromAxisToRef(carRight, carUp, carBack, carQuat);
-  // Визуальный крен/клевок подвески: локальные повороты поверх опоры.
-  // Крен — вокруг продольной оси (Z), клевок — вокруг поперечной (X).
-  if (CAR.bodyRoll || CAR.bodyPitch) {
-    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.X, CAR.bodyPitch, bodyPitchQ);
+  // Визуальный крен подвески в повороте: локальный поворот вокруг
+  // продольной оси (Z) поверх опоры.
+  if (CAR.bodyRoll) {
     BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, -CAR.bodyRoll, bodyRollQ);
-    carQuat.multiplyToRef(bodyPitchQ, bodyTmpQ);
-    bodyTmpQ.multiplyToRef(bodyRollQ, carQuat);
+    carQuat.multiplyToRef(bodyRollQ, bodyTmpQ);
+    carQuat.copyFrom(bodyTmpQ);
   }
   p.y = CAR.y + CAR.lift;
   if (CAR.root.rotationQuaternion) CAR.root.rotationQuaternion.copyFrom(carQuat);
@@ -1774,17 +1770,13 @@ const maxSteer = CAR.maxSteer;
   yawRate = clamp(yawRate, -cap, cap);
   CAR.yaw += yawRate * dt;
 
-  // Визуальная динамика кузова (подвеска): клевок от продольного ускорения
-  // и крен от бокового. Мягко сглажено и ограничено — на управление не влияет.
+  // Визуальный крен кузова в повороте (подвеска). Мягко сглажен и
+  // ограничен — на управление не влияет; при разгоне/торможении наклона нет.
   {
-    const accel = (CAR.v - CAR.vPrev) / Math.max(dt, 1e-4);
-    CAR.vPrev = CAR.v;
     const latAcc = CAR.v * yawRate;
     const rollTarget = clamp(latAcc * 0.006, -0.055, 0.055);
-    const pitchTarget = clamp(accel * 0.004, -0.035, 0.035);
     const kb = 1 - Math.exp(-dt * 7);
     CAR.bodyRoll += (rollTarget - CAR.bodyRoll) * kb;
-    CAR.bodyPitch += (pitchTarget - CAR.bodyPitch) * kb;
   }
 
   // трансформ кузова
