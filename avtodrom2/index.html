@@ -325,6 +325,7 @@ body.edit-active #driveCtrl{display:none !important}
       <b>Q / E</b> — левый / правый поворотник<br>
       <b>X</b> — прозрачный кузов · <b>R</b> — сброс на старт<br>
       <b>Стрелки</b> — повернуть камеру · <b>+ / −</b> — приблизить / отдалить<br>
+      <b>N</b> — день / ночь<br>
       <b>Esc</b> — закрыть окно
     </div>
   </div>
@@ -343,6 +344,15 @@ body.edit-active #driveCtrl{display:none !important}
       <div class="help-row"><span class="help-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span><b>▶</b> под ним — упражнения</span></div>
     </div>
     <div class="win-note" style="margin-top:8px">Палец/мышь по экрану — повернуть камеру, щипок — zoom</div>
+  </div>
+
+  <div class="win-sec">
+    <h4>Время суток</h4>
+    <div class="win-btns">
+      <button id="timeDayBtn" class="on">День</button>
+      <button id="timeNightBtn">Ночь</button>
+    </div>
+    <div class="win-note">Ночью зажигаются фонари по периметру площадки</div>
   </div>
 
   <div class="win-sec">
@@ -749,6 +759,102 @@ gm.environmentIntensity = 0.35;
 ground.material = gm;
 ground.receiveShadows = true;
 
+// ── день / ночь ──────────────────────────────────────────────────────
+// Днём — солнце и светлое небо, ночью — луна, тёмный туман и свет фонарей
+// по периметру (PointLight'ы у плафонов + эмиссия самих плафонов).
+const DAY_FOG = { color: new BABYLON.Color3(0.81, 0.89, 0.95), density: 0.0035 };
+const NIGHT_FOG = { color: new BABYLON.Color3(0.05, 0.075, 0.13), density: 0.007 };
+const timeDayBtn = document.getElementById("timeDayBtn");
+const timeNightBtn = document.getElementById("timeNightBtn");
+let timeOfDay = "day";
+let nightSkyTex = null;
+const lampLights = [];
+let lampLightsBuilt = false;
+function applyMaxLightsToMaterials() {
+  const maxL = QUALITY === "high" ? 12 : 8;
+  for (const m of scene.materials) {
+    if (m && typeof m === "object" && "maxSimultaneousLights" in m) {
+      try { m.maxSimultaneousLights = maxL; } catch (e) {}
+    }
+  }
+}
+function ensureLampLights() {
+  if (lampLightsBuilt) return;
+  const lamps = window.SCENERY_LAMPS || [];
+  if (!lamps.length) return;
+  lampLightsBuilt = true;
+  // На low-качестве меньше источников (каждый второй столб), на high — все.
+  const stride = QUALITY === "high" ? 1 : 2;
+  for (let i = 0; i < lamps.length; i++) {
+    if (i % stride !== 0) continue;
+    const p = lamps[i];
+    const l = new BABYLON.PointLight("lampLight" + i, new BABYLON.Vector3(p.hx, 5.95, p.hz), scene);
+    l.diffuse = new BABYLON.Color3(1.0, 0.80, 0.50);
+    l.specular = new BABYLON.Color3(1.0, 0.78, 0.48);
+    l.range = 22;
+    l.intensity = 60;
+    l.setEnabled(false);
+    lampLights.push(l);
+  }
+  applyMaxLightsToMaterials();
+}
+function setTimeOfDay(mode, save) {
+  const night = mode === "night";
+  timeOfDay = night ? "night" : "day";
+  if (night) ensureLampLights();
+  if (night && !nightSkyTex) {
+    nightSkyTex = new BABYLON.Texture("textures/sky_night.webp", scene, false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+    nightSkyTex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+    nightSkyTex.hasAlpha = false;
+  }
+  skyMat.emissiveTexture = night ? nightSkyTex : skyTex;
+
+  sun.intensity = night ? 0.18 : 2.3;
+  sun.diffuse = night ? new BABYLON.Color3(0.50, 0.62, 0.95) : new BABYLON.Color3(1, 1, 1);
+  hemi.intensity = night ? 0.13 : 0.75;
+  hemi.diffuse = night ? new BABYLON.Color3(0.42, 0.55, 0.88) : new BABYLON.Color3(1, 1, 1);
+  hemi.groundColor = night ? new BABYLON.Color3(0.04, 0.06, 0.10) : new BABYLON.Color3(0.32, 0.33, 0.38);
+  scene.environmentIntensity = night ? 0.07 : 0.85;
+
+  const fc = night ? NIGHT_FOG.color : DAY_FOG.color;
+  scene.fogColor.copyFrom(fc);
+  scene.fogDensity = night ? NIGHT_FOG.density : DAY_FOG.density;
+  scene.clearColor = new BABYLON.Color4(fc.r, fc.g, fc.b, 1);
+
+  const lm = window.SCENERY_LAMP_MAT;
+  if (lm) {
+    lm.emissiveColor = night ? new BABYLON.Color3(1.0, 0.78, 0.42) : new BABYLON.Color3(0, 0, 0);
+    lm.emissiveIntensity = night ? 4.0 : 1;
+  }
+  for (const l of lampLights) {
+    l.setEnabled(night);
+    l.intensity = night ? 60 : 0;
+  }
+
+  if (timeDayBtn) timeDayBtn.classList.toggle("on", !night);
+  if (timeNightBtn) timeNightBtn.classList.toggle("on", night);
+  if (save !== false) { try { localStorage.setItem("avtodrom2_time", timeOfDay); } catch (e) {} }
+}
+if (timeDayBtn) timeDayBtn.addEventListener("click", () => setTimeOfDay("day"));
+if (timeNightBtn) timeNightBtn.addEventListener("click", () => setTimeOfDay("night"));
+addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  if (t && t.closest && t.closest("#replayEditWin")) return;
+  if (e.code === "KeyN") setTimeOfDay(timeOfDay === "night" ? "day" : "night");
+});
+{
+  let initial = "day";
+  try {
+    const q = new URLSearchParams(location.search).get("time");
+    const saved = localStorage.getItem("avtodrom2_time");
+    if (q === "night" || q === "day") initial = q;
+    else if (saved === "night") initial = "night";
+  } catch (e) {}
+  setTimeout(() => setTimeOfDay(initial, false), 0);
+}
+
 // Редактирование карты вынесено в независимое приложение editor.html.
 // Здесь карта только отображается и участвует в физике через map.js.
 
@@ -942,6 +1048,7 @@ function applyCamMode() {
   else { cam.detachControl(true); cam.inputs.attachedToElement = false; }
   // салон освещён только изнутри: снаружи свет не нужен и портил бы вид
   cabin.intensity = m === 1 ? 0.85 : 0;
+  cabin.setEnabled(m === 1);   // выключенный свет не занимает слот источников
   setTwoSided(m === 1);
   setGlassOff(m === 1);
   if (typeof setMirrorsActive === "function") setMirrorsActive(m === 1);
@@ -2166,6 +2273,8 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   // после загрузки геометрии можно настроить поворотники
   if (typeof window.setupIndicators === "function") window.setupIndicators(meshes);
   if (typeof window.setupPlateLabels === "function") window.setupPlateLabels(meshes);
+  applyMaxLightsToMaterials();
+  if (timeOfDay === "night") setTimeOfDay("night", false);
 
   // двигатель скрывается только в X-ray режиме (см. toggleXray)
   CAR.engineMeshes = meshes.filter(m => rx(CAR_MODEL.engine).test(m.name));

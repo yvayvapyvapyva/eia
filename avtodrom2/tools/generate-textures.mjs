@@ -237,3 +237,61 @@ async function writeWebp(name, w, h, rgba, quality) {
   }
   await writeWebp('grass_albedo.webp', N, N, buf, 80);
 }
+
+// ── Ночное небо: equirectangular 1024×512 (звёзды + луна) ────────────
+{
+  const W = 1024, H = 512;
+  const buf = Buffer.alloc(W * H * 4);
+  const zen = [18, 28, 58];
+  const mid = [30, 46, 82];
+  const hor = [58, 78, 112];
+  const below = [10, 15, 27];
+  // Луна (примерно там же, где солнце днём, но чуть в стороне)
+  const moonU = 0.34, moonV = 0.14;
+  for (let y = 0; y < H; y++) {
+    const v = y / H;
+    let base;
+    if (v <= 0.5) {
+      const t = v / 0.5;
+      if (t < 0.6) base = zen.map((c, k) => mix(c, mid[k], smooth(t / 0.6)));
+      else base = mid.map((c, k) => mix(c, hor[k], smooth((t - 0.6) / 0.4)));
+    } else {
+      const t = (v - 0.5) / 0.5;
+      base = hor.map((c, k) => mix(c, below[k], smooth(t)));
+    }
+    for (let x = 0; x < W; x++) {
+      const u = x / W;
+      let [r, g, b] = base;
+      // звёзды только над горизонтом
+      if (v < 0.49) {
+        const fade = smooth(clamp((0.49 - v) / 0.1, 0, 1));
+        const s1 = hash2(x, y, 701);
+        const s2 = hash2(Math.floor(x / 2), Math.floor(y / 2), 733);
+        if (s1 > 0.9975) {
+          const br = 0.6 + (s1 - 0.9975) / 0.0025 * 0.4;
+          r += 220 * br * fade; g += 225 * br * fade; b += 245 * br * fade;
+        } else if (s2 > 0.9990) {
+          r += 180 * fade; g += 190 * fade; b += 220 * fade;
+        }
+        // лёгкая полоса Млечного пути
+        const band = Math.exp(-Math.pow((v - 0.24 - Math.sin(u * Math.PI * 2) * 0.03) / 0.08, 2));
+        const mw = fbm(u, v, 10, 4, 811) * band * 12 * fade;
+        r += mw * 0.7; g += mw * 0.8; b += mw * 1.0;
+      }
+      // луна с ореолом
+      let du = Math.abs(u - moonU); if (du > 0.5) du = 1 - du;
+      const dv = v - moonV;
+      const dist = Math.hypot(du * 2, dv);
+      const halo = Math.exp(-(dist * dist) / (2 * 0.10 * 0.10)) * 0.45;
+      r += 210 * halo; g += 220 * halo; b += 245 * halo;
+      const disc = smooth(clamp((0.024 - dist) / 0.006, 0, 1));
+      if (disc > 0) { r = mix(r, 238, disc); g = mix(g, 242, disc); b = mix(b, 250, disc); }
+      const i = (y * W + x) * 4;
+      buf[i] = clamp(Math.round(r), 0, 255);
+      buf[i + 1] = clamp(Math.round(g), 0, 255);
+      buf[i + 2] = clamp(Math.round(b), 0, 255);
+      buf[i + 3] = 255;
+    }
+  }
+  await writeWebp('sky_night.webp', W, H, buf, 84);
+}

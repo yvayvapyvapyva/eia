@@ -192,6 +192,7 @@
     lampMat.metallic = 0.3;
     lampMat.roughness = 0.35;
     const poles = [], heads = [];
+    const lampPositions = [];
     // Вплотную к забору, снаружи, по всему периметру (контур забора:
     // x -3..62, z -27..45 с вырезом x 27..62, z -27..-17).
     const spots = [
@@ -215,11 +216,17 @@
       }, scene);
       // светильник смещён от столба в сторону площадки
       const dx = 29.5 - x, dz = 9 - z, dl = Math.hypot(dx, dz) || 1;
-      head.position.set(x + dx / dl * 0.24, 6.22, z + dz / dl * 0.24);
+      const hx = x + dx / dl * 0.24, hz = z + dz / dl * 0.24;
+      head.position.set(hx, 6.22, hz);
       head.material = lampMat;
       head.isPickable = false;
       heads.push(head);
+      lampPositions.push({ x, z, hx, hz });
     }
+    // Для ночного режима: index.html создаёт по этим точкам PointLight'ы
+    // и меняет эмиссию/материал плафонов.
+    window.SCENERY_LAMPS = lampPositions;
+    window.SCENERY_LAMP_MAT = lampMat;
     const mp = (typeof mergeStaticGroup === 'function') ? mergeStaticGroup(poles, poleMat, 'lampPoles', true) : null;
     if (!mp) for (const p of poles) register(p, { shadow: true });
     const mh = (typeof mergeStaticGroup === 'function') ? mergeStaticGroup(heads, lampMat, 'lampHeads', false) : null;
