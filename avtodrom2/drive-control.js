@@ -393,16 +393,16 @@ function plateLabelTexture(name) {
 
 function plateLayers(plate, front) {
   // Копия геометрии пластины (скругление и толщина те же), один меш
-  // с одной текстурой. Оригинал с цифрами скрываем.
+  // с одной сглаженной текстурой и PBR-материалом — освещается и темнеет
+  // вместе с кузовом (день/ночь, фонари, луна), без собственного свечения.
   const q = plate.clone(plate.name + "_label", null, true);
   q.isPickable = false;
-  const mat = new BABYLON.StandardMaterial(plate.name + "_labelMat", scene);
-  mat.diffuseTexture = plateLabelTexture(plate.name + "_tex");
-  mat.diffuseColor = new BABYLON.Color3(0.82, 0.82, 0.80);
-  mat.emissiveColor = new BABYLON.Color3(0, 0, 0);
-  mat.specularColor = new BABYLON.Color3(0.10, 0.10, 0.10);
-  mat.specularPower = 48;
-  mat.disableLighting = false;
+  const tex = plateLabelTexture(plate.name + "_tex");
+  const mat = new BABYLON.PBRMaterial(plate.name + "_labelMat", scene);
+  mat.albedoTexture = tex;
+  mat.metallic = 0;
+  mat.roughness = 0.55;
+  mat.environmentIntensity = 0.4;
   q.material = mat;
   // Оригинал скрываем: копия стоит на его месте и полностью его закрывает.
   plate.isVisible = false;
