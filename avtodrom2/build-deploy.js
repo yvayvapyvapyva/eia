@@ -92,6 +92,15 @@ const vendorKb = fs.readdirSync(VENDOR)
   .reduce((s, f) => s + fs.statSync(path.join(VENDOR, f)).size, 0);
 console.log('vendor    :', kb(vendorKb));
 
+// --- текстуры окружения (асфальт, небо): копируем как есть
+const texturesSrc = path.join(ROOT, 'textures');
+if (fs.existsSync(texturesSrc)) {
+  const texturesOut = path.join(OUT, 'textures');
+  fs.rmSync(texturesOut, { recursive: true, force: true });
+  fs.cpSync(texturesSrc, texturesOut, { recursive: true });
+  console.log('textures :', fs.readdirSync(texturesSrc).length, 'файлов');
+}
+
 // --- видео-упражнения: манифест video/list.json (нужен и в исходниках для
 // dev-запуска, и в deploy) + копия json-файлов в deploy
 const videoSrc = path.join(ROOT, 'video');

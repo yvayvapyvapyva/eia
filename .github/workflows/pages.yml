@@ -1,5 +1,6 @@
 # Публикует собранные приложения:
 #   /            — avtodrom
+#   /avtodrom2/  — avtodrom2
 #   /scep/       — scep
 #   /pad/        — PAD + viewer
 #   /ekzlist/    — отправка ошибок ПДД с геометкой в Telegram
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'avtodrom/deploy/**'
+      - 'avtodrom2/deploy/**'
       - 'scep/build/**'
       - 'pad/deploy-2files/**'
       - 'ekzlist/**'
@@ -41,12 +43,14 @@ jobs:
       # Публикуем уже собранные минифицированные версии.
       # Сборка выполняется локально:
       #   cd avtodrom && node build-deploy.js
+      #   cd avtodrom2 && node build-deploy.js
       #   cd scep && node build.mjs
       - name: Prepare site
         run: |
           rm -rf _site
-          mkdir -p _site/avtodrom _site/scep _site/pad _site/ekzlist
+          mkdir -p _site/avtodrom _site/avtodrom2 _site/scep _site/pad _site/ekzlist
           cp -R avtodrom/deploy/. _site/avtodrom/
+          cp -R avtodrom2/deploy/. _site/avtodrom2/
           cp -R scep/build/. _site/scep/
           cp -R pad/deploy-2files/. _site/pad/
           cp -R ekzlist/. _site/ekzlist/

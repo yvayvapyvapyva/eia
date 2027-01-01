@@ -626,9 +626,13 @@ engine.setHardwareScalingLevel(1.0 / capped);
 // engine.setHardwareScalingLevel(1.0 / capped) строкой выше — это и есть фикс.
 
 const scene = new BABYLON.Scene(engine);
-const SKY_COLOR = new BABYLON.Color3(0.55, 0.72, 0.94);
+const SKY_COLOR = new BABYLON.Color3(0.81, 0.89, 0.95);
 scene.clearColor = new BABYLON.Color4(SKY_COLOR.r, SKY_COLOR.g, SKY_COLOR.b, 1);
 scene.useRightHandedSystem = false;
+// лёгкая дымка: скрывает край площадки и добавляет глубину
+scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
+scene.fogColor = new BABYLON.Color3(0.81, 0.89, 0.95);
+scene.fogDensity = 0.0035;
 
 const ip = scene.imageProcessingConfiguration;
 ip.toneMappingEnabled = true;
@@ -650,13 +654,28 @@ const hemi = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), 
 hemi.intensity = 0.75;
 hemi.groundColor = new BABYLON.Color3(0.32, 0.33, 0.38);
 
-// Солнце сверху. Направление задаёт ход лучей, поэтому у солнца на высоте 79°
-// вектор почти вертикальный: наклон 11° вбок оставлен намеренно — при строго
-// вертикальном свете тень ложится ровно под машиной и кузов читается плоско,
-// а боковой уход даёт теням форму и показывает, где у машины крылья.
-const sun = new BABYLON.DirectionalLight("sun", new BABYLON.Vector3(-0.15, -1, 0.13), scene);
-sun.position = new BABYLON.Vector3(2, 14, -2);
+// Солнце под углом ~55° к горизонту: при почти вертикальном свете тени
+// прятались строго под объектами, а с наклоном дают объём и читаемый рельеф.
+// Направление — ход лучей; позиция света каждый кадр ставится за машиной
+// вдоль -SUN_DIR (см. render loop), чтобы фрустум тени следовал за ней.
+const SUN_DIR = new BABYLON.Vector3(-0.42, -1, 0.55).normalize();
+const sun = new BABYLON.DirectionalLight("sun", SUN_DIR.clone(), scene);
+sun.position = new BABYLON.Vector3(-SUN_DIR.x * 50, -SUN_DIR.y * 50, -SUN_DIR.z * 50);
 sun.intensity = 2.3;
+
+// Тени от солнца: одна карта на всю сцену, фрустум следует за машиной
+// (см. render loop), поэтому тени остаются чёткими на всей площадке.
+// На телефоне — карта меньше и мягче, чтобы не просаживать FPS.
+const SHADOW_SIZE = isMobile ? 1024 : 2048;
+const sunShadow = new BABYLON.ShadowGenerator(SHADOW_SIZE, sun);
+sunShadow.usePercentageCloserFiltering = true;
+sunShadow.filteringQuality = isMobile
+  ? BABYLON.ShadowGenerator.QUALITY_LOW
+  : BABYLON.ShadowGenerator.QUALITY_MEDIUM;
+sun.autoUpdateExtends = false;
+sun.shadowFrustumSize = 60;
+sun.shadowMinZ = 1;
+sun.shadowMaxZ = 120;
 
 
 
@@ -672,21 +691,10 @@ try {
   scene.environmentIntensity = 0.85;
 } catch (e) {}
  
- // небо: градиентный купол
-const skyTex = new BABYLON.DynamicTexture("sky", { width:32, height:512 }, scene, true);
+ // небо: equirect-панорама с облаками и солнцем (алгоритм солнца светит туда же)
+const skyTex = new BABYLON.Texture("textures/sky.webp", scene, false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+skyTex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
 skyTex.hasAlpha = false;
-{
-  const g = skyTex.getContext();
-  const grd = g.createLinearGradient(0, 0, 0, 512);
-  grd.addColorStop(0.00, "#4e565f");
-  grd.addColorStop(0.46, "#8fa3b3");
-  grd.addColorStop(0.50, "#cfe4f7");
-  grd.addColorStop(0.56, "#7ba8e4");
-  grd.addColorStop(1.00, "#2f6fca");
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 32, 512);
-  skyTex.update();
-}
 const skyMat = new BABYLON.StandardMaterial("skyMat", scene);
 skyMat.backFaceCulling = false;
 skyMat.disableLighting = true;
@@ -700,49 +708,37 @@ sky.isPickable = false;
 sky.fogEnabled = false;
 
 const GROUND_SIZE = 400;
-const TILE = 8;
+const TILE = 6;
 
 // Плоскость земли (400 м — достаточно за горизонт, дымка скроет край).
 cam.maxZ = 200;
 
 const ground = BABYLON.MeshBuilder.CreateGround("ground", { width:GROUND_SIZE, height:GROUND_SIZE, subdivisions:1 }, scene);
-const gm = new BABYLON.StandardMaterial("gm", scene);
-gm.specularColor = new BABYLON.Color3(0.04, 0.04, 0.05);
-gm.diffuseColor = new BABYLON.Color3(0.85, 0.85, 0.88);
-ground.material = gm;
-
-
-// асфальт: как в simulator2 — 256x256, простой шум, без анизотропии
-const groundTex = new BABYLON.DynamicTexture("ground", { width:256, height:256 }, scene, true);
-groundTex.hasAlpha = false;
-groundTex.wrapU = groundTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
-groundTex.uScale = groundTex.vScale = GROUND_SIZE / 4;
-{
-  const g = groundTex.getContext();
-  g.fillStyle = "rgb(85,85,85)";
-  g.fillRect(0, 0, 256, 256);
-  // 1px шум
-  for (let i = 0; i < 9000; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256, v = 85 + (Math.random() * 30 - 15);
-    g.fillStyle = "rgb(" + (v | 0) + "," + (v | 0) + "," + (v | 0) + ")";
-    g.fillRect(x, y, 1, 1);
-  }
-  // круги (пятна) — под новый базовый 70
-  for (let i = 0; i < 140; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256, r = 1.5 + Math.random() * 4, v = 70 + (Math.random() * 30 - 15);
-    g.fillStyle = "rgba(" + (v | 0) + "," + (v | 0) + "," + (v | 0) + ",0.45)";
-    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-  }
-  // линии (трещины) — чуть темнее базы
-  for (let i = 0; i < 26; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256, l = 14 + Math.random() * 40, a = Math.random() * Math.PI;
-    g.strokeStyle = "rgba(40,40,40,0.35)";
-    g.lineWidth = 1;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
-  }
-  groundTex.update();
+const gm = new BABYLON.PBRMaterial("gm", scene);
+const groundRepeat = GROUND_SIZE / TILE;
+const groundTex = new BABYLON.Texture("textures/asphalt_albedo.webp", scene);
+const groundNormal = new BABYLON.Texture("textures/asphalt_normal.webp", scene);
+const groundOrm = new BABYLON.Texture("textures/asphalt_orm.webp", scene);
+for (const t of [groundTex, groundNormal, groundOrm]) {
+  t.wrapU = t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+  t.uScale = t.vScale = groundRepeat;
+  t.anisotropicFilteringLevel = isMobile ? 4 : 8;
+  t.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
 }
-gm.diffuseTexture = groundTex;
+groundNormal.gammaSpace = false;
+groundOrm.gammaSpace = false;
+gm.albedoTexture = groundTex;
+gm.bumpTexture = groundNormal;
+gm.bumpTexture.level = 0.9;
+gm.metallicTexture = groundOrm;
+gm.useRoughnessFromMetallicTextureGreen = true;
+gm.useMetallnessFromMetallicTextureBlue = false;
+gm.metallic = 0;
+gm.roughness = 1;
+// асфальт матовый: гасим голубоватое отражение неба, чтобы земля осталась тёмно-серой
+gm.environmentIntensity = 0.35;
+ground.material = gm;
+ground.receiveShadows = true;
 
 // Редактирование карты вынесено в независимое приложение editor.html.
 // Здесь карта только отображается и участвует в физике через map.js.
@@ -2138,6 +2134,14 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   if (typeof setupMirrors === "function") setupMirrors({ root: CAR.root, meshes });
   applyCamMode();
 
+  // Тени машины: прозрачные стёкла/линзы не отбрасывают тень.
+  if (typeof sunShadow !== "undefined" && sunShadow) {
+    for (const m of meshes) {
+      if (m.material && typeof m.material.alpha === "number" && m.material.alpha < 0.95) continue;
+      try { sunShadow.addShadowCaster(m, false); } catch (e) {}
+    }
+  }
+
   ready = true;
   scene.skipPointerMovePicking = true;
   fill.style.width = "100%";
@@ -2230,6 +2234,14 @@ engine.runRenderLoop(() => {
     // Реплей кинематический: часы у него стенные (rawDt), физика не считается —
     // фиксированный шаг больше не нужен, drive сам разберёт режимы.
     drive(dt, rawDt);
+    // фрустум тени едет за машиной (свет фиксированного направления)
+    if (CAR.root) {
+      sun.position.set(
+        CAR.root.position.x - SUN_DIR.x * 50,
+        CAR.root.position.y - SUN_DIR.y * 50,
+        CAR.root.position.z - SUN_DIR.z * 50
+      );
+    }
     // конусы проверяем ПОСЛЕ движения машины — как в simulator2: иначе удар
     // считается по позиции прошлого кадра и на большой скорости конус
     // проскакивает между проверками

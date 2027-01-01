@@ -25,27 +25,41 @@ const cellKey = (x, z) => x.toFixed(2) + "," + z.toFixed(2);
 const CONE_TYPES = ["cones", "coneHigh"];
 const coneNodes = [];
 const occupied = new Set();
-const matBase = new BABYLON.StandardMaterial("coneBase", scene);
-matBase.diffuseColor = new BABYLON.Color3(0.85, 0.26, 0.08);
-matBase.specularColor = new BABYLON.Color3(0, 0, 0);
-const matBody = new BABYLON.StandardMaterial("coneBody", scene);
-matBody.diffuseColor = new BABYLON.Color3(1, 0.43, 0);
-matBody.specularColor = new BABYLON.Color3(0, 0, 0);
-const matStripe = new BABYLON.StandardMaterial("coneStripe", scene);
-matStripe.diffuseColor = new BABYLON.Color3(1, 1, 1);
-matStripe.specularColor = new BABYLON.Color3(0, 0, 0);
+// Тени: в игре есть общий sunShadow (index.html), в редакторе карты — нет.
+function addShadowCaster(mesh) {
+  if (typeof sunShadow !== "undefined" && sunShadow && mesh) {
+    try { sunShadow.addShadowCaster(mesh, false); } catch (e) {}
+  }
+  return mesh;
+}
+const matBase = new BABYLON.PBRMaterial("coneBase", scene);
+matBase.albedoColor = new BABYLON.Color3(0.55, 0.09, 0.025);
+matBase.metallic = 0;
+matBase.roughness = 0.72;
+const matBody = new BABYLON.PBRMaterial("coneBody", scene);
+matBody.albedoColor = new BABYLON.Color3(0.95, 0.28, 0.02);
+matBody.metallic = 0;
+matBody.roughness = 0.42;
+const matStripe = new BABYLON.PBRMaterial("coneStripe", scene);
+matStripe.albedoColor = new BABYLON.Color3(0.92, 0.92, 0.90);
+matStripe.metallic = 0;
+matStripe.roughness = 0.35;
 
 function createCone(high) {
   const node = new BABYLON.TransformNode("cone", scene);
   node.rotationQuaternion = BABYLON.Quaternion.Identity();
   const base = BABYLON.MeshBuilder.CreateBox("coneBaseM", { width:0.25, depth:0.25, height:0.035 }, scene);
   base.parent = node; base.position.y = 0.0175; base.material = matBase; base.metadata = { isCone:true };
+  base.receiveShadows = true;
   const body = BABYLON.MeshBuilder.CreateCylinder("coneBodyM",
     { diameterTop:0.04, diameterBottom:0.19, height:0.45, tessellation:24 }, scene);
   body.parent = node; body.position.y = 0.26; body.material = matBody; body.metadata = { isCone:true };
+  body.receiveShadows = true;
   const stripe = BABYLON.MeshBuilder.CreateCylinder("coneStripeM",
     { diameterTop:0.10, diameterBottom:0.14, height:0.11, tessellation:24 }, scene);
   stripe.parent = node; stripe.position.y = 0.255; stripe.material = matStripe; stripe.metadata = { isCone:true };
+  stripe.receiveShadows = true;
+  addShadowCaster(base); addShadowCaster(body); addShadowCaster(stripe);
   if (high) {
     node.scaling.y = 2;
   }
@@ -93,73 +107,64 @@ const EST_SLOPE = 0.16, EST_L2 = 5, EST_W = 7.5, FENCE_STEP = 3.2, EST_MAX_H = 3
 const EST_CLIMB_STEP = 0.3;
 let drawSeq = 0;
 
-const matLine = new BABYLON.StandardMaterial("lineMat", scene);
-matLine.diffuseColor = new BABYLON.Color3(1, 1, 1);
-matLine.specularColor = new BABYLON.Color3(0.15, 0.15, 0.15);
-const matCurb = new BABYLON.StandardMaterial("curbMat", scene);
-matCurb.diffuseColor = new BABYLON.Color3(1, 1, 1);
-matCurb.specularColor = new BABYLON.Color3(0.1, 0.1, 0.1);
+// PBR-материалы: под новым светом/окружением краска, бетон и металл
+// читаются натуральнее, чем плоские StandardMaterial.
+const matLine = new BABYLON.PBRMaterial("lineMat", scene);
+matLine.albedoColor = new BABYLON.Color3(0.86, 0.86, 0.82);
+matLine.metallic = 0;
+matLine.roughness = 0.72;
+const matCurb = new BABYLON.PBRMaterial("curbMat", scene);
+matCurb.albedoColor = new BABYLON.Color3(0.64, 0.63, 0.59);
+matCurb.metallic = 0;
+matCurb.roughness = 0.9;
 // Тот же бетон, но двусторонний — для протянутого бордюра эстакады,
 // чтобы не зависеть от порядка обхода граней в кастомной геометрии.
-const matCurbDS = new BABYLON.StandardMaterial("curbMatDS", scene);
-matCurbDS.diffuseColor = new BABYLON.Color3(1, 1, 1);
-matCurbDS.specularColor = new BABYLON.Color3(0.1, 0.1, 0.1);
+const matCurbDS = new BABYLON.PBRMaterial("curbMatDS", scene);
+matCurbDS.albedoColor = new BABYLON.Color3(0.64, 0.63, 0.59);
+matCurbDS.metallic = 0;
+matCurbDS.roughness = 0.9;
 matCurbDS.backFaceCulling = false;
-const matPost = new BABYLON.StandardMaterial("postMat", scene);
-matPost.diffuseColor = new BABYLON.Color3(0.42, 0.46, 0.5);
-matPost.specularColor = new BABYLON.Color3(0.4, 0.4, 0.42);
-matPost.specularPower = 64;
-const matRail = new BABYLON.StandardMaterial("railMat", scene);
-matRail.diffuseColor = new BABYLON.Color3(0.88, 0.9, 0.92);
-matRail.specularColor = new BABYLON.Color3(0.5, 0.5, 0.5);
-matRail.specularPower = 128;
+const matPost = new BABYLON.PBRMaterial("postMat", scene);
+matPost.albedoColor = new BABYLON.Color3(0.28, 0.32, 0.36);
+matPost.metallic = 0.65;
+matPost.roughness = 0.52;
+const matRail = new BABYLON.PBRMaterial("railMat", scene);
+matRail.albedoColor = new BABYLON.Color3(0.78, 0.82, 0.86);
+matRail.metallic = 0.8;
+matRail.roughness = 0.42;
 
-const matRamp = new BABYLON.StandardMaterial("rampMat", scene);
-matRamp.diffuseColor = new BABYLON.Color3(0.85, 0.85, 0.88); // как у земли: иначе текстура темнит сама по себе
-// Блик почти в ноль: асфальт шершавый, зеркалить ему нечем.
-// Сила ниже земли, конус уже — от солнца остаётся только матовое пятно.
-matRamp.specularColor = new BABYLON.Color3(0.015, 0.015, 0.02);
-matRamp.specularPower = 128;
-matRamp.backFaceCulling = false;
-const rampTex = new BABYLON.DynamicTexture("rampTex", { width:256, height:256 }, scene, true);
-{
-  // Тот же асфальт, что на земле: база 85, шум ±15, пятна и трещины —
-  // раньше тут была база 62, и настил выглядел заметно темнее площадки.
-  const t = rampTex.getContext();
-  t.fillStyle = "rgb(85,85,85)";
-  t.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 4000; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256, v = 85 + (Math.random() * 30 - 15);
-    t.fillStyle = "rgb(" + (v | 0) + "," + (v | 0) + "," + (v | 0) + ")";
-    t.fillRect(x, y, 2, 2);
-  }
-  for (let i = 0; i < 110; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256, r = 1.5 + Math.random() * 4;
-    const v = 70 + (Math.random() * 30 - 15);
-    t.fillStyle = "rgba(" + (v | 0) + "," + (v | 0) + "," + (v | 0) + ",0.45)";
-    t.beginPath(); t.arc(x, y, r, 0, Math.PI * 2); t.fill();
-  }
-  for (let i = 0; i < 20; i++) {
-    const x = Math.random() * 256, y = Math.random() * 256;
-    const l = 14 + Math.random() * 40, a = Math.random() * Math.PI;
-    t.strokeStyle = "rgba(40,40,40,0.35)";
-    t.lineWidth = 1;
-    t.beginPath(); t.moveTo(x, y); t.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); t.stroke();
-  }
-  rampTex.update();
-  rampTex.wrapU = rampTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+// Текстуры настила — те же тайлы асфальта, что у земли. В buildRampMesh
+// UV заданы как 0.5 на метр, поэтому множитель 1/3 даёт плитку 6 м (как у земли).
+function rampTexture(file, gammaSpace) {
+  const t = new BABYLON.Texture("textures/" + file, scene);
+  t.uScale = t.vScale = 1 / 3;
+  t.wrapU = t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+  t.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+  t.gammaSpace = gammaSpace;
+  return t;
 }
-matRamp.diffuseTexture = rampTex;
+const matRamp = new BABYLON.PBRMaterial("rampMat", scene);
+matRamp.albedoTexture = rampTexture("asphalt_albedo.webp", true);
+matRamp.bumpTexture = rampTexture("asphalt_normal.webp", false);
+matRamp.bumpTexture.level = 0.9;
+matRamp.metallicTexture = rampTexture("asphalt_orm.webp", false);
+matRamp.useRoughnessFromMetallicTextureGreen = true;
+matRamp.useMetallnessFromMetallicTextureBlue = false;
+matRamp.metallic = 0;
+matRamp.roughness = 1;
+matRamp.backFaceCulling = false;
 
 // Боковины/торцы настила — темнее верха для контраста: та же текстура
-// асфальта, но диффуз ~55%. Висят вторым сабматериалом (см. makeRampSegment:
+// асфальта, но тонированная темнее. Висят вторым сабматериалом (см. makeRampSegment:
 // первые 18 индексов buildRampMesh — верх, остальное — бока/торцы/низ).
-const matRampSide = new BABYLON.StandardMaterial("rampSideMat", scene);
-matRampSide.diffuseColor = new BABYLON.Color3(0.48, 0.48, 0.51);
-matRampSide.specularColor = new BABYLON.Color3(0.015, 0.015, 0.02);
-matRampSide.specularPower = 128;
+const matRampSide = new BABYLON.PBRMaterial("rampSideMat", scene);
+matRampSide.albedoTexture = rampTexture("asphalt_albedo.webp", true);
+matRampSide.bumpTexture = rampTexture("asphalt_normal.webp", false);
+matRampSide.bumpTexture.level = 0.9;
+matRampSide.albedoColor = new BABYLON.Color3(0.55, 0.55, 0.58);
+matRampSide.metallic = 0;
+matRampSide.roughness = 0.92;
 matRampSide.backFaceCulling = false;
-matRampSide.diffuseTexture = rampTex;
 const rampMulti = new BABYLON.MultiMaterial("rampMulti", scene);
 rampMulti.subMaterials.push(matRamp, matRampSide);
 // Сколько индексов в buildRampMesh занимает верх (3 квада подъём/плато/спуск).
@@ -215,6 +220,8 @@ function makeFenceSegment(ax, az, dx, dz, L) {
     rail.isPickable = true;
     rail.material = matRail;
     rail.metadata = { isLine:true, stype:"fence", group:g };
+    rail.receiveShadows = true;
+    addShadowCaster(rail);
   }
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -225,6 +232,8 @@ function makeFenceSegment(ax, az, dx, dz, L) {
     post.isPickable = true;
     post.material = matPost;
     post.metadata = { isLine:true, stype:"fence", group:g };
+    post.receiveShadows = true;
+    addShadowCaster(post);
   }
   g.position.set(0, 0, 0);
   for (const m of g.getChildMeshes(false)) freezeStatic(m);
@@ -322,6 +331,8 @@ function buildRampCurbs(g, sides, D, L2, h) {
     m.material = matCurbDS;
     m.isPickable = false;
     m.metadata = { isLine:true, stype:"estacada", group:g };
+    m.receiveShadows = true;
+    addShadowCaster(m);
   }
 }
 
@@ -337,6 +348,8 @@ function makeRampSegment(ax, az, dx, dz, D, h) {
     RAMP_TOP_INDEX_COUNT, poly.getTotalIndices() - RAMP_TOP_INDEX_COUNT, poly));
   poly.isPickable = true;
   poly.metadata = { isLine:true, stype:"estacada", group:g, isSurface:true };
+  poly.receiveShadows = true;
+  addShadowCaster(poly);
   buildRampCurbs(g, [-EST_W / 2 + 0.12, EST_W / 2 - 0.12], D, EST_L2, h);
   buildRampLane(g, D, EST_L2, h);
   g.position.set(ax, 0, az);
@@ -394,6 +407,8 @@ function makeLineSegment(type, a, b) {
   seg.material = type === "curb" ? matCurb : matLine;
   seg.isPickable = true;
   seg.metadata = { isLine:true, stype:type };
+  seg.receiveShadows = true;
+  if (type === "curb") addShadowCaster(seg);
   freezeStatic(seg);
   return seg;
 }
