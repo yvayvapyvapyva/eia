@@ -665,16 +665,34 @@
         }
         .archive-save-btn:active:not(:disabled) { transform: scale(0.97); background: var(--tg-soft-active); }
         .archive-save-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
-        .archive-list { display: flex; flex-direction: column; gap: 14px; }
-        .archive-group { display: flex; flex-direction: column; gap: 0; }
-        .archive-group-head { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; }
-        .archive-group-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; color: var(--text); }
-        .archive-group-count {
+        .archive-back-btn {
+            flex: 0 0 36px; width: 36px; height: 36px; padding: 0 0 2px;
+            border: 1px solid var(--border); border-radius: 10px;
+            background: var(--surface-soft-2); color: var(--text);
+            font-family: inherit; font-size: 24px; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; touch-action: manipulation;
+        }
+        .archive-back-btn:active { transform: scale(0.94); }
+        .archive-list { display: flex; flex-direction: column; gap: 8px; }
+        .archive-candidates { display: flex; flex-direction: column; gap: 8px; }
+        .archive-candidate-btn {
+            width: 100%; min-height: 54px; padding: 10px 12px;
+            display: flex; align-items: center; gap: 10px;
+            border: 1px solid var(--border); border-radius: 14px;
+            background: var(--panel); color: var(--text); text-align: left;
+            font-family: inherit; cursor: pointer; touch-action: manipulation;
+            transition: transform .12s ease, background .15s ease;
+        }
+        .archive-candidate-btn:active { transform: scale(0.99); background: var(--panel2); }
+        .archive-candidate-name { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+        .archive-candidate-count {
             flex: 0 0 auto; padding: 2px 7px; border-radius: 999px;
             background: var(--surface-soft); color: var(--muted);
             font-size: 10px; font-weight: 800; line-height: 1.2;
         }
-        .archive-group-list { display: flex; flex-direction: column; gap: 6px; }
+        .archive-candidate-arrow { flex: 0 0 auto; color: var(--muted); font-size: 20px; line-height: 1; }
+        .archive-items { display: flex; flex-direction: column; gap: 6px; }
         .archive-card {
             display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px;
             border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
@@ -1340,7 +1358,8 @@
 <main class="split" id="archiveScreen" hidden>
     <section class="pane archive-pane">
         <div class="archive-top">
-            <div class="archive-title">Архив отчётов</div>
+            <button type="button" class="archive-back-btn" id="archiveBackBtn" aria-label="Назад" title="Назад" hidden>‹</button>
+            <div class="archive-title" id="archiveTitle">Архив отчётов</div>
             <button type="button" class="archive-save-btn" id="archiveSaveBtn">Сохранить текущий</button>
         </div>
         <div class="archive-list" id="archiveList"></div>
@@ -1631,6 +1650,7 @@
     var mapViewBeforePicker = null;
     var lastMapSelectedId = null;
     var lastMapSelectedIndex = 0;
+    var archiveSelectedKey = null;
     var mapStepTimer = null;
     var mapStepToken = 0;
     var mapStepUserZoom = null;
@@ -2578,11 +2598,13 @@
         if (screen !== 'list' && screen !== 'map' && screen !== 'settings' && screen !== 'archive') {
             screen = 'list';
         }
+        var previousScreen = state.screen;
         state.screen = screen;
         var isList = screen === 'list';
         var isMap = screen === 'map';
         var isSettings = screen === 'settings';
         var isArchive = screen === 'archive';
+        if (isArchive && previousScreen !== 'archive') archiveSelectedKey = null;
         if (!isMap) {
             if (typeof cancelMapStepSequence === 'function') cancelMapStepSequence();
             if (mapPicker) cleanupMapPickerUi();
@@ -4029,20 +4051,75 @@
         }
     }
 
+    function createArchiveCard(entry, info) {
+        var card = document.createElement('div');
+        card.className = 'archive-card';
+
+        var main = document.createElement('div');
+        main.className = 'archive-card-main';
+
+        var time = document.createElement('div');
+        time.className = 'archive-time';
+        if (info) time.textContent = info.timestamp ? formatDateTime(info.timestamp) : 'Время не указано';
+        else time.textContent = 'Не удалось прочитать данные';
+        main.appendChild(time);
+
+        if (info) {
+            var stats = document.createElement('div');
+            stats.className = 'archive-stats';
+            [
+                ['Задания', info.tasks],
+                ['Ошибки', info.errors],
+                ['Баллы', info.points]
+            ].forEach(function (pair) {
+                var stat = document.createElement('span');
+                stat.className = 'archive-stat';
+                stat.appendChild(document.createTextNode(pair[0] + ': '));
+                var b = document.createElement('b');
+                b.textContent = String(pair[1]);
+                stat.appendChild(b);
+                stats.appendChild(stat);
+            });
+            main.appendChild(stats);
+        }
+        card.appendChild(main);
+
+        var actions = document.createElement('div');
+        actions.className = 'archive-actions';
+
+        var loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'archive-load-btn';
+        loadBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg><span>Загрузить</span>';
+        loadBtn.disabled = !info || !!state.sharedReports;
+        loadBtn.addEventListener('click', function () {
+            loadArchiveEntry(entry.id);
+        });
+        actions.appendChild(loadBtn);
+
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'archive-del-btn';
+        delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 15h10l1-15"></path><path d="M10 11v6M14 11v6"></path></svg><span>Удалить</span>';
+        delBtn.addEventListener('click', function () {
+            deleteArchiveEntry(entry.id);
+        });
+        actions.appendChild(delBtn);
+
+        card.appendChild(actions);
+        return card;
+    }
+
     function renderArchiveScreen() {
         var list = document.getElementById('archiveList');
         if (!list) return;
         var saveBtn = document.getElementById('archiveSaveBtn');
+        var backBtn = document.getElementById('archiveBackBtn');
+        var titleEl = document.getElementById('archiveTitle');
         if (saveBtn) saveBtn.disabled = !!state.sharedReports || state.reports.length === 0;
         list.innerHTML = '';
+
         var entries = loadArchiveEntries();
-        if (!entries.length) {
-            var empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.textContent = 'Архив пока пуст. Нажмите «Сохранить текущий», чтобы добавить отчёт.';
-            list.appendChild(empty);
-            return;
-        }
         var groups = [];
         var groupMap = {};
         entries.forEach(function (entry) {
@@ -4052,95 +4129,66 @@
             var displayName = info ? (normalizedName || 'Без имени') : 'Повреждённый отчёт';
             var group = groupMap[key];
             if (!group) {
-                group = { name: displayName, items: [] };
+                group = { key: key, name: displayName, items: [] };
                 groupMap[key] = group;
                 groups.push(group);
             }
             group.items.push({ entry: entry, info: info });
         });
-        groups.forEach(function (group) {
-            var groupEl = document.createElement('div');
-            groupEl.className = 'archive-group';
 
-            var head = document.createElement('div');
-            head.className = 'archive-group-head';
-            var groupName = document.createElement('div');
-            groupName.className = 'archive-group-name';
-            groupName.textContent = group.name;
-            head.appendChild(groupName);
-            var count = document.createElement('span');
-            count.className = 'archive-group-count';
-            count.textContent = String(group.items.length);
-            head.appendChild(count);
-            groupEl.appendChild(head);
+        var selectedGroup = archiveSelectedKey != null ? groupMap[archiveSelectedKey] : null;
+        if (archiveSelectedKey != null && !selectedGroup) archiveSelectedKey = null;
 
-            var groupList = document.createElement('div');
-            groupList.className = 'archive-group-list';
+        if (backBtn) backBtn.hidden = !selectedGroup;
+        if (saveBtn) saveBtn.hidden = !!selectedGroup;
+        if (titleEl) titleEl.textContent = selectedGroup ? selectedGroup.name : 'Архив отчётов';
 
-            group.items.forEach(function (item) {
-                var entry = item.entry;
-                var info = item.info;
-                var card = document.createElement('div');
-                card.className = 'archive-card';
+        if (!groups.length) {
+            var empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.textContent = 'Архив пока пуст. Нажмите «Сохранить текущий», чтобы добавить отчёт.';
+            list.appendChild(empty);
+            return;
+        }
 
-                var main = document.createElement('div');
-                main.className = 'archive-card-main';
-
-                var time = document.createElement('div');
-                time.className = 'archive-time';
-                if (info) time.textContent = info.timestamp ? formatDateTime(info.timestamp) : 'Время не указано';
-                else time.textContent = 'Не удалось прочитать данные';
-                main.appendChild(time);
-
-                if (info) {
-                    var stats = document.createElement('div');
-                    stats.className = 'archive-stats';
-                    [
-                        ['Задания', info.tasks],
-                        ['Ошибки', info.errors],
-                        ['Баллы', info.points]
-                    ].forEach(function (pair) {
-                        var stat = document.createElement('span');
-                        stat.className = 'archive-stat';
-                        stat.appendChild(document.createTextNode(pair[0] + ': '));
-                        var b = document.createElement('b');
-                        b.textContent = String(pair[1]);
-                        stat.appendChild(b);
-                        stats.appendChild(stat);
-                    });
-                    main.appendChild(stats);
-                }
-                card.appendChild(main);
-
-                var actions = document.createElement('div');
-                actions.className = 'archive-actions';
-
-                var loadBtn = document.createElement('button');
-                loadBtn.type = 'button';
-                loadBtn.className = 'archive-load-btn';
-                loadBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg><span>Загрузить</span>';
-                loadBtn.disabled = !info || !!state.sharedReports;
-                loadBtn.addEventListener('click', function () {
-                    loadArchiveEntry(entry.id);
-                });
-                actions.appendChild(loadBtn);
-
-                var delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.className = 'archive-del-btn';
-                delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 15h10l1-15"></path><path d="M10 11v6M14 11v6"></path></svg><span>Удалить</span>';
-                delBtn.addEventListener('click', function () {
-                    deleteArchiveEntry(entry.id);
-                });
-                actions.appendChild(delBtn);
-
-                card.appendChild(actions);
-                groupList.appendChild(card);
+        if (selectedGroup) {
+            var items = document.createElement('div');
+            items.className = 'archive-items';
+            selectedGroup.items.forEach(function (item) {
+                items.appendChild(createArchiveCard(item.entry, item.info));
             });
+            list.appendChild(items);
+            return;
+        }
 
-            groupEl.appendChild(groupList);
-            list.appendChild(groupEl);
+        var candidates = document.createElement('div');
+        candidates.className = 'archive-candidates';
+        groups.forEach(function (group) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'archive-candidate-btn';
+            var name = document.createElement('span');
+            name.className = 'archive-candidate-name';
+            name.textContent = group.name;
+            btn.appendChild(name);
+            var count = document.createElement('span');
+            count.className = 'archive-candidate-count';
+            count.textContent = String(group.items.length);
+            btn.appendChild(count);
+            var arrow = document.createElement('span');
+            arrow.className = 'archive-candidate-arrow';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '›';
+            btn.appendChild(arrow);
+            btn.addEventListener('click', function () {
+                archiveSelectedKey = group.key;
+                renderArchiveScreen();
+                var screen = document.getElementById('archiveScreen');
+                if (screen) screen.scrollTop = 0;
+            });
+            candidates.appendChild(btn);
         });
+        list.appendChild(candidates);
     }
 
     function saveCurrentReportToArchive() {
@@ -5452,6 +5500,15 @@
         initCandidateField();
         var archiveSaveBtn = document.getElementById('archiveSaveBtn');
         if (archiveSaveBtn) archiveSaveBtn.addEventListener('click', saveCurrentReportToArchive);
+        var archiveBackBtn = document.getElementById('archiveBackBtn');
+        if (archiveBackBtn) {
+            archiveBackBtn.addEventListener('click', function () {
+                archiveSelectedKey = null;
+                renderArchiveScreen();
+                var screen = document.getElementById('archiveScreen');
+                if (screen) screen.scrollTop = 0;
+            });
+        }
         var adminContactBtn = document.getElementById('adminContactBtn');
         if (adminContactBtn) {
             adminContactBtn.addEventListener('click', function () {
