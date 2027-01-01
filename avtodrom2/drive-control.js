@@ -180,7 +180,7 @@ if(dvXray)dvXray.addEventListener('pointerdown',e=>{
 const BLINK=0.8, BLINK_DUTY=0.4;
 let blinkT=0, blinkOn=false;
 let indSides=null;
-const AMBER=new BABYLON.Color3(4.0, 1.8, 0.15);  // эмиссия с запасом: дальний мелкий фонарь живёт только пересветом
+const AMBER=new BABYLON.Color3(3.6, 1.3, 0.07);  // тёплый янтарь: ярче ядро, меньше желтизны
 
 // GlowLayer — полноэкранные проходы каждый кадр, даже когда нечего светить.
 // Поэтому слой включён только на время активного поворотника снаружи:
@@ -208,6 +208,26 @@ function setSide(list,on){
     if(mt)mt.emissiveColor=on?AMBER:new BABYLON.Color3(0,0,0);
   }
 }
+// Реальные янтарные источники у фонарей: в светлой фазе подсвечивают кузов
+// и асфальт рядом с машиной. Включаются только на время активного поворотника
+// (чтобы не занимать слоты источников постоянно), яркость меняется по фазе.
+function applySignalLights(){
+  const S=CAR.signalLights;
+  if(!S)return;
+  const base=(typeof timeOfDay!=='undefined'&&timeOfDay==='night')?1.6:1.0;
+  const one=(grp,active,lit)=>{
+    if(!grp)return;
+    for(const k of ['front','rear']){
+      const l=grp[k];
+      if(!l)continue;
+      // источники всегда включены (яркость 0 в выключенной фазе),
+      // чтобы смена фазы не пересобирала шейдеры
+      l.intensity=(active&&lit)?base:0;
+    }
+  };
+  one(S.left,blinkerLeft,blinkerLeft&&blinkOn);
+  one(S.right,blinkerRight,blinkerRight&&blinkOn);
+}
 function applyBlink(){
   blinkOn=(blinkT%BLINK)<BLINK_DUTY;
   // Обе стороны задаём явно, а не только активную: иначе выключенная сторона
@@ -218,6 +238,7 @@ function applyBlink(){
     setSide(indSides.left,blinkerLeft&&blinkOn);
     setSide(indSides.right,blinkerRight&&blinkOn);
   }
+  applySignalLights();
   syncIndicatorGlow();
 }
 window.tickBlink=function(dt){
@@ -284,6 +305,10 @@ window.setupIndicators=function(meshes){
   const invRoot=CAR.root.getWorldMatrix().clone().invert();
   const wp=new BABYLON.Vector3(),lp=new BABYLON.Vector3();
   const left=[],right=[];
+  const sigAcc={
+    left:{front:{x:0,y:0,z:0,n:0},rear:{x:0,y:0,z:0,n:0}},
+    right:{front:{x:0,y:0,z:0,n:0},rear:{x:0,y:0,z:0,n:0}},
+  };
   for(const m of ind){
     m.computeWorldMatrix(true);
     const bb=m.getBoundingInfo().boundingBox;
@@ -294,6 +319,13 @@ window.setupIndicators=function(meshes){
     const byName=/indicator_l[a-z]/i.test(m.name)||/indicator_l[a-z]/i.test((m.parent&&m.parent.name)||'');
     const isLeft=indCfg.sideByPosition===false?byName:(Math.abs(lp.x)>xEps?lp.x<0:byName);
     (isLeft?left:right).push(m);
+    // Точный локальный центр фонаря (для янтарного PointLight): bb.center —
+    // локальный, поэтому в мир через матрицу меша, потом в оси кузова.
+    const cpos=new BABYLON.Vector3();
+    BABYLON.Vector3.TransformCoordinatesToRef(bb.center,m.getWorldMatrix(),wp);
+    BABYLON.Vector3.TransformCoordinatesToRef(wp,invRoot,cpos);
+    const g=(isLeft?sigAcc.left:sigAcc.right)[cpos.z<0?'front':'rear'];
+    g.x+=cpos.x; g.y+=cpos.y; g.z+=cpos.z; g.n++;
   }
   for(const m of left.concat(right)){
     m.material=(m.material||new BABYLON.StandardMaterial('ind_'+m.name,scene)).clone('indm_'+m.name);
@@ -301,13 +333,41 @@ window.setupIndicators=function(meshes){
     m.isVisible=false;
   }
   indSides={left,right};
+
+  // Янтарные PointLight'ы у каждого угла (перед/зад × лево/право), дети кузова.
+  // Вспыхивают вместе с фонарями и дают живой отблеск на асфальте и кузове.
+  if(CAR.signalLights){
+    for(const side of ['left','right']) for(const part of ['front','rear']){
+      const old=CAR.signalLights[side]&&CAR.signalLights[side][part];
+      if(old){ try{old.dispose();}catch(e){} }
+    }
+  }
+  const mkSignalLight=(name,pos)=>{
+    const l=new BABYLON.PointLight('signal_'+name,new BABYLON.Vector3(0,0,0),scene);
+    l.diffuse=new BABYLON.Color3(1.0, 0.48, 0.05);
+    l.specular=new BABYLON.Color3(1.0, 0.45, 0.04);
+    l.range=5.0;
+    l.intensity=0;
+    l.parent=CAR.root;
+    const sx=Math.sign(pos.x)||0;
+    l.position.set(pos.x+sx*0.16,Math.max(0.28,pos.y-0.06),pos.z);
+    return l;
+  };
+  CAR.signalLights={left:{front:null,rear:null},right:{front:null,rear:null}};
+  for(const side of ['left','right']) for(const part of ['front','rear']){
+    const g=sigAcc[side][part];
+    if(!g.n)continue;
+    CAR.signalLights[side][part]=mkSignalLight(side+'_'+part,
+      new BABYLON.Vector3(g.x/g.n,g.y/g.n,g.z/g.n));
+  }
+
   // GlowLayer для индикаторов: включаем только сами фонари.
   // Блюр 512 вместо 256 — ореол шире и тянется дальше, мелкий дальний фонарь
   // даёт заметное пятно, а не точку. Стоит только пока мигает: вне активности
   // слой целиком выведен из конвейера (syncIndicatorGlow), вхолостую не греет.
   // syncIndicatorGlow включает слой только на время мигания снаружи.
   window.indicatorGlowLayer = new BABYLON.GlowLayer("indicatorGlow", scene, { mainTextureFixedSize: 512 });
-  window.indicatorGlowLayer.intensity = 6.0;
+  window.indicatorGlowLayer.intensity = 4.5;
   indicatorGlowState=null;
   window.indicatorGlowLayer.customEmissiveColorSelector = (mesh, subMesh, material, result) => {
     // в салоне (CAR.mode === 1) свечение отключено — не светится сквозь стекло
@@ -316,7 +376,7 @@ window.setupIndicators=function(meshes){
       return;
     }
     if (indRx.test(mesh.name) || indRx.test((mesh.parent && mesh.parent.name) || '')) {
-      result.set(1.6, 0.9, 0.1);  // янтарь с запасом под дальность
+      result.set(1.7, 0.78, 0.06);  // янтарь: тёплое ядро и мягкий ореол
     } else {
       result.set(0, 0, 0);
     }
