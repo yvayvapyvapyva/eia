@@ -213,3 +213,73 @@ function playConeHit() {
 }
 
 window.playConeHit = playConeHit;
+
+// ── Звук двигателя ────────────────────────────────────────────────────────
+// Процедурный, без внешних файлов: низкий гул на холостых + рост тона и
+// громкости при нажатии на газ. Уровень идёт через общую шину masterVolume.
+let engineSoundNode = null;
+function initEngineSound(ctx) {
+  if (engineSoundNode && engineSoundNode.ctx === ctx) return engineSoundNode;
+  try {
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 420;
+    filter.Q.value = 0.7;
+    const mk = (type, gain) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = 42;
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      o.connect(g).connect(filter);
+      o.start();
+      return o;
+    };
+    const oscA = mk('sawtooth', 0.34);       // основной тон
+    const oscB = mk('triangle', 0.26);       // октавный призвук
+    const oscC = mk('sine', 0.42);           // низкий «кузовной» гул
+    filter.connect(out).connect(soundOut(ctx));
+    engineSoundNode = { ctx, out, filter, oscA, oscB, oscC };
+    return engineSoundNode;
+  } catch (e) {
+    engineSoundNode = null;
+    return null;
+  }
+}
+function tickEngineSound(dt) {
+  let ctx;
+  try { ctx = ensureAudioContext(); } catch (e) { return; }
+  if (!ctx) return;
+  if (!engineSoundNode || engineSoundNode.ctx !== ctx) {
+    if (!initEngineSound(ctx)) return;
+  }
+  const now = ctx.currentTime;
+  const isReady = (typeof ready !== 'undefined' && ready);
+  const car = (typeof CAR !== 'undefined' && CAR) ? CAR : null;
+  const maxV = Math.max(0.01, (car && car.maxSpeed) || (10 / 3.6));
+  const v = car && isFinite(car.v) ? Math.abs(car.v) : 0;
+  const speedN = Math.max(0, Math.min(1, v / maxV));
+  let throttle = 0;
+  if (typeof touchThrottle === 'number' && Math.abs(touchThrottle) > 0.02) {
+    throttle = Math.abs(touchThrottle);
+  } else if (typeof keys !== 'undefined' && keys) {
+    if (keys.KeyW) throttle = 1;
+    else if (keys.KeyS && (!car || car.v <= 0.2)) throttle = 1;
+  }
+  const rev = Math.min(1, throttle * 0.72 + speedN * 0.28);
+  const targetFreq = 40 + 58 * rev;          // ~40 Гц холостые → ~98 Гц под газом
+  const inCockpit = !!(car && car.mode === 1);
+  const baseGain = inCockpit ? 0.045 : 0.032;
+  const gasGain = 0.095 * throttle * (0.65 + 0.35 * speedN);
+  const targetGain = isReady ? baseGain + gasGain : 0;
+  try {
+    engineSoundNode.oscA.frequency.setTargetAtTime(targetFreq, now, 0.08);
+    engineSoundNode.oscB.frequency.setTargetAtTime(targetFreq * 2.01, now, 0.08);
+    engineSoundNode.oscC.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.08);
+    engineSoundNode.filter.frequency.setTargetAtTime(420 + 380 * rev, now, 0.10);
+    engineSoundNode.out.gain.setTargetAtTime(targetGain, now, 0.12);
+  } catch (e) {}
+}
+window.tickEngineSound = tickEngineSound;

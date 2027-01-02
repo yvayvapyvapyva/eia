@@ -3288,6 +3288,7 @@ engine.runRenderLoop(() => {
     if (typeof tickBlink === "function") tickBlink(rawDt); // фаза — стенные часы: под просадкой fps ритм не тянется
     if (typeof syncTurnHud === "function") syncTurnHud();
     if (typeof tickBlinkSounds === "function") tickBlinkSounds();
+    if (typeof tickEngineSound === "function") tickEngineSound(rawDt);
     if (typeof syncDvWheel === "function") syncDvWheel();
     // окно открыто — держим его в согласии с тем, что меняли мимо него (клавиша C)
     if (setWin.classList.contains("open") || mirrorWin.classList.contains("open")) {
