@@ -309,7 +309,9 @@ function tickEngineSound(dt) {
     engineSoundNode.oscA.frequency.setTargetAtTime(targetFreq, now, 0.08);
     engineSoundNode.oscB.frequency.setTargetAtTime(targetFreq * 2.01, now, 0.08);
     engineSoundNode.oscC.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.08);
-    engineSoundNode.filter.frequency.setTargetAtTime(260 + 220 * rev, now, 0.10);
+    // Срез фильтра пропорционален оборотам: на 20 км/ч (rev=1) ~315 Гц,
+    // ниже — пропорционально меньше; небольшой пол сохраняет слышимость холостых.
+    engineSoundNode.filter.frequency.setTargetAtTime(Math.max(70, 315 * rev), now, 0.10);
     engineSoundNode.out.gain.setTargetAtTime(targetGain, now, 0.12);
   } catch (e) {}
 }
