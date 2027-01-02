@@ -175,6 +175,35 @@ window.setMasterVolume = (v) => {
 };
 window.getMasterVolume = () => masterVolume;
 
+// ── Кнопка звука под спидометром ─────────────────────────────────────────
+let soundsMuted = false;
+try { soundsMuted = localStorage.getItem('avtodrom2_muted') === '1'; } catch (e) {}
+function applyMutedUi() {
+  const btn = document.getElementById('muteBtn');
+  if (!btn) return;
+  btn.classList.toggle('muted', soundsMuted);
+  btn.setAttribute('aria-pressed', soundsMuted ? 'true' : 'false');
+  const label = soundsMuted ? 'Включить звук' : 'Выключить звук';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+}
+function setSoundsMuted(v) {
+  soundsMuted = !!v;
+  try { localStorage.setItem('avtodrom2_muted', soundsMuted ? '1' : '0'); } catch (e) {}
+  window.setMasterVolume(soundsMuted ? 0 : 1);
+  applyMutedUi();
+}
+window.setSoundsMuted = setSoundsMuted;
+window.isSoundsMuted = () => soundsMuted;
+(function initMuteButton() {
+  const btn = document.getElementById('muteBtn');
+  if (!btn) return;
+  // Начальное состояние: применяем сохранённое, не создавая AudioContext.
+  window.setMasterVolume(soundsMuted ? 0 : 1);
+  applyMutedUi();
+  btn.addEventListener('click', () => setSoundsMuted(!soundsMuted));
+})();
+
 // Мягкий звук касания конуса: короткий глухой удар пластика + тихий
 // негромкий бип-предупреждение (не резкая «пищалка» и не сигнал авто).
 function createConeHitBuffer(ctx) {

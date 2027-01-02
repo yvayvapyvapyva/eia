@@ -59,7 +59,7 @@
   /* Скорость — вертикальный стеклянный бейдж: число сверху, км/ч снизу.
      В Telegram-миниапе опускается вместе с правыми кнопками (шапка +50px). */
   #hud { position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top)); z-index:5; pointer-events:none;
-    display:flex; align-items:flex-start; gap:12px; }
+    display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
   body.tg-app #hud { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
   #spd { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
     width:38px; padding:6px 0; border-radius:14px;
@@ -68,6 +68,18 @@
     font-size:25px; font-weight:600; line-height:1; letter-spacing:-1px;
     font-variant-numeric:tabular-nums; text-shadow:0 1px 8px rgba(0,0,0,.35); }
   #spd small { font-size:9px; font-weight:600; color:var(--dim); margin-left:0; letter-spacing:.15px; text-transform:uppercase; line-height:1; }
+  #muteBtn { width:38px; height:38px; padding:0; border-radius:13px; display:flex; align-items:center; justify-content:center;
+    pointer-events:auto; cursor:pointer; color:var(--fg);
+    background:var(--glass); border:1px solid var(--stroke); box-shadow:var(--shadow);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+    transition:background .15s, border-color .15s, color .15s, transform .1s; }
+  #muteBtn svg { width:21px; height:21px; display:block; }
+  #muteBtn:active { transform:scale(.94); }
+  #muteBtn .ico-mute { display:none; }
+  #muteBtn.muted { color:var(--acc); background:rgba(255,138,61,.14); border-color:rgba(255,138,61,.6); }
+  #muteBtn.muted .ico-sound { display:none; }
+  #muteBtn.muted .ico-mute { display:block; }
   #toast { position:fixed; left:50%; bottom:calc(176px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%) translateY(4px); z-index:6; pointer-events:none;
     font-size:13px; font-weight:600; color:#fff; background:rgba(28,16,18,.86); border:1px solid rgba(255,107,107,.6);
     border-radius:14px; padding:10px 18px; box-shadow:0 8px 24px rgba(0,0,0,.42);
@@ -152,6 +164,7 @@
   @media (max-width:380px){
     #spd{width:35px;font-size:23px;padding:5px 0;border-radius:13px;}
     #spd small{font-size:8.5px;}
+    #muteBtn{width:35px;height:35px;border-radius:12px;}
     #exBtn{padding:0 13px 0 11px;font-size:12px;height:40px;}
     #topActions{padding:3px;width:41px;}
     #gearBtn,#timeBtn,#carBtn,#recBtn{width:35px;height:35px;}
@@ -394,6 +407,10 @@ body.model-loading #view{pointer-events:none;}
 
 <div id="hud">
   <div id="spd">0<small>км/ч</small></div>
+  <button id="muteBtn" type="button" aria-label="Выключить звук" aria-pressed="false" title="Выключить звук">
+    <svg class="ico-sound" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    <svg class="ico-mute" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>
+  </button>
 </div>
 <div id="toast" hidden></div>
 <div id="turnHud" hidden><span id="turnL"><svg viewBox="2 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M14 2 L2 12 L14 22 Z"/></svg></span><span id="turnR"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></span></div>
