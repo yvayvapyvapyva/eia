@@ -296,9 +296,9 @@ function tickEngineSound(dt) {
     else if (keys.KeyS && (!car || car.v <= 0.2)) throttle = 1;
   }
   const speedKmh = v * 3.6;
-  // Тон растёт со скоростью: ~28 Гц холостые → ~31 Гц на 10 км/ч → ~34 Гц на 20 км/ч.
+  // Тон растёт со скоростью: ~30 Гц холостые → ~33 Гц на 10 км/ч → ~36 Гц на 20 км/ч.
   // Газ на месте слегка повышает тон, но на 10 км/ч и выше не влияет.
-  const targetFreq = 28 + 0.3 * speedKmh + 4 * throttle * (1 - Math.min(1, speedKmh / 10));
+  const targetFreq = 30 + 0.3 * speedKmh + 4 * throttle * (1 - Math.min(1, speedKmh / 10));
   const rev = Math.min(1, speedKmh / 20 + throttle * 0.25);
   const inCockpit = !!(car && car.mode === 1);
   // Громкость одинаковая на холостых и на 10 км/ч (в 1.5 раза громче
@@ -310,8 +310,8 @@ function tickEngineSound(dt) {
     engineSoundNode.oscB.frequency.setTargetAtTime(targetFreq * 2.01, now, 0.08);
     engineSoundNode.oscC.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.08);
     // Срез фильтра плавно растёт от холостых до 20 км/ч:
-    // 260 Гц на холостых → 315 Гц на 20 км/ч (rev=1).
-    engineSoundNode.filter.frequency.setTargetAtTime(260 + 55 * rev, now, 0.10);
+    // 280 Гц на холостых → 335 Гц на 20 км/ч (rev=1).
+    engineSoundNode.filter.frequency.setTargetAtTime(280 + 55 * rev, now, 0.10);
     engineSoundNode.out.gain.setTargetAtTime(targetGain, now, 0.12);
   } catch (e) {}
 }
