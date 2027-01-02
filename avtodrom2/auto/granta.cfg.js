@@ -1,7 +1,7 @@
 // Надстройки модели auto/granta.glb (Lada Granta).
 window.CAR_MODEL = {
   name: 'Лада Гранта',
-  fileBytes: 17549292,
+  fileBytes: 17549348,
   wheels: { node: '^wheel', minR: 0.2 },
   rideRaise: 0,
   cabinNight: 4,
@@ -16,6 +16,5 @@ window.CAR_MODEL = {
   doors: 'door_',
   excludeWidth: 'wheel|mirror|slipstream|exhaust',
   excludeBody: 'wheel|mirror|slipstream|exhaust|steering',
-  eye: { aboveWheel: 0.19, belowGlass: 0.1, forwardOfWheel: 0.5, driverSideK: 0.3 },
   physics: { maxSpeedKmh: 10, accel: 3.5, reverseAccel: 3.5, brake: 24, turnDiameter: 10.5 },
 };

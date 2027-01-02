@@ -552,15 +552,6 @@ body.model-loading #view{pointer-events:none;}
     </div>
   </div>
 
-  <div class="win-sec">
-    <h4>Позиция камеры салона (Z)</h4>
-    <div class="win-row">
-      <label>Смещ. Z</label>
-      <input type="range" id="setCockpitZ" min="0" max="20" step="1" value="5">
-      <span class="val" id="setCockpitZV">5 см</span>
-    </div>
-    <div class="win-note">Смещение камеры вперёд/назад относительно руля (см)</div>
-  </div>
 </div>
 
 <div id="driveCtrl">
@@ -1173,7 +1164,6 @@ const CAR = {
   camLookAhead: 0,   // вынос точки прицеливания вперёд, м
   camTurnLead: 0,    // доворот камеры в сторону поворота, рад
   camFov: 1.45,    // угол обзора салона, рад (~83° по вертикали)
-  cockpitZOffset: 0.05, // смещение камеры салона по Z (м), настраивается в настройках
   mode: 0,           // 0 следом · 1 салон · 2 свободная
   eye: null,         // точка обзора в локальной системе кузова (заполняется по модели)
   lookYaw: 0, lookPitch: 0,       // текущее смещение взгляда в салоне
@@ -1331,8 +1321,6 @@ function toggleCam() {
 const setWin = document.getElementById("settingsWin");
 const setBackdrop = document.getElementById("settingsBackdrop");
 const gearBtn = document.getElementById("gearBtn");
-const setCockpitZ = document.getElementById("setCockpitZ");
-const setCockpitZV = document.getElementById("setCockpitZV");
 const setMaxSpeed = document.getElementById("setMaxSpeed");
 const setMaxSpeedV = document.getElementById("setMaxSpeedV");
 const setSteerTime = document.getElementById("setSteerTime");
@@ -1366,12 +1354,6 @@ function openSettings(o) {
 
 // подтягиваем значения из состояния приложения в окно
 function syncSettings() {
-  // Cockpit Z offset
-  if (setCockpitZ !== setSliderDrag) {
-    const cm = Math.round((CAR.cockpitZOffset || 0) * 100);
-    setCockpitZ.value = cm;
-    setCockpitZV.textContent = cm + " см";
-  }
   // Макс. скорость
   if (setMaxSpeed && setMaxSpeed !== setSliderDrag) {
     const kmh = Math.round((CAR.maxSpeed || 0) * 3.6);
@@ -1618,15 +1600,6 @@ function toggleXray() {
   }
 }
 
-setCockpitZ.addEventListener("input", () => {
-  const cm = +setCockpitZ.value;
-  setCockpitZV.textContent = cm + " см";
-  CAR.cockpitZOffset = cm / 100; // см -> метры
-  if (cockpit) {
-    cockpit.position.z = (CAR.eye ? CAR.eye.z : 0) + CAR.cockpitZOffset;
-  }
-});
-
 setMaxSpeed.addEventListener("input", () => {
   const kmh = setMaxSpeedKmh(+setMaxSpeed.value);
   setMaxSpeedV.textContent = kmh + " км/ч";
@@ -1649,7 +1622,7 @@ for (const s of mirSliders) {
 }
 
 // пока ползунок тянут, syncSettings не должен переписывать его значение
-for (const el of [setCockpitZ, setMaxSpeed, setSteerTime, ...mirSliders.map(s => s.input),
+for (const el of [setMaxSpeed, setSteerTime, ...mirSliders.map(s => s.input),
     setMirRes, setMirFov, setMirMsaa]) {
   el.addEventListener("pointerdown", () => { setSliderDrag = el; });
 }
@@ -2388,7 +2361,6 @@ const DEFAULT_MODEL = {
   doors: 'door_',
   excludeWidth: 'wheel|mirror|slipstream|exhaust',
   excludeBody: 'wheel|mirror|slipstream|exhaust|steering',
-  eye: { aboveWheel: 0.19, belowGlass: 0.1, forwardOfWheel: 0.5, driverSideK: 0.3 },
   physics: { maxSpeedKmh: 10, accel: 3.5, reverseAccel: 3.5, brake: 24, turnDiameter: 10.5 },
 };
 let CAR_MODEL = null;   // итог: defaults + .cfg.js (см. applyModelConfig)
@@ -2399,7 +2371,7 @@ const rx = (s) => new RegExp(s, "i");   // patterns конфига — стро�
 function applyModelConfig() {
   const ext = (typeof window.CAR_MODEL === "object" && window.CAR_MODEL) || {};
   const m = Object.assign({}, DEFAULT_MODEL, ext);
-  for (const k of ["wheels", "steering", "indicators", "plates", "eye", "physics"]) {
+  for (const k of ["wheels", "steering", "indicators", "plates", "physics"]) {
     m[k] = Object.assign({}, DEFAULT_MODEL[k], ext[k] || {});
   }
   CAR_MODEL = m;
@@ -3012,38 +2984,51 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     } catch (e) {}
   }
 
-  // --- точка обзора для вида из салона. Ориентиры берём из самой модели:
-  // руль задаёт поперечную координату водителя, верх крыши — высоту глаз.
+  // --- точка обзора для вида из салона.
+  // Как в играх: приоритет — заранее запечённый в модель узел-крепление
+  // (driver_eye / camera_driver / eye_driver / driver_camera). Если его нет,
+  // позиция выводится из геометрии самой модели: руль задаёт место водителя
+  // по X и продольную глубину, верх руля — высоту, остекление ограничивает
+  // высоту сверху. Ручных поправок в конфиге и ползунков нет.
   {
-    const box = (list) => {
-      const b = { x:[1e9,-1e9], y:[1e9,-1e9], z:[1e9,-1e9] };
-      for (const m of list) {
-        m.computeWorldMatrix(true);
-        const wm = m.getWorldMatrix(), bb = m.getBoundingInfo().boundingBox;
-        for (let i = 0; i < 8; i++) {
-          BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
-          b.x[0] = Math.min(b.x[0], tmp.x); b.x[1] = Math.max(b.x[1], tmp.x);
-          b.y[0] = Math.min(b.y[0], tmp.y); b.y[1] = Math.max(b.y[1], tmp.y);
-          b.z[0] = Math.min(b.z[0], tmp.z); b.z[1] = Math.max(b.z[1], tmp.z);
+    CAR.root.computeWorldMatrix(true);
+    const eyeAnchor = CAR.root.getDescendants(false).find(n =>
+      /^(driver_eye|camera_driver|driver_camera|eye_driver|cockpit_eye|cockpit_camera)(_|$)/i.test(n.name || ""));
+    if (eyeAnchor) {
+      eyeAnchor.computeWorldMatrix(true);
+      const invRoot = CAR.root.getWorldMatrix().clone().invert();
+      CAR.eye = BABYLON.Vector3.TransformCoordinates(eyeAnchor.getAbsolutePosition(), invRoot);
+    } else {
+      const EYE_ABOVE_WHEEL = 0.19;   // глаза выше верхней точки обода руля, м
+      const EYE_BEHIND_WHEEL = 0.48;  // от центра руля назад к глазам водителя, м
+      const EYE_BELOW_GLASS = 0.10;   // запас ниже верхней кромки остекления, м
+      const EYE_FALLBACK_SIDE_K = 0.30; // без руля: доля ширины кузова
+      const box = (list) => {
+        const b = { x:[1e9,-1e9], y:[1e9,-1e9], z:[1e9,-1e9] };
+        for (const m of list) {
+          m.computeWorldMatrix(true);
+          const wm = m.getWorldMatrix(), bb = m.getBoundingInfo().boundingBox;
+          for (let i = 0; i < 8; i++) {
+            BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
+            b.x[0] = Math.min(b.x[0], tmp.x); b.x[1] = Math.max(b.x[1], tmp.x);
+            b.y[0] = Math.min(b.y[0], tmp.y); b.y[1] = Math.max(b.y[1], tmp.y);
+            b.z[0] = Math.min(b.z[0], tmp.z); b.z[1] = Math.max(b.z[1], tmp.z);
+          }
         }
-      }
-      return b;
-    };
-    const isWheel = (m) => CAR.wheels.some(w => w.spin.getChildren(n => true).includes(m));
-    const body = box(meshes.filter(m => !isWheel(m)));
-    const sw = box(meshes.filter(m => rx(CAR_MODEL.steering.mesh).test(m.name)));
-    const glass = box(meshes.filter(m => rx(CAR_MODEL.glass).test(m.name)));
-    const hasSw = isFinite(sw.x[0]);
-    // по рулю: поперечная координата водителя и глубина, по остеклению — высота.
-    // ориентир сверху — верх руля, а не крыша: глаза водителя много ниже крыши.
-    // Сдвиги — из конфига (eye): над рулём, под стеклом, впереди руля.
-    const eye = (CAR_MODEL.eye || {});
-    const ex = hasSw ? (sw.x[0] + sw.x[1]) / 2 : body.x[0] + (body.x[1] - body.x[0]) * (eye.driverSideK ?? 0.3);
-    let ey = hasSw ? sw.y[1] + (eye.aboveWheel ?? 0.19) : body.y[1] - 0.5;
-    if (isFinite(glass.y[0])) ey = Math.min(ey, glass.y[1] - (eye.belowGlass ?? 0.1));
-    const ez = hasSw ? (sw.z[0] + sw.z[1]) / 2 + (eye.forwardOfWheel ?? 0.5) : body.z[0] + (body.z[1] - body.z[0]) * 0.55;
-    // мировые координаты при старте = локальные + подъём, его и вычитаем
-    CAR.eye = new BABYLON.Vector3(ex, ey - CAR.lift, ez);
+        return b;
+      };
+      const isWheel = (m) => CAR.wheels.some(w => w.spin.getChildren(n => true).includes(m));
+      const body = box(meshes.filter(m => !isWheel(m)));
+      const sw = box(meshes.filter(m => rx(CAR_MODEL.steering.mesh).test(m.name)));
+      const glass = box(meshes.filter(m => rx(CAR_MODEL.glass).test(m.name)));
+      const hasSw = isFinite(sw.x[0]);
+      const ex = hasSw ? (sw.x[0] + sw.x[1]) / 2 : body.x[0] + (body.x[1] - body.x[0]) * EYE_FALLBACK_SIDE_K;
+      let ey = hasSw ? sw.y[1] + EYE_ABOVE_WHEEL : body.y[1] - 0.5;
+      if (isFinite(glass.y[0])) ey = Math.min(ey, glass.y[1] - EYE_BELOW_GLASS);
+      const ez = hasSw ? (sw.z[0] + sw.z[1]) / 2 + EYE_BEHIND_WHEEL : body.z[0] + (body.z[1] - body.z[0]) * 0.55;
+      // мировые координаты при старте = локальные + подъём, его и вычитаем
+      CAR.eye = new BABYLON.Vector3(ex, ey - CAR.lift, ez);
+    }
     // свет салона едет вместе с машиной
     cabin.parent = root;
     cabin.position.copyFrom(CAR.eye);
@@ -3052,7 +3037,7 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     // с машиной сама, а поворот задаётся локально (rotation.y = PI — это вперёд)
     cockpit = new BABYLON.UniversalCamera("cockpit", BABYLON.Vector3.Zero(), scene);
     cockpit.parent = root;
-    cockpit.position.set(CAR.eye.x, CAR.eye.y, CAR.eye.z + (CAR.cockpitZOffset || 0));
+    cockpit.position.copyFrom(CAR.eye);
     cockpit.rotation.set(COCKPIT_PITCH, Math.PI, 0);
     cockpit.fov = CAR.camFov;   // угол обзора настраивается колесом и щипком
     cockpit.minZ = 0.1;     // было 0.04 — увеличено для точности буфера глубины
