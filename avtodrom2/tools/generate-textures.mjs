@@ -295,3 +295,52 @@ async function writeWebp(name, w, h, rgba, quality) {
   }
   await writeWebp('sky_night.webp', W, H, buf, 84);
 }
+
+// ── Текстура шины: круглая развёртка (UV0 шины — плоская проекция на YZ) ──
+{
+  const N = 1024;
+  const buf = Buffer.alloc(N * N * 4);
+  const cx = N / 2, cy = N / 2;
+  const outer = N / 2 - 1;       // r=1.0 в UV (внешний радиус шины)
+  const inner = outer * 0.808;   // внутренняя граница используемой области UV
+  const ringCenters = [0.820, 0.861, 0.894, 0.922, 0.948, 0.972].map(k => outer * k);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const dx = x - cx, dy = y - cy;
+      const r = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      const grain = hash2(x, y, 911) - 0.5;
+      const fine = hash2(x >> 1, y >> 1, 937) - 0.5;
+      let v = 22 + grain * 7 + fine * 5;
+      if (r > inner - 4 && r <= outer + 1) {
+        // мелкие радиальные рёбра боковины
+        v += Math.sin(ang * 120 + Math.sin(r * 0.045) * 1.5) * 2.4;
+        // концентрические канавки/валики
+        for (let k = 0; k < ringCenters.length; k++) {
+          const d = Math.abs(r - ringCenters[k]);
+          if (d < 2.1) v -= 9 * (1 - d / 2.1);
+          else if (d < 5) v += 3.2 * (1 - (d - 2.1) / 2.9);
+        }
+        // протектор у внешней кромки: шашки и ламели
+        if (r > outer * 0.955) {
+          const seg = ang / (Math.PI * 2) * 64;
+          const f = seg - Math.floor(seg);
+          v += f < 0.30 ? -8 : 2.5;
+          const sip = Math.sin(ang * 320);
+          if (sip > 0.75) v -= 4;
+        }
+        // чуть светлее к плечу шины
+        if (r > outer * 0.9) v += 3;
+      } else {
+        v = 18 + grain * 3;
+      }
+      const val = clamp(Math.round(v + 2), 6, 80); // лёгкий холодный сдвиг
+      const i = (y * N + x) * 4;
+      buf[i] = clamp(val - 1, 0, 255);
+      buf[i + 1] = clamp(val, 0, 255);
+      buf[i + 2] = clamp(val + 2, 0, 255);
+      buf[i + 3] = 255;
+    }
+  }
+  await writeWebp('tire_albedo.webp', N, N, buf, 82);
+}

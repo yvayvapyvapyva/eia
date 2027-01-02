@@ -2276,16 +2276,28 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     }
   }
 
-  // Блики на шине: у материала шины siyah.002 в модели есть карта нормалей,
-  // привязанная к UV колеса. При вращении она ездила вместе с колесом и давала
-  // светлое пятно, бегущее по шине. Убираем карту нормалей — блик считается по
-  // геометрии (колесо теперь круглое и отцентрировано) и остаётся на стороне
-  // света, а не вращается вместе с колесом. Материалы колёс остаются штатными
-  // глянцевыми (матовость убрана).
-  for (const m of meshes) {
-    const mt = m.material;
-    if (mt && mt.name === "siyah.002" && mt.bumpTexture) {
-      try { mt.bumpTexture = null; } catch (e) {}
+  // Текстура шины: материал siyah.002 раньше сэмплировал один пиксель старой
+  // текстуры по UV1 (у шины все UV1 в нулях) — шина была просто плоским
+  // чёрным цветом. Назначаем новую высокую текстуру по штатной UV0 (круговая
+  // развёртка шины): боковина с кольцами и рёбрами, протектор у кромки.
+  // Карту нормалей с UV-привязкой убираем (она давала бегущий по шине блик) —
+  // блик остаётся от геометрии круглого колеса. Материалы колёс глянцевые.
+  {
+    const tireTex = new BABYLON.Texture("textures/tire_albedo.webp", scene, false, false, BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+    tireTex.wrapU = tireTex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+    tireTex.anisotropicFilteringLevel = QUALITY === "high" ? 8 : 4;
+    tireTex.coordinatesIndex = 0; // штатная UV0 шины (UV1 у неё вся в нулях)
+    for (const m of meshes) {
+      const mt = m.material;
+      if (mt && mt.name === "siyah.002") {
+        try {
+          mt.albedoTexture = tireTex;
+          mt.albedoColor = new BABYLON.Color3(1, 1, 1);
+          mt.metallic = 0;
+          mt.roughness = 0.68;
+          if (mt.bumpTexture) mt.bumpTexture = null;
+        } catch (e) {}
+      }
     }
   }
 
