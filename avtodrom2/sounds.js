@@ -271,9 +271,10 @@ function tickEngineSound(dt) {
   const rev = Math.min(1, throttle * 0.72 + speedN * 0.28);
   const targetFreq = 28 + 24 * rev;          // ~28 Гц холостые → ~52 Гц на 10 км/ч
   const inCockpit = !!(car && car.mode === 1);
-  const baseGain = inCockpit ? 0.026 : 0.018;
-  // Под газом не громче, чем в 2 раза от холостых.
-  const targetGain = isReady ? baseGain * (1 + rev) : 0;
+  // Громкость одинаковая на холостых и на 10 км/ч (в 1.5 раза громче
+  // прежнего максимума); меняется только частота по газу/скорости.
+  const baseGain = inCockpit ? 0.078 : 0.054;
+  const targetGain = isReady ? baseGain : 0;
   try {
     engineSoundNode.oscA.frequency.setTargetAtTime(targetFreq, now, 0.08);
     engineSoundNode.oscB.frequency.setTargetAtTime(targetFreq * 2.01, now, 0.08);
