@@ -402,7 +402,7 @@ function plateLabelTexture(name) {
   g.fillStyle = "#f1f1ee";
   g.fillRect(0, 0, W, H);
   g.textAlign = "center";
-  g.textBaseline = "middle";
+  g.textBaseline = "alphabetic";
   // textScale — необязательный множитель ширины надписи (по умолчанию 1).
   // Для коротких номеров вроде «985» дополнительно ограничиваем высоту,
   // иначе шрифт, растянутый по ширине, обрезается сверху и снизу.
@@ -416,6 +416,13 @@ function plateLabelTexture(name) {
   size = Math.max(1, Math.round(size * TARGET / g.measureText(PTEXT).width));
   if (hasScale) size = Math.min(size, Math.round(H * (Number.isFinite(maxHeightK) && maxHeightK > 0 ? maxHeightK : 0.66)));
   g.font = weight + ' ' + size + 'px Arial, Helvetica, sans-serif';
+  // Центрируем именно видимые границы глифов, а не em-бокс шрифта: иначе
+  // цифры/буквы выглядят смещёнными к верху таблички.
+  const tm = g.measureText(PTEXT);
+  let textY = H / 2;
+  if (Number.isFinite(tm.actualBoundingBoxAscent) && Number.isFinite(tm.actualBoundingBoxDescent)) {
+    textY = H / 2 + (tm.actualBoundingBoxAscent - tm.actualBoundingBoxDescent) / 2;
+  }
   g.save();
   const flipY = plateCfg().flipY !== false;
   const flipX = plateCfg().flipX === true;
@@ -430,10 +437,10 @@ function plateLabelTexture(name) {
   if (strokeW > 0) {
     g.strokeStyle = "#111111";
     g.lineWidth = strokeW;
-    g.strokeText(PTEXT, W / 2, H / 2);
+    g.strokeText(PTEXT, W / 2, textY);
   }
   g.fillStyle = PCOLOR;
-  g.fillText(PTEXT, W / 2, H / 2);
+  g.fillText(PTEXT, W / 2, textY);
   g.restore();
   tex.update();
   tex.anisotropicFilteringLevel = (typeof QUALITY !== "undefined" && QUALITY === "high") ? 8 : 4;
