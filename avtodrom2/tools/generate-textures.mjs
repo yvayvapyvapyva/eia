@@ -302,7 +302,7 @@ async function writeWebp(name, w, h, rgba, quality) {
   const buf = Buffer.alloc(N * N * 4);
   const cx = N / 2, cy = N / 2;
   const outer = N / 2 - 1;       // r=1.0 в UV (внешний радиус шины)
-  const inner = outer * 0.66;    // внутренняя граница используемой области UV
+  const inner = outer * 0.69;    // внутренняя граница используемой области UV
   const ringCenters = [0.72, 0.76, 0.80, 0.84, 0.88, 0.915, 0.948, 0.978].map(k => outer * k);
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {

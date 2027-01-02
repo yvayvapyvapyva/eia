@@ -72,6 +72,9 @@ for (const f of ['config.js', 'access-gate.js']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
 fs.copyFileSync(path.join(ROOT, 'auto', 'car.glb'), path.join(OUT, 'auto', 'car.glb'));
+// Диски колёс (CC0 JDM 8-spoke Classic) — отдельный компактный GLB.
+if (!fs.existsSync(path.join(ROOT, 'auto', 'rim.glb'))) throw new Error('нет auto/rim.glb');
+fs.copyFileSync(path.join(ROOT, 'auto', 'rim.glb'), path.join(OUT, 'auto', 'rim.glb'));
 // Надстройки моделей (<модель>.cfg.js) грузятся рантаймом отдельно — копируем как есть.
 for (const f of fs.readdirSync(path.join(ROOT, 'auto'))) {
   if (/\.cfg\.js$/i.test(f)) fs.copyFileSync(path.join(ROOT, 'auto', f), path.join(OUT, 'auto', f));

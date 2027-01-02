@@ -2107,14 +2107,22 @@ function applyModelConfig() {
 // Загрузка модели — только ПОСЛЕ конфига: разборам ниже нужны его patterns.
 // Нет файла или ошибка — едем на встроенных defaults (страница не падает).
 function startModelLoad() {
+// Диски: отдельный компактный GLB с моделями дисков (CC0, Low Poly Wheels Pack
+// Sampler — JDM 8-spoke Classic). Грузим параллельно с машиной; если не
+// загрузится, остаются штатные диски.
+const rimPromise = BABYLON.SceneLoader.ImportMeshAsync("", "auto/", "rim.glb", scene)
+  .catch((e) => { console.warn("rim.glb:", e); return null; });
 BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   (ev) => {
     const pct = Math.min(100, (ev.loaded || 0) / MODEL_BYTES * 100);
     fill.style.width = pct.toFixed(1) + "%";
     msg.textContent = Math.round(pct) + "%";
   }
-).then(() => {
-  meshes = scene.meshes.filter(m => !preModelMeshes.has(m) && !mapMeshes.has(m) && m.getTotalVertices() > 0);
+).then(async () => {
+  const rimRes = await rimPromise;
+  const rimMeshes = rimRes ? rimRes.meshes : [];
+  const rimMeshSet = new Set(rimMeshes);
+  meshes = scene.meshes.filter(m => !preModelMeshes.has(m) && !mapMeshes.has(m) && !rimMeshSet.has(m) && m.getTotalVertices() > 0);
   if (!meshes.length) throw new Error("в модели нет геометрии");
 
   let mn = new BABYLON.Vector3(1e9, 1e9, 1e9), mx = new BABYLON.Vector3(-1e9, -1e9, -1e9);
@@ -2311,11 +2319,8 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   {
     const TIRE_SEG = 64;
     const HALF = [
-      // Бортик шины максимально близко к наружной кромке диска и заходит
-      // внутрь обода (0.68R) — без щели между диском и резиной.
-      [0.98, 0.680], [1.00, 0.740], [0.995, 0.805],
-      [0.960, 0.885], [0.880, 0.940], [0.720, 0.982],
-      [0.420, 0.998], [0.000, 1.000],
+      [0.88, 0.725], [0.98, 0.765], [1.00, 0.815], [0.97, 0.880],
+      [0.88, 0.940], [0.72, 0.982], [0.42, 0.998], [0.00, 1.000],
     ];
     for (const m of meshes) {
       const mt = m.material;
@@ -2377,6 +2382,71 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
       try { vd.applyToMesh(m, false); } catch (e) { continue; }
       mt.backFaceCulling = false;
       try { m.refreshBoundingInfo(); } catch (e) {}
+    }
+  }
+
+  // Диски: штатный диск erdemdnmz.001 — 26,7 тыс. треугольников на колесо и
+  // кривоватые спицы. Заменяем его на ровный лёгкий диск из CC0-набора
+  // Low Poly Wheels Pack Sampler (JDM 8-spoke Classic): 3 074 треугольника
+  // на колесо (~12,3 тыс. на 4 вместо ~106,8 тыс. — минус ~94 тыс. треугольников).
+  // Модель диска уже в локальных осях колеса (ось вращения X, центр в нуле,
+  // радиус 0.2349 при посадочном 0.2159 — садится на штатную шину без зазора).
+  // _L-диск смотрит наружу +X, _R — -X: колёсам с world x > 0 (левая сторона
+  // машины в этой сцене) ставим _L, колёсам с x < 0 (правая) — _R.
+  if (rimRes) {
+    const src = rimMeshes.filter(m => m.material && m.getTotalVertices() > 0);
+    // Материалы диска: светлый серебристый металл вместо тёмного/цветного
+    // стока, чтобы диск сочетался с белым кузовом; отражения среды умеренные
+    // (metallic 0.35), иначе студийное окружение даёт радужные блики.
+    for (const m of src) {
+      const mat = m.material;
+      if (!mat) continue;
+      if (/Lip_Barrel|Face/.test(mat.name)) {
+        mat.albedoColor = new BABYLON.Color3(0.78, 0.80, 0.83);
+        mat.metallic = 0.35;
+        mat.roughness = 0.30;
+      } else if (/Hardware/.test(mat.name)) {
+        mat.albedoColor = new BABYLON.Color3(0.85, 0.87, 0.90);
+        mat.metallic = 0.8;
+        mat.roughness = 0.22;
+      }
+      mat.backFaceCulling = false;
+    }
+    const bySide = { L: [], R: [] };
+    for (const m of src) {
+      if (/(^|_)L(_|$)/.test(m.name)) bySide.L.push(m);
+      else if (/(^|_)R(_|$)/.test(m.name)) bySide.R.push(m);
+    }
+    const carX = CAR.root ? CAR.root.getAbsolutePosition().x : 0;
+    for (const w of CAR.wheels) {
+      const side = w.node.getAbsolutePosition().x < carX ? "R" : "L";
+      // Прячем старые детали колеса: штатный диск, его прозрачную накладку и
+      // тормозной диск/хаб — они стояли на месте старой лицевой части диска и
+      // торчали бы перед новым диском.
+      for (const m of w.spin.getChildMeshes(false)) {
+        const mn = (m.material && m.material.name) || "";
+        if (mn.indexOf("erdemdnmz.001") === 0 ||
+            mn.indexOf("sultan_lights_glass") === 0 ||
+            mn.indexOf("crp1") === 0) {
+          try { m.setEnabled(false); m.visibility = 0; } catch (e) {}
+        }
+      }
+      for (const sm of bySide[side]) {
+        const c = sm.clone(sm.name + "_" + w.node.name, w.spin);
+        if (!c) continue;
+        c.position.set(0, 0, 0);
+        c.rotationQuaternion = BABYLON.Quaternion.Identity();
+        c.scaling.set(1, 1, 1);
+        c.visibility = 1;
+        c.metadata = Object.assign({}, c.metadata || {}, { mirror: false });
+        meshes.push(c);
+      }
+    }
+    // Исходные меши rim.glb в сцене больше не нужны (геометрия общая с
+    // клонами): выключаем и исключаем из зеркал.
+    for (const m of rimMeshes) {
+      try { m.setEnabled(false); m.visibility = 0; } catch (e) {}
+      m.metadata = Object.assign({}, m.metadata || {}, { mirror: false });
     }
   }
 
