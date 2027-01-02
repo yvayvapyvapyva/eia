@@ -22,7 +22,7 @@ window.CAR_MODEL = {
     length: 4.359, width: 1.733, height: 1.517,
     wheelbase: 2.634, trackFront: 1.497, trackRear: 1.486,
     tire: '185/65 R15', wheelRadius: 0.31075, tireWidth: 0.185,
-    turnDiameter: 10.0,
+    turnDiameter: 10.5,
   },
   // Кузов приподнят относительно колёс на 6 см (см. index.html)
   rideRaise: 0.06,
@@ -76,6 +76,6 @@ window.CAR_MODEL = {
     accel: 3.5,
     reverseAccel: 3.5,
     brake: 24,
-    turnDiameter: 10.0,     // диаметр разворота по внешней кромке, м
+    turnDiameter: 10.5,     // диаметр разворота по внешней кромке, м
   },
 };
