@@ -161,6 +161,20 @@
             transform: scale(1.16); z-index: 3;
         }
         .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { display: none; }
+        .detail-actions { margin-top: 10px; display: flex; gap: 6px; }
+        .detail-mark-btn {
+            flex: 1 1 auto; min-height: 38px; padding: 0 10px; border-radius: 10px;
+            border: 1px solid rgba(31, 157, 85, 0.45); background: var(--green-soft); color: var(--green);
+            font-size: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+        }
+        .detail-mark-btn:active { transform: scale(0.98); }
+        .detail-mark-btn.uncheck { border-color: var(--border); background: var(--panel-2); color: var(--text); }
+        .viewer-toast {
+            position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+            z-index: 30; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 12px;
+            background: rgba(17, 24, 39, 0.92); color: #fff; font-size: 12px; font-weight: 700;
+            line-height: 1.35; text-align: center; box-shadow: 0 6px 22px rgba(0,0,0,0.3);
+        }
         @media (max-width: 760px) {
             .app { grid-template-columns: 1fr; grid-template-rows: 55vh minmax(0, 1fr); }
             .map-area { grid-row: 1; }
@@ -215,6 +229,7 @@
         <div class="detail" id="detail" hidden></div>
     </main>
 </div>
+<div class="viewer-toast" id="viewerToast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="mapEngine.js"></script>
 <script>
@@ -229,7 +244,9 @@
         markers: [],
         visibleSigns: [],
         selectedId: null,
-        bounds: null
+        bounds: null,
+        canSave: false,
+        toastTimer: null
     };
 
     var els = {
@@ -243,8 +260,75 @@
         detail: document.getElementById('detail'),
         loading: document.getElementById('loading'),
         fitBtn: document.getElementById('fitBtn'),
-        exportBtn: document.getElementById('exportBtn')
+        exportBtn: document.getElementById('exportBtn'),
+        toast: document.getElementById('viewerToast')
     };
+
+    function showToast(text, duration) {
+        if (!els.toast) return;
+        els.toast.textContent = text;
+        els.toast.hidden = false;
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () {
+            els.toast.hidden = true;
+            state.toastTimer = null;
+        }, duration || 3000);
+    }
+
+    function downloadSignsJson() {
+        var text = JSON.stringify(state.data, null, 2) + '\n';
+        var blob = new Blob([text], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'signs.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+    }
+
+    async function persistSignsToServer() {
+        state.data.updatedAt = new Date().toISOString();
+        if (state.canSave) {
+            try {
+                var res = await fetch('api/signs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(state.data)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return true;
+            } catch (e) {
+                state.canSave = false;
+            }
+        }
+        downloadSignsJson();
+        return false;
+    }
+
+    async function toggleSignChecked(sign) {
+        if (!sign) return;
+        var next = sign.status === 'checked' ? 'needs-check' : 'checked';
+        sign.status = next;
+        if (next === 'checked' && sign.source !== 'pad-existing') {
+            sign.checkedAt = new Date().toISOString();
+        } else if (next !== 'checked') {
+            delete sign.checkedAt;
+        }
+        updateStats();
+        state.visibleSigns = getFilteredSigns();
+        renderList();
+        renderMarkers();
+        renderDetail(sign);
+        syncSelectedMarker();
+        var saved = await persistSignsToServer();
+        if (saved) {
+            showToast(next === 'checked' ? 'Знак отмечен проверенным — signs.json сохранён' : 'Отметка снята — знак снова требует проверки');
+        } else {
+            showToast('Сервер сохранения недоступен: скачан обновлённый signs.json — замените им файл в папке', 5000);
+        }
+    }
 
     function signTitle(sign) {
         var item = state.catalog[sign.code];
@@ -546,6 +630,7 @@
 
         var grid = document.createElement('div');
         grid.className = 'detail-grid';
+        addDetailRow(grid, 'ID', sign.id || '—');
         addDetailRow(grid, 'Улица', sign.street || '—', true);
         addDetailRow(grid, 'Координаты', Number(sign.lat).toFixed(6) + ', ' + Number(sign.lon).toFixed(6), true);
         addDetailRow(grid, 'Направление', (sign.heading != null ? Math.round(Number(sign.heading)) + '°' : '—'));
@@ -554,6 +639,19 @@
         addDetailRow(grid, 'Источник', sign.source === 'pad-existing' ? 'слой PAD (импорт)' : (sign.source || '—'));
         addDetailRow(grid, 'Комментарий', sign.comment || '—', true);
         els.detail.appendChild(grid);
+
+        var actions = document.createElement('div');
+        actions.className = 'detail-actions';
+        var markBtn = document.createElement('button');
+        markBtn.type = 'button';
+        var isChecked = sign.status === 'checked';
+        markBtn.className = 'detail-mark-btn' + (isChecked ? ' uncheck' : '');
+        markBtn.textContent = isChecked ? 'Снять отметку «Проверено»' : 'Отметить проверенным';
+        markBtn.addEventListener('click', function () {
+            toggleSignChecked(sign);
+        });
+        actions.appendChild(markBtn);
+        els.detail.appendChild(actions);
     }
 
     function selectSign(id, focusMap) {
@@ -692,9 +790,20 @@
         setTimeout(fitDistrict, 350);
     }
 
+    async function checkEditorServer() {
+        try {
+            var res = await fetch('api/ping', { cache: 'no-store' });
+            var json = await res.json();
+            state.canSave = !!(res.ok && json && json.ok);
+        } catch (e) {
+            state.canSave = false;
+        }
+    }
+
     async function init() {
         try {
             await loadData();
+            await checkEditorServer();
             updateStats();
             buildStreetFilter();
             els.search.addEventListener('input', updateVisible);
