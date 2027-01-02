@@ -4,6 +4,7 @@ window.CAR_MODEL = {
   fileBytes: 15964576,
   wheels: { node: '^wheel', minR: 0.2 },
   rideRaise: 0,
+  cabinNight: 1,
   // Руль — отдельный меш с запечённым наклоном колонки; пивот создаётся в рантайме.
   steering: { pivot: '^__no_steering_pivot__$', mesh: 'creta_steering_wheel', axisVec: [0, 0.474, 0.881], centerVec: [0.3563, 0.9961, -0.3648], turns: 1.5 },
   // Поворотники — примитивы с материалами creta_l/creta_r в фарах, фонарях и зеркалах.

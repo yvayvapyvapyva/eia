@@ -4,6 +4,7 @@ window.CAR_MODEL = {
   fileBytes: 16427692,
   wheels: { node: '^wheel', minR: 0.2 },
   rideRaise: 0,
+  cabinNight: 4,
   // Готового пивота в модели нет — рантайм создаст его по центру руля;
   // axisVec — ось наклона рулевой колонки в осях кузова.
   steering: { pivot: '^__no_steering_pivot__$', mesh: 'bbmgranta_steer', axisVec: [0, 0.368, 0.93], turns: 1.5 },

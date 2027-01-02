@@ -946,9 +946,12 @@ function applyCockpitNightLighting() {
   }
   if (cockpit) {
     cabin.setEnabled(true);
-    // днём — яркий тёплый свет, ночью — приглушённая холодная подсветка:
-    // салон и приборы читаются, но потолок и панель не светятся как днём
-    cabin.intensity = dark ? 0.1 : 0.85;
+    // Днём — яркий тёплый свет. Ночью — из cfg модели (cabinNight): у тёмных
+    // салонов Гранты/X55 нужна большая яркость, у светлого Стандарта меньше,
+    // иначе потолок пересвечивается. По умолчанию 1.0.
+    const nightI = (typeof CAR_MODEL !== "undefined" && CAR_MODEL && Number.isFinite(+CAR_MODEL.cabinNight))
+      ? Math.max(0, +CAR_MODEL.cabinNight) : 1.0;
+    cabin.intensity = dark ? nightI : 0.85;
   } else {
     cabin.intensity = 0;
     cabin.setEnabled(false);
@@ -985,7 +988,7 @@ function setTimeOfDay(mode, save) {
     lm.emissiveIntensity = night ? 4.0 : 1;
   }
   // Свет салона и ночные исключения для кузова (днём тёплый, ночью темно).
-  cabin.diffuse = night ? new BABYLON.Color3(0.55, 0.65, 0.85) : new BABYLON.Color3(1, 0.96, 0.9);
+  cabin.diffuse = night ? new BABYLON.Color3(0.72, 0.78, 0.94) : new BABYLON.Color3(1, 0.96, 0.9);
   applyCockpitNightLighting();
   for (const l of lampLights) {
     l.setEnabled(night);
@@ -1305,7 +1308,7 @@ function applyCamMode() {
   scene.activeCamera = m === 1 ? cockpit : cam;
   if (m === 2) { cam.attachControl(canvas, true); cam.inputs.attachedToElement = true; }
   else { cam.detachControl(true); cam.inputs.attachedToElement = false; }
-  // Салон освещён только изнутри (днём). Ночью в салоне свет выключен,
+  // Салон освещён только изнутри. Ночью яркость задаётся cabinNight в cfg,
   // а фонари/луна не светят на кузов изнутри — см. applyCockpitNightLighting.
   applyCockpitNightLighting();
   setTwoSided(m === 1);
@@ -2373,6 +2376,7 @@ const preModelMeshes = new Set(scene.meshes);
 // Значения один в один как в auto/car.cfg.js; конфиг их перекрывает.
 const DEFAULT_MODEL = {
   fileBytes: 8314748,
+  cabinNight: 0.35,
   wheels: { node: '^wheel', minR: 0.2 },
   steering: { pivot: 'steeringwheel', mesh: 'steeringwheel', axis: 'Y', turns: 1.5 },
   indicators: { pattern: 'indicator', sideByPosition: true, xEps: 0.05 },
