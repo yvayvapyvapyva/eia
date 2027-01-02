@@ -521,9 +521,11 @@ function tickMirrors() {
   // не уходит за край текстуры. На широком экране множитель 1 — как было.
   {
     const asp = mirrorAspect() || 1;
-    const need = Math.tan(MIRROR_VIEW_DEG * Math.PI / 360) * MIRROR_FOV_MARGIN / Math.min(1, asp);
-    const want = Math.min(140 * Math.PI / 180, Math.max(15 * Math.PI / 180, 2 * Math.atan(need)));
-    for (const e of mirrorEntries) if (Math.abs(e.cam.fov - want) > 1e-4) e.cam.fov = want;
+    for (const e of mirrorEntries) {
+      const need = Math.tan(mirrorEntryViewDeg(e) * Math.PI / 360) * MIRROR_FOV_MARGIN / Math.min(1, asp);
+      const want = Math.min(140 * Math.PI / 180, Math.max(15 * Math.PI / 180, 2 * Math.atan(need)));
+      if (Math.abs(e.cam.fov - want) > 1e-4) e.cam.fov = want;
+    }
   }
   for (const e of mirrorEntries) {
     // точка стекла и направление — константы кузова: в мир одним преобразованием.
@@ -781,12 +783,22 @@ function recreateMirrorTex() {
 // развёртки шейдера: tan(V/2) = spread·tan α; FOV = V × запас.
 // Это базовый FOV под широкий экран; под узкий tickMirrors расширяет его
 // ещё на 1/min(1,aspect), иначе шейдер уходит за [0,1] и clamp тянет край.
+// Салонное зеркало шире боковых: в него должно влезать больше заднего
+// обзора (как в широкоугольном зеркале), при том же ползунке «Обзор».
+const MIRROR_INTERIOR_VIEW_K = 1.75;
+const MIRROR_INTERIOR_VIEW_MAX = 72;
+function mirrorEntryViewDeg(e) {
+  const v = (e && e.side === "interior")
+    ? Math.min(MIRROR_INTERIOR_VIEW_MAX, MIRROR_VIEW_DEG * MIRROR_INTERIOR_VIEW_K)
+    : MIRROR_VIEW_DEG;
+  return v;
+}
 function applyMirrorView() {
-  const halfV = MIRROR_VIEW_DEG * Math.PI / 360;
-  const tanHalfV = Math.tan(halfV);
-  const fov = Math.min(140 * Math.PI / 180, Math.max(15 * Math.PI / 180,
-    2 * Math.atan(tanHalfV * MIRROR_FOV_MARGIN)));
   for (const e of mirrorEntries) {
+    const halfV = mirrorEntryViewDeg(e) * Math.PI / 360;
+    const tanHalfV = Math.tan(halfV);
+    const fov = Math.min(140 * Math.PI / 180, Math.max(15 * Math.PI / 180,
+      2 * Math.atan(tanHalfV * MIRROR_FOV_MARGIN)));
     const alpha = Math.atan((e.glassHalf || 0.09) / MIRROR_CAM_OFFSET);
     const spread = tanHalfV / Math.tan(alpha);
     e.cam.fov = fov;
