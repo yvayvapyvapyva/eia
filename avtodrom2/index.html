@@ -2403,6 +2403,7 @@ const DEFAULT_MODEL = {
   doors: 'door_',
   excludeWidth: 'wheel|mirror|slipstream|exhaust',
   excludeBody: 'wheel|mirror|slipstream|exhaust|steering',
+  spec: {},
   physics: { maxSpeedKmh: 10, accel: 3.5, reverseAccel: 3.5, brake: 24, turnDiameter: 10.5 },
 };
 let CAR_MODEL = null;   // итог: defaults + .cfg.js (см. applyModelConfig)
@@ -2413,7 +2414,7 @@ const rx = (s) => new RegExp(s, "i");   // patterns конфига — стро�
 function applyModelConfig() {
   const ext = (typeof window.CAR_MODEL === "object" && window.CAR_MODEL) || {};
   const m = Object.assign({}, DEFAULT_MODEL, ext);
-  for (const k of ["wheels", "steering", "indicators", "plates", "physics"]) {
+  for (const k of ["wheels", "steering", "indicators", "plates", "physics", "spec"]) {
     m[k] = Object.assign({}, DEFAULT_MODEL[k], ext[k] || {});
   }
   CAR_MODEL = m;
@@ -2423,6 +2424,9 @@ function applyModelConfig() {
   for (const k of ["accel", "reverseAccel", "brake", "turnDiameter", "grip", "track"]) {
     if (isFinite(ph[k])) CAR[k] = ph[k];
   }
+  const sp = m.spec || {};
+  if (isFinite(sp.turnDiameter)) CAR.turnDiameter = sp.turnDiameter;
+  if (isFinite(sp.trackFront) && isFinite(sp.trackRear)) CAR.track = (sp.trackFront + sp.trackRear) / 2;
   if (m.steering && isFinite(m.steering.turns)) CAR.steerWheelTurns = m.steering.turns;
   try {
     const kmh = Math.round(CAR.maxSpeed * 3.6);
@@ -2987,9 +2991,25 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
       CAR.bodyCz = (z0 + z1) / 2;
       CAR.halfW = Math.max(Math.abs(x0 - CAR.bodyCx), Math.abs(x1 - CAR.bodyCx));
       CAR.halfL = Math.max(Math.abs(z0 - CAR.bodyCz), Math.abs(z1 - CAR.bodyCz));
-      // CAR.width/CAR.length НЕ трогаем: по ним считается turnRadius и maxSteer,
-      // то есть настроенное руление. Для конусов используем отдельные поля выше.
     }
+  }
+  // Реальные паспортные характеристики модели из cfg (spec): длина, ширина,
+  // база, колея, радиус колёс. Сами 3D-модели отмасштабированы под них, а эти
+  // значения задают точные физические габариты, клиренс и параметры разворота.
+  {
+    const sp = (CAR_MODEL && CAR_MODEL.spec) || {};
+    if (isFinite(sp.width)) {
+      CAR.width = sp.width;
+      CAR.halfW = sp.width / 2;
+    }
+    if (isFinite(sp.length)) {
+      CAR.length = sp.length;
+      CAR.halfL = sp.length / 2;
+    }
+    if (isFinite(sp.wheelbase)) CAR.wheelbase = sp.wheelbase;
+    if (isFinite(sp.wheelRadius)) CAR.wheelR = sp.wheelRadius;
+    if (isFinite(sp.trackFront) && isFinite(sp.trackRear)) CAR.track = (sp.trackFront + sp.trackRear) / 2;
+    if (isFinite(sp.turnDiameter)) CAR.turnDiameter = sp.turnDiameter;
   }
   CAR.turnRadius = (CAR.turnDiameter - CAR.width) / 2;
   CAR.maxSteer = Math.atan(CAR.wheelbase / CAR.turnRadius);
