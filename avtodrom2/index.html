@@ -38,6 +38,17 @@
   #fill { height:100%; width:0%; background:var(--acc); transition:width .2s; }
   #msg { margin-top:10px; color:var(--dim); font-size:12px; }
   #err { color:#ff6b6b; }
+  /* Компактный чип догрузки машины внизу экрана: показывается уже поверх
+     автодрома, чтобы не закрывать его полноэкранным лоадером. */
+  #loadChip{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9;
+    min-width:190px;max-width:88vw;padding:8px 14px;border-radius:12px;text-align:center;
+    color:#fff;font-size:12.5px;font-weight:600;line-height:1.35;
+    background:rgba(10,14,20,.58);border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 4px 16px rgba(0,0,0,.32);pointer-events:none;}
+  #loadChip[hidden]{display:none;}
+  #loadChip.err{pointer-events:auto;cursor:pointer;border-color:#ff6b6b;color:#ffb3b3;}
+  #loadChip .bar{height:3px;margin-top:6px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden;}
+  #loadChip .bar i{display:block;height:100%;width:0%;background:var(--acc);transition:width .2s;}
 
   
 
@@ -229,6 +240,19 @@
 body.playback-active #driveCtrl{display:none !important}
 body.playback-active #gearBtn,body.playback-active #recBtn,body.playback-active #exBtn,body.playback-active #timeBtn{display:none !important}
 body.edit-active #driveCtrl{display:none !important}
+/* Пока грузится модель — на экране только автодром с облётом и чип загрузки:
+   HUD, кнопки и тач-управление полностью скрыты, канвас не ловит жесты. */
+body.model-loading #hud,
+body.model-loading #gearBtn,
+body.model-loading #timeBtn,
+body.model-loading #recBtn,
+body.model-loading #exBtn,
+body.model-loading #driveCtrl,
+body.model-loading #playbackUI,
+body.model-loading #replayMsg,
+body.model-loading #turnHud,
+body.model-loading #toast{display:none !important;}
+body.model-loading #view{pointer-events:none;}
 /* Оверлей текстовых сообщений реплея (и воспроизведение, и предпросмотр в редакторе) */
 #replayMsg{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px) + var(--tg-top));transform:translateX(-50%);z-index:6;pointer-events:none;
   max-width:min(540px,92vw);width:min(540px,92vw);text-align:center;font-size:15px;font-weight:600;line-height:1.35;color:#fff;
@@ -301,7 +325,7 @@ body.edit-active #driveCtrl{display:none !important}
 @keyframes spinRot{to{transform:rotate(360deg);}}
 </style>
 </head>
-<body>
+<body class="model-loading">
 <canvas id="view"></canvas>
 
 <div id="hud">
@@ -315,6 +339,10 @@ body.edit-active #driveCtrl{display:none !important}
     <div id="track"><div id="fill"></div></div>
     <div id="msg"></div>
   </div>
+</div>
+<div id="loadChip" hidden>
+  <div id="loadChipMsg">Загрузка автомобиля… 0%</div>
+  <div class="bar"><i id="loadChipFill"></i></div>
 </div>
 
 <button id="gearBtn" aria-label="Информация" title="Информация">?</button>
@@ -624,6 +652,10 @@ const ENV_URL = "vendor/environmentSpecular.env";
 if (BABYLON.MeshoptCompression && BABYLON.MeshoptCompression.Configuration) {
   BABYLON.MeshoptCompression.Configuration.decoder = { url: "vendor/meshopt_decoder.js" };
 }
+// Свой лоадер/чип загрузки: встроенную заставку Babylon (большой логотип)
+// отключаем, иначе она перекрывает уже показанный автодром во время
+// фоновой догрузки модели.
+try { BABYLON.SceneLoader.ShowLoadingScreen = false; } catch (e) {}
 
 // Пределы зума. Объявлены до создания камеры: ниже они сразу идут в
 // lowerRadiusLimit, а обращение к const до инициализации уронило бы страницу.
@@ -909,7 +941,7 @@ if (timeDayBtn) timeDayBtn.addEventListener("click", () => setTimeOfDay("day"));
 if (timeNightBtn) timeNightBtn.addEventListener("click", () => setTimeOfDay("night"));
 if (timeBtn) timeBtn.addEventListener("click", () => setTimeOfDay(timeOfDay === "night" ? "day" : "night"));
 addEventListener("keydown", (e) => {
-  if (e.repeat) return;
+  if (e.repeat || !ready) return;
   const t = e.target;
   if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
   if (t && t.closest && t.closest("#replayEditWin")) return;
@@ -933,10 +965,94 @@ const fill = document.getElementById("fill");
 const msg = document.getElementById("msg");
 const loader = document.getElementById("loader");
 const spdEl = document.getElementById("spd");
+const loadChip = document.getElementById("loadChip");
+const loadChipMsg = document.getElementById("loadChipMsg");
+const loadChipFill = document.getElementById("loadChipFill");
+let loadPct = 0;
+let loadChipError = false;
 
+// Прогресс загрузки автомобиля: обновляет и полноэкранный лоадер (пока
+// строится сцена/карта), и компактный чип внизу, который остаётся поверх
+// уже показанного автодрома.
+function setLoadProgress(pct, text) {
+  const p = Math.max(0, Math.min(100, +pct || 0));
+  loadPct = p;
+  if (fill) fill.style.width = p.toFixed(1) + "%";
+  if (msg) msg.textContent = Math.round(p) + "%";
+  if (loadChipError) return;
+  if (loadChipFill) loadChipFill.style.width = p.toFixed(1) + "%";
+  if (loadChipMsg && text) loadChipMsg.textContent = text;
+}
+function showLoadChip(text) {
+  if (!loadChip) return;
+  loadChipError = false;
+  loadChip.classList.remove("err");
+  loadChip.hidden = false;
+  if (loadChipMsg) loadChipMsg.textContent = text || ("Загрузка автомобиля… " + Math.round(loadPct) + "%");
+}
+function hideLoadChip() {
+  if (loadChip) loadChip.hidden = true;
+}
+if (loadChip) {
+  loadChip.addEventListener("click", () => {
+    if (loadChipError) { try { location.reload(); } catch (e) {} }
+  });
+}
 
 let meshes = [];
 let ready = false;
+// Пока модель догружается, на экране уже показан автодром с медленным
+// облётом камеры. Кадры облёта крутятся в render loop, пока ready === false.
+const FLYOVER = {
+  target: new BABYLON.Vector3(24, 1.4, 8),
+  radius: 54,
+  beta: 1.02,
+  alpha: -0.8,
+  speed: 0.075,
+};
+let autodromReady = false;
+let flyoverActive = false;
+let flyoverAlpha = FLYOVER.alpha;
+
+function startFlyover() {
+  if (flyoverActive) return;
+  flyoverActive = true;
+  flyoverAlpha = FLYOVER.alpha;
+  try { cam.detachControl(true); } catch (e) {}
+  cam.alpha = flyoverAlpha;
+  cam.beta = FLYOVER.beta;
+  cam.radius = FLYOVER.radius;
+  cam.target.copyFrom(FLYOVER.target);
+}
+function tickFlyover(dt) {
+  if (!flyoverActive) return;
+  flyoverAlpha += dt * FLYOVER.speed;
+  cam.alpha = flyoverAlpha;
+  cam.beta = FLYOVER.beta;
+  cam.radius = FLYOVER.radius;
+  cam.target.copyFrom(FLYOVER.target);
+}
+// Вызывается из scenery.js, когда карта и антураж уже построены. Прячем
+// полноэкранный лоадер и показываем автодром; модель догружается в фоне.
+function onAutodromReady() {
+  if (autodromReady) return;
+  autodromReady = true;
+  if (ready) {
+    loader.classList.add("hide");
+    hideLoadChip();
+    document.body.classList.remove("model-loading");
+    return;
+  }
+  startFlyover();
+  // Ждём два кадра, чтобы первый кадр автодрома точно ушёл в canvas до
+  // исчезновения лоадера (без мигания пустым экраном).
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (ready) return;
+    loader.classList.add("hide");
+    if (!loadChipError) showLoadChip();
+  }));
+}
+window.onAutodromReady = onAutodromReady;
 
 // ===================== вождение =====================
 // Модель: вперёд −Z, вверх +Y, +X — левая сторона, ось колёс X.
@@ -1012,6 +1128,7 @@ const CONTROL_KEYS = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown",
 addEventListener("keydown", (e) => {
   // Ввод в поля (текст сообщения редактора и т.п.) — не перехватываем:
   // иначе preventDefault ниже съедает пробел/WASD/стрелки при наборе текста.
+  if (!ready) return;
   const t = e.target;
   if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
   // Фокус на панели редактора реплея — все игровые хоткеи молчат
@@ -1132,6 +1249,7 @@ function applyCamMode() {
 }
 
 function toggleCam() {
+  if (!ready || !cockpit) return;
   // Ходим только по «следом» и «салон».
   CAR.mode = CAR.mode === 1 ? 0 : 1;
   applyCamMode();
@@ -2106,10 +2224,10 @@ const rimPromise = BABYLON.SceneLoader.ImportMeshAsync("", "auto/", "wheel.glb",
 BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   (ev) => {
     const pct = Math.min(100, (ev.loaded || 0) / MODEL_BYTES * 100);
-    fill.style.width = pct.toFixed(1) + "%";
-    msg.textContent = Math.round(pct) + "%";
+    setLoadProgress(pct, "Загрузка автомобиля… " + Math.round(pct) + "%");
   }
 ).then(async () => {
+  setLoadProgress(100, "Подготовка автомобиля…");
   const rimRes = await rimPromise;
   const rimMeshes = rimRes ? rimRes.meshes : [];
   const rimMeshSet = new Set(rimMeshes);
@@ -2664,18 +2782,31 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
 
   cam.lowerRadiusLimit = CAM_DIST_MIN;
   cam.upperRadiusLimit = CAM_DIST_MAX;
-  cam.alpha = CAR.yaw + Math.PI / 2;
-  cam.beta = CAR.camPitch;
-  // интро при запуске: старт со 120 м / 1°, глайд 5 с до 20 м / 30°
-  cam.radius = CAM_DIST_MAX;
-  CAR.camDist = 20;
-  cam.beta = INTRO_BETA_FROM;
-  CAR.camPitch = INTRO_BETA_TO;
-  camIntro = true;
-  camIntroBeta = true;
-  camIntroT0 = performance.now();
-  camTarget.set(0, CAR.lift + 0.75, 0);
-  cam.target.copyFrom(camTarget);
+  if (flyoverActive) {
+    // Автодром уже показывался с облётом: не перескакиваем в старое интро
+    // сверху, а оставляем камеру на месте и плавно уводим её к машине —
+    // drive() в режиме 0 сам сгладит alpha/beta/radius/target.
+    flyoverActive = false;
+    CAR.camDist = CAM_DEFAULT_DIST;
+    CAR.camPitch = CAM_DEFAULT_PITCH;
+    CAR.camYaw = 0;
+    camTarget.copyFrom(cam.target);
+    camIntro = false;
+    camIntroBeta = false;
+  } else {
+    cam.alpha = CAR.yaw + Math.PI / 2;
+    cam.beta = CAR.camPitch;
+    // интро при запуске: старт со 120 м / 1°, глайд 5 с до 20 м / 30°
+    cam.radius = CAM_DIST_MAX;
+    CAR.camDist = 20;
+    cam.beta = INTRO_BETA_FROM;
+    CAR.camPitch = INTRO_BETA_TO;
+    camIntro = true;
+    camIntroBeta = true;
+    camIntroT0 = performance.now();
+    camTarget.set(0, CAR.lift + 0.75, 0);
+    cam.target.copyFrom(camTarget);
+  }
   if (typeof setupMirrors === "function") setupMirrors({ root: CAR.root, meshes });
   initPostFx();
   applyCamMode();
@@ -2688,19 +2819,43 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     }
   }
 
+  // Прогрев салона и зеркал заранее, пока виден чип «Подготовка…»:
+  // первый вход в салон включает свет cabin (меняет число источников),
+  // переводит материалы на двусторонние и впервые подключает RTT зеркал —
+  // без прогрева всё это компилируется синхронно и даёт лаг при переключении.
+  // Рендерим один скрытый кадр салона с зеркалами и возвращаем внешний вид:
+  // браузер покажет только следующий обычный кадр (лоадер/чип перекрывают).
+  try {
+    const warmMode = CAR.mode;
+    CAR.mode = 1;
+    applyCamMode();
+    scene.render();
+    scene.render();
+    CAR.mode = warmMode;
+    applyCamMode();
+    scene.render();
+  } catch (e) {
+    console.warn("cockpit warmup:", e);
+  }
+
   ready = true;
   scene.skipPointerMovePicking = true;
   fill.style.width = "100%";
   msg.textContent = "готово";
-  setTimeout(() => loader.classList.add("hide"), 250);
-  // Прогрев двустороннего варианта шейдеров в фоне: первое переключение
-  // в салон иначе компилирует их синхронно и подвешивает главный поток.
-  // Не блокируем загрузку — компиляция идёт по одному материалу за кадр.
-  setTimeout(() => { try { prewarmCockpitShaders(); } catch (e) {} }, 600);
+  hideLoadChip();
+  loader.classList.add("hide");
+  document.body.classList.remove("model-loading");
+  CAR.idle = performance.now();
 }).catch((e) => {
   console.error(e);
   msg.innerHTML = '<span id="err">ошибка загрузки: ' + (e && e.message ? e.message : e) + "</span>";
   fill.style.background = "#ff6b6b";
+  loadChipError = true;
+  if (loadChip) {
+    loadChip.hidden = false;
+    loadChip.classList.add("err");
+    if (loadChipMsg) loadChipMsg.textContent = "Ошибка загрузки автомобиля. Нажмите, чтобы повторить";
+  }
 });
 }   // конец startModelLoad
 
@@ -2776,6 +2931,7 @@ engine.runRenderLoop(() => {
   const rawDt = (now - last) / 1000;
   const dt = Math.min(rawDt, 0.05);
   last = now;
+  if (!ready) tickFlyover(Math.min(rawDt, 0.05));
   if (ready) {
     // Реплей кинематический: часы у него стенные (rawDt), физика не считается —
     // фиксированный шаг больше не нужен, drive сам разберёт режимы.

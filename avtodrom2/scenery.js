@@ -269,3 +269,8 @@
     }
   }
 })();
+
+// Карта и антураж готовы — можно показать автодром, не дожидаясь модели.
+if (typeof window !== 'undefined' && typeof window.onAutodromReady === 'function') {
+  try { window.onAutodromReady(); } catch (e) {}
+}
