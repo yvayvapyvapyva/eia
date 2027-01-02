@@ -16,7 +16,7 @@ window.CAR_MODEL = {
   cabinNight: 0.35,
 
   // Размер .glb в байтах — для шкалы прогресса загрузки.
-  fileBytes: 8329144,
+  fileBytes: 8329148,
 
   spec: {
     length: 4.359, width: 1.733, height: 1.517,
