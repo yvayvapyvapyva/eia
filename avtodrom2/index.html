@@ -1114,6 +1114,9 @@ const CAR = {
   steerWheelTurns: 1.5, // оборотов руля на полный отворот колёс в каждую сторону
   v: 0,            // м/с, + = вперёд
   bodyRoll: 0,     // крен кузова в повороте, рад (визуальный эффект подвески)
+  bodyPitch: 0,    // клевок/приседание кузова при торможении/разгоне, рад
+  bodyPitchVel: 0, // скорость изменения bodyPitch (пружина подвески)
+  bodyNode: null,  // узел только кузова (без колёс) для крена/клевка
   yaw: 0,          // рад, + = налево
   steer: 0,        // текущий угол поворота колёс, + = налево
   y: 0,            // высота опоры под кузовом, м (0 = ровная земля)
@@ -1635,6 +1638,11 @@ function resetCar() {
   if (!CAR.root) return;
   CAR.v = 0; CAR.yaw = 0; CAR.steer = 0;
   CAR.bodyRoll = 0;
+  CAR.bodyPitch = 0; CAR.bodyPitchVel = 0;
+  if (CAR.bodyNode) {
+    if (!CAR.bodyNode.rotationQuaternion) CAR.bodyNode.rotationQuaternion = new BABYLON.Quaternion();
+    CAR.bodyNode.rotationQuaternion.copyFrom(BABYLON.Quaternion.Identity());
+  }
   CAR.camSpeedN = 0; CAR.camLookAhead = 0; CAR.camTurnLead = 0;
   CAR.camDist = CAM_DEFAULT_DIST; CAR.camPitch = CAM_DEFAULT_PITCH; CAR.camYaw = 0;
   CAR.idle = performance.now();
@@ -1803,6 +1811,7 @@ const carRight = new BABYLON.Vector3(1, 0, 0);
 const carBack = new BABYLON.Vector3(0, 0, 1);
 const carQuat = new BABYLON.Quaternion();
 const bodyRollQ = new BABYLON.Quaternion();
+const bodyPitchQ = new BABYLON.Quaternion();
 const bodyTmpQ = new BABYLON.Quaternion();
 // gp — уклон вперёд, gq — уклон вбок: это те же pitch/roll, что в рабочем
 // проекте, только в виде наклона нормали вместо углов
@@ -1862,16 +1871,20 @@ function applySupport() {
   BABYLON.Vector3.CrossToRef(carUp, carBack, carRight);
   carRight.normalize();
   BABYLON.Quaternion.RotationQuaternionFromAxisToRef(carRight, carUp, carBack, carQuat);
-  // Визуальный крен подвески в повороте: локальный поворот вокруг
-  // продольной оси (Z) поверх опоры.
-  if (CAR.bodyRoll) {
-    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, -CAR.bodyRoll, bodyRollQ);
-    carQuat.multiplyToRef(bodyRollQ, bodyTmpQ);
-    carQuat.copyFrom(bodyTmpQ);
-  }
   p.y = CAR.y + CAR.lift;
   if (CAR.root.rotationQuaternion) CAR.root.rotationQuaternion.copyFrom(carQuat);
   else CAR.root.rotationQuaternion = carQuat.clone();
+
+  // Крен в повороте и клевок/приседание при торможении/разгоне — только
+  // кузов (CAR.bodyNode), колёса остаются на опоре и не наклоняются вместе с
+  // кузовом. Оси — локальные оси машины: X — продольная ось клевка, Z — крен.
+  if (CAR.bodyNode) {
+    if (!CAR.bodyNode.rotationQuaternion) CAR.bodyNode.rotationQuaternion = new BABYLON.Quaternion();
+    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.X, CAR.bodyPitch || 0, bodyPitchQ);
+    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, -(CAR.bodyRoll || 0), bodyRollQ);
+    bodyPitchQ.multiplyToRef(bodyRollQ, bodyTmpQ);
+    CAR.bodyNode.rotationQuaternion.copyFrom(bodyTmpQ);
+  }
 }
 
 function drive(dt, rawDt) {
@@ -1970,6 +1983,7 @@ const maxSteer = CAR.maxSteer;
   const ARCADE_BRAKE = 14;    // тормоз (S по ходу движения), м/с²
   // один шаг к цели темпом rate: приезжаем точно в цель, без недолёта
   const approach = (v, target, rate) => v + clamp(target - v, -rate * dt, rate * dt);
+  const vPrev = CAR.v;
   let targetSpeed = 0;
   const touchActive = Math.abs(touchThrottle) > 0.02;
 
@@ -2013,6 +2027,10 @@ const maxSteer = CAR.maxSteer;
 
   CAR.v = clamp(CAR.v, -CAR.maxReverse, CAR.maxSpeed);
 
+  // Продольное ускорение этого кадра — из него считается клевок/приседание
+  // кузова на подвеске. Ограничиваем на случай резкого удара об стену.
+  const longAcc = clamp(dt > 1e-4 ? (CAR.v - vPrev) / dt : 0, -16, 16);
+
   // траектория: модель велосипеда, ограниченная сцеплением (иначе на скорости
   // машину закручивает сильнее, чем шины держат — получается занос)
   let yawRate = (CAR.v / CAR.wheelbase) * Math.tan(CAR.steer);
@@ -2020,13 +2038,29 @@ const maxSteer = CAR.maxSteer;
   yawRate = clamp(yawRate, -cap, cap);
   CAR.yaw += yawRate * dt;
 
-  // Визуальный крен кузова в повороте (подвеска). Мягко сглажен и
-  // ограничен — на управление не влияет; при разгоне/торможении наклона нет.
+  // Визуальная физика подвески: крен в повороте + клевок носом при
+  // торможении / приседание при разгоне. На управление не влияет.
+  // Продольный наклон — пружина с демпфером: при торможении кузов кивает
+  // вперёд и мягко возвращается, при разгоне приседает назад.
   {
     const latAcc = CAR.v * yawRate;
     const rollTarget = clamp(latAcc * 0.006, -0.055, 0.055);
     const kb = 1 - Math.exp(-dt * 7);
     CAR.bodyRoll += (rollTarget - CAR.bodyRoll) * kb;
+
+    const pitchTarget = clamp(longAcc * 0.009, -0.045, 0.045);
+    const remDt = Math.min(dt, 0.05);
+    const steps = Math.max(1, Math.ceil(remDt * 120));
+    const h = remDt / steps;
+    for (let i = 0; i < steps; i++) {
+      const acc = (pitchTarget - CAR.bodyPitch) * 140 - CAR.bodyPitchVel * 22;
+      CAR.bodyPitchVel += acc * h;
+      CAR.bodyPitch += CAR.bodyPitchVel * h;
+    }
+    CAR.bodyPitch = clamp(CAR.bodyPitch, -0.06, 0.06);
+    if (Math.abs(CAR.bodyPitch) < 1e-5 && Math.abs(CAR.bodyPitchVel) < 1e-4) {
+      CAR.bodyPitch = 0; CAR.bodyPitchVel = 0;
+    }
   }
 
   // Авто-камера: с ростом скорости цель уходит вперёд (больше видно дороги),
@@ -2440,6 +2474,29 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
       if (/^(hub_|suspension_)/i.test(c.name || "")) continue; // остаются у колёс
       c.position.y += RIDE_RAISE;
     }
+    // Собираем весь кузов (без колёс, ступиц и подвески) в отдельный узел
+    // под CAR.root: он позволяет наклонять/клевать только кузов, оставляя
+    // колёса расти на опоре. Локальные оси bodyNode совпадают с осями кузова.
+    try {
+      const bodyNode = new BABYLON.TransformNode("carBody", scene);
+      bodyNode.parent = CAR.root;
+      bodyNode.computeWorldMatrix(true);
+      CAR.root.computeWorldMatrix(true);
+      const invBody = bodyNode.getWorldMatrix().clone().invert();
+      for (const c of [...modelRoot.getChildren()]) {
+        if (!c || wheelNodes.has(c)) continue;
+        if (/^(hub_|suspension_)/i.test(c.name || "")) continue;
+        c.computeWorldMatrix(true);
+        const local = c.getWorldMatrix().clone().multiply(invBody);
+        const q = new BABYLON.Quaternion();
+        local.decompose(c.scaling, q, c.position);
+        if (c.rotationQuaternion) c.rotationQuaternion.copyFrom(q);
+        else c.rotationQuaternion = q;
+        c.parent = bodyNode;
+        c.computeWorldMatrix(true);
+      }
+      CAR.bodyNode = bodyNode;
+    } catch (e) { console.warn("carBody node:", e); }
   }
 
   // Текстура шины: материал siyah.002 раньше сэмплировал один пиксель старой

@@ -342,6 +342,13 @@ function mirrorStateSig() {
     + "|" + mirrorAspect().toFixed(3)
     // смена дня/ночи меняет свет и фон — зеркала должны перерисоваться
     + "|" + (typeof timeOfDay !== "undefined" ? timeOfDay : "day");
+  // Наклон кузова (клевок/крен) меняет положение дверей и стёкол в зеркалах:
+  // пока подвеска качается, RTT должен обновляться каждый кадр без паузы.
+  try {
+    if (typeof CAR !== "undefined" && CAR) {
+      s += "|" + ((CAR.bodyPitch || 0).toFixed(5)) + "," + ((CAR.bodyRoll || 0).toFixed(5));
+    }
+  } catch (e) {}
   try { s += "|" + ((typeof xrayOn !== "undefined" && xrayOn) ? 1 : 0); } catch (e) {}
   s += "|" + scene.meshes.length;
   for (const e of mirrorEntries) s += "|" + e.yaw.toFixed(4) + "," + e.pitch.toFixed(4);
@@ -387,9 +394,15 @@ function tickMirrors() {
     }
   }
   const root = CAR.root;
-  // матрица корня пересчитывается при отрисовке, а мы читаем её до scene.render()
+  // Камера зеркала и матрица отражения считаются от узла кузова (bodyNode):
+  // он наклоняется при разгоне/торможении и в поворотах, поэтому отражение
+  // дверей/стёкол и направление взгляда совпадают с кузовом в этом же кадре.
   root.computeWorldMatrix(true);
-  const wm = root.getWorldMatrix();
+  let wm = root.getWorldMatrix();
+  if (CAR.bodyNode) {
+    CAR.bodyNode.computeWorldMatrix(true);
+    wm = CAR.bodyNode.getWorldMatrix();
+  }
   // Узкий экран: горизонталь зеркальных камер ужата аспектом, фиксированного
   // запаса не хватает на любой аспект. Расширяем FOV на 1/min(1,aspect) —
   // тогда покрытие по горизонтали всегда как у базового, и выборка шейдера
