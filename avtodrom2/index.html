@@ -2047,7 +2047,7 @@ const maxSteer = CAR.maxSteer;
   // вперёд и мягко возвращается, при разгоне приседает назад.
   {
     const latAcc = CAR.v * yawRate;
-    const rollTarget = clamp(latAcc * 0.006, -0.055, 0.055);
+    const rollTarget = clamp(latAcc * 0.003, -0.0275, 0.0275);
     const kb = 1 - Math.exp(-dt * 7);
     CAR.bodyRoll += (rollTarget - CAR.bodyRoll) * kb;
 
