@@ -2194,6 +2194,38 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   if (zMax > 0) CAR.rearZ = zMax;
   for (const w of CAR.wheels) w.front = w.node.getAbsolutePosition().z < (zMin + zMax) / 2;
 
+  // Полностью убираем блики/засветы на колёсах: при вращении колеса острые
+  // блики от солнца/окружения «катались» по шине и выглядели как светлый
+  // участок, вращающийся вместе с колесом. Материалы колёс клонируем
+  // (crp1 общий с днищем — его не трогаем) и делаем полностью матовыми:
+  // только диффузный свет и текстура, без спекуляра и отражений окружения.
+  {
+    const wheelMatte = new Map();
+    for (const w of CAR.wheels) {
+      for (const m of w.spin.getChildMeshes(false)) {
+        const src = m.material;
+        if (!src || Array.isArray(src)) continue;
+        let mat = wheelMatte.get(src);
+        if (!mat) {
+          mat = src.clone(src.name + "_wheelMatte");
+          if (mat) {
+            if ("metallic" in mat) mat.metallic = 0;
+            if ("roughness" in mat) mat.roughness = 1;
+            if ("environmentIntensity" in mat) mat.environmentIntensity = 0;
+            if ("specularIntensity" in mat) mat.specularIntensity = 0;
+            if ("metallicF0Factor" in mat) mat.metallicF0Factor = 0;
+            if ("useRoughnessFromMetallicTextureGreen" in mat) mat.useRoughnessFromMetallicTextureGreen = false;
+            if ("useMetallnessFromMetallicTextureBlue" in mat) mat.useMetallnessFromMetallicTextureBlue = false;
+            if ("specularColor" in mat) mat.specularColor = new BABYLON.Color3(0, 0, 0);
+            try { if (mat.clearCoat) mat.clearCoat.isEnabled = false; } catch (e) {}
+          }
+          wheelMatte.set(src, mat);
+        }
+        if (mat) m.material = mat;
+      }
+    }
+  }
+
   const _swLocal = BABYLON.Matrix.Identity();
 
   // --- руль в салоне. Поворачивается вместе с колёсами: на полный отворот
