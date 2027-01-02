@@ -461,6 +461,7 @@ body.model-loading #view{pointer-events:none;}
       <button id="carPickStd">Стандарт</button>
       <button id="carPickGranta">Лада Гранта</button>
       <button id="carPickX55">Tiggo 4 / X55</button>
+      <button id="carPickLogan">Логан Style 1.6</button>
     </div>
     <div class="win-note">Смена автомобиля перезагрузит площадку</div>
   </div>
@@ -707,7 +708,7 @@ const _qs = new URLSearchParams(location.search);
 const _qModel = _qs.get("model");
 let _savedCar = "";
 try { if (!_qModel) _savedCar = localStorage.getItem("avtodrom2_car") || ""; } catch (e) {}
-const _savedModels = { granta: "auto/granta.glb", x55: "auto/x55.glb" };
+const _savedModels = { granta: "auto/granta.glb", x55: "auto/x55.glb", logan: "auto/logan.glb" };
 const MODEL = _qModel || _savedModels[_savedCar] || "auto/car.glb";
 const MODEL_CFG = _qs.get("cfg") || MODEL.replace(/\.glb(\?.*)?$/i, ".cfg.js");
 const ENV_URL = "vendor/environmentSpecular.env";
@@ -1425,6 +1426,7 @@ gearBtn.addEventListener("click", () => openSettings(!setWin.classList.contains(
     { key: "base",   rx: /(^|\/)car\.glb$/i,    btn: "carPickStd",    model: null },
     { key: "granta", rx: /granta\.glb$/i,       btn: "carPickGranta", model: "auto/granta.glb" },
     { key: "x55",    rx: /x55\.glb$/i,          btn: "carPickX55",    model: "auto/x55.glb" },
+    { key: "logan",  rx: /logan\.glb$/i,        btn: "carPickLogan",  model: "auto/logan.glb" },
   ];
   const cur = carList.find(c => c.rx.test(MODEL)) || carList[0];
   for (const c of carList) {

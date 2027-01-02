@@ -73,7 +73,7 @@ for (const f of ['config.js', 'access-gate.js']) {
 }
 fs.copyFileSync(path.join(ROOT, 'auto', 'car.glb'), path.join(OUT, 'auto', 'car.glb'));
 // Дополнительные модели выбираются в настройках.
-for (const f of ['granta.glb', 'x55.glb']) {
+for (const f of ['granta.glb', 'x55.glb', 'logan.glb']) {
   if (!fs.existsSync(path.join(ROOT, 'auto', f))) throw new Error('нет auto/' + f);
   fs.copyFileSync(path.join(ROOT, 'auto', f), path.join(OUT, 'auto', f));
 }
