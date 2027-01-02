@@ -425,7 +425,7 @@ body.model-loading #view{pointer-events:none;}
   </button>
 </div>
 <div id="carMenu" role="menu" aria-label="Выбор автомобиля" hidden>
-  <button type="button" role="menuitem" data-car="base">Стандарт</button>
+  <button type="button" role="menuitem" data-car="base">Логан 2</button>
   <button type="button" role="menuitem" data-car="granta">Лада Гранта</button>
   <button type="button" role="menuitem" data-car="x55">Tiggo 4 / X55</button>
   <button type="button" role="menuitem" data-car="logan">Логан Style 1.6</button>
@@ -961,7 +961,7 @@ function applyCockpitNightLighting() {
   if (cockpit) {
     cabin.setEnabled(true);
     // Днём — яркий тёплый свет. Ночью — из cfg модели (cabinNight): у тёмных
-    // салонов Гранты/X55 нужна большая яркость, у светлого Стандарта меньше,
+    // салонов Гранты/X55 нужна большая яркость, у светлого Логана 2 меньше,
     // иначе потолок пересвечивается. По умолчанию 1.0.
     const nightI = (typeof CAR_MODEL !== "undefined" && CAR_MODEL && Number.isFinite(+CAR_MODEL.cabinNight))
       ? Math.max(0, +CAR_MODEL.cabinNight) : 1.0;
@@ -1428,7 +1428,7 @@ gearBtn.addEventListener("click", () => openSettings(!setWin.classList.contains(
 // Явный параметр URL имеет приоритет при запуске.
 {
   const carList = [
-    { key: "base",   rx: /(^|\/)car\.glb$/i, model: null, label: "Стандарт" },
+    { key: "base",   rx: /(^|\/)car\.glb$/i, model: null, label: "Логан 2" },
     { key: "granta", rx: /granta\.glb$/i,    model: "auto/granta.glb", label: "Лада Гранта" },
     { key: "x55",    rx: /x55\.glb$/i,       model: "auto/x55.glb", label: "Tiggo 4 / X55" },
     { key: "logan",  rx: /logan\.glb$/i,     model: "auto/logan.glb", label: "Логан Style 1.6" },
