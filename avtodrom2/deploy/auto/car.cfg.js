@@ -71,8 +71,8 @@ window.CAR_MODEL = {
   // Физика под модель (необязательно — иначе defaults из CAR).
   physics: {
     maxSpeedKmh: 10,
-    accel: 2,
-    reverseAccel: 2,
+    accel: 2.5,
+    reverseAccel: 2.5,
     brake: 18,
     turnDiameter: 10.5,     // диаметр разворота по внешней кромке, м
   },
