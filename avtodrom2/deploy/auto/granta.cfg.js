@@ -11,7 +11,7 @@ window.CAR_MODEL = {
   // Поворотники — примитивы с материалами bbmgranta_signal_L/R внутри оптики.
   indicators: { pattern: '__no_indicator__', material: '^bbmgranta_signal_[lr]', sideByPosition: false, leftPattern: 'signal_l', hideMeshes: false, xEps: 0.05 },
   plates: { pattern: '__no_plate__', digits: '^__no_digits__$', text: 'КОЛЕСО', color: '#12b312', flipY: true },
-  glass: 'windscreen|window|glass|backlight',
+  glass: 'windshield|windscreen|window|glass|backlight',
   engine: 'engine|block|motor|intake|exhaust_manifold',
   doors: 'door_',
   excludeWidth: 'wheel|mirror|slipstream|exhaust',

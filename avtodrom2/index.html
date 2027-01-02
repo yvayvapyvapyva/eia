@@ -1283,7 +1283,7 @@ function prewarmCockpitShaders() {
 let glassOff = null;
 function setGlassOff(on) {
   if (on && !glassOff) {
-    glassOff = meshes.filter(m => rx((CAR_MODEL && CAR_MODEL.glass) || "windscreen|window|glass").test(m.name));
+    glassOff = meshes.filter(m => rx((CAR_MODEL && CAR_MODEL.glass) || "windshield|windscreen|window|glass").test(m.name));
     for (const m of glassOff) m.isVisible = false;
   } else if (!on && glassOff) {
     for (const m of glassOff) m.isVisible = true;
