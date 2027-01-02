@@ -12,6 +12,7 @@
 //   setMirrorsActive(on)          — вкл/выкл из applyCamMode
 //   mirrorTick()                  — каждый кадр перед scene.render()
 
+const MIRROR_INTERIOR_ENABLED = false; // салонные зеркала убраны из моделей
 let MIRROR_RES = 1024;           // сторона RTT (меняется из окна зеркал)
 // Видимый угол зеркала, градусы: FOV камеры = угол × запас.
 // Крутилка «Обзор» задаёт угол напрямую.
@@ -308,6 +309,7 @@ function findMirrorPlates(root, meshes) {
       foundInt = { mesh: m, normal: plate.n, center: c, area: plate.area, score, isInterior: true };
     }
   }
+  if (!MIRROR_INTERIOR_ENABLED) foundInt = null;
   const res = [found["-1"], found["1"]].filter(Boolean);
   if (foundInt) res.push(foundInt);
   return res;

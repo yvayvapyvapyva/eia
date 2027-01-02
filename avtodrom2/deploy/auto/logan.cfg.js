@@ -1,7 +1,7 @@
 // Надстройки модели auto/logan.glb (Renault Logan Style 1.6L Facelift, МКПП).
 window.CAR_MODEL = {
   name: 'Renault Logan Style 1.6 (M)',
-  fileBytes: 32309052,
+  fileBytes: 32584196,
   wheels: { node: '^wheel', minR: 0.2 },
   rideRaise: 0,
   spec: {
