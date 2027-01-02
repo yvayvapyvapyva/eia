@@ -269,7 +269,7 @@ function tickEngineSound(dt) {
     else if (keys.KeyS && (!car || car.v <= 0.2)) throttle = 1;
   }
   const rev = Math.min(1, throttle * 0.72 + speedN * 0.28);
-  const targetFreq = 28 - 13 * rev;          // ~28 Гц холостые → ~15 Гц на 10 км/ч
+  const targetFreq = 28 + 7 * rev;           // ~28 Гц холостые → ~35 Гц на 10 км/ч
   const inCockpit = !!(car && car.mode === 1);
   // Громкость одинаковая на холостых и на 10 км/ч (в 1.5 раза громче
   // прежнего максимума); меняется только частота по газу/скорости.
