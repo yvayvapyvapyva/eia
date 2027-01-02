@@ -252,7 +252,65 @@ function findMirrorPlates(root, meshes) {
       found[side] = { mesh: m, normal: MIRROR_BACK.clone(), center: c, area: 0.01 };
     }
   }
-  return [found["-1"], found["1"]].filter(Boolean);
+  // ── Салонное зеркало: небольшая плоская пластина по центру в верхней
+  // части салона, смотрит назад. У Гранты это отдельный меш bbmgranta_intmirror,
+  // у X55/Логана — примитив материала mirror внутри кузова, у Стандарта —
+  // пластина материала siyah.001 в bodyshell. Поэтому ищем и по материалу,
+  // и по геометрии (плоскость + нормаль назад + центр по X).
+  let foundInt = null;
+  for (const m of meshes) {
+    if (found["-1"] && found["-1"].mesh === m) continue;
+    if (found["1"] && found["1"].mesh === m) continue;
+    resetAabb(box);
+    fillAabb(m, toCarSpace(invRoot, m), box);
+    const cx = (box.x[0] + box.x[1]) / 2;
+    const cy = (box.y[0] + box.y[1]) / 2;
+    const cz = (box.z[0] + box.z[1]) / 2;
+    const bw = box.x[1] - box.x[0], bh = box.y[1] - box.y[0], bd = box.z[1] - box.z[0];
+    if (Math.abs(cx) > hw * 0.35) continue;
+    if (cy < body.y[0] + h * 0.45) continue;
+    if (cz < body.z[0] + l * 0.15 || cz > body.z[0] + l * 0.55) continue;
+    if (bw < 0.12 || bw > 0.45 || bh < 0.025 || bh > 0.22 || bd > 0.14) continue;
+    const mt = Array.isArray(m.material) ? m.material[0] : m.material;
+    const matName = (mt && mt.name) || "";
+    const nm = m.name || "";
+    const isMirrorMat = /^mirror$/i.test(matName) || /_mir(_|$)/i.test(nm) || /intmirror|rearview|interior.*mirror/i.test(nm);
+    const plate = plateNormal(m);
+    if (!plate) continue;
+    const dotBack = Math.abs(BABYLON.Vector3.Dot(plate.n, MIRROR_BACK));
+    if (dotBack < 0.55) continue;
+    if (plate.area < 0.004 || plate.area > 0.25) continue;
+    if (!isMirrorMat && plate.area < 0.008) continue;
+    // Плоскостность: у пластины стекла разброс минимальный. Для готового
+    // материала mirror допускаем чуть больший разброс (в меш может входить
+    // рамка/корпус), для обычного материала — только реально плоская деталь.
+    const pos = m.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+    const count = pos ? pos.length / 3 : 0;
+    if (!count) continue;
+    const c = BABYLON.Vector3.Zero();
+    for (let i = 0; i < count; i++) {
+      _v0.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+      c.addInPlace(BABYLON.Vector3.TransformCoordinates(_v0, _mB));
+    }
+    c.scaleInPlace(1 / count);
+    let acc = 0;
+    for (let i = 0; i < count; i++) {
+      _v0.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+      BABYLON.Vector3.TransformCoordinatesToRef(_v0, _mB, _v1);
+      _v1.subtractInPlace(c);
+      const d = BABYLON.Vector3.Dot(_v1, plate.n);
+      acc += d * d;
+    }
+    const rms = Math.sqrt(acc / count);
+    if (!isMirrorMat && rms > 0.03) continue;
+    const score = (isMirrorMat ? 10 : 0) + dotBack + (isMirrorMat ? 0 : 2 - rms * 20);
+    if (!foundInt || score > foundInt.score) {
+      foundInt = { mesh: m, normal: plate.n, center: c, area: plate.area, score, isInterior: true };
+    }
+  }
+  const res = [found["-1"], found["1"]].filter(Boolean);
+  if (foundInt) res.push(foundInt);
+  return res;
 }
 
 // Прицепка/отцепка RTT от конвейера. Пустого renderList недостаточно:
@@ -268,6 +326,28 @@ function mirrorDetachTex(e) {
   e.tex.renderList = MIRROR_NONE;
   const i = scene.customRenderTargets.indexOf(e.tex);
   if (i >= 0) scene.customRenderTargets.splice(i, 1);
+}
+// Очередь обновления зеркал: три RTT (левое, правое, салонное) не рендерятся
+// все каждый кадр. За кадр обновляется одно зеркало (round-robin), остальные
+// показывают последнюю готовую текстуру; при простое всё отключается выше.
+// Так добавление салонного зеркала не увеличивает среднюю нагрузку: ~1 проход
+// сцены на кадр вместо 2–3. При входе в салон/пробуждении/смене настроек
+// принудительно обновляем все зеркала сразу.
+let mirrorForceAll = true;
+let mirrorSchedIdx = 0;
+function mirrorSetPipeline(list) {
+  const want = new Set(list.map(e => e.tex));
+  for (let i = scene.customRenderTargets.length - 1; i >= 0; i--) {
+    const t = scene.customRenderTargets[i];
+    let mine = false;
+    for (const e of mirrorEntries) if (e.tex === t) { mine = true; break; }
+    if (mine && !want.has(t)) scene.customRenderTargets.splice(i, 1);
+  }
+  for (const e of list) {
+    e.tex.activeCamera = e.cam;
+    e.tex.renderList = mirrorList || MIRROR_NONE;
+    if (scene.customRenderTargets.indexOf(e.tex) < 0) scene.customRenderTargets.push(e.tex);
+  }
 }
 
 // список мешей для RTT. Пересобираем на месте и только когда сцена изменилась:
@@ -301,7 +381,7 @@ function setMirrorsActive(on) {
   mirrorActive = want;
   // смена режима — это всегда движение: сбрасываем паузу простоя
   mirrorIdlePaused = false; mirrorIdleSig = null; mirrorIdleFrames = 0;
-  if (mirrorActive) refreshMirrorList(true);
+  if (mirrorActive) { refreshMirrorList(true); mirrorForceAll = true; mirrorSchedIdx = 0; }
   for (const e of mirrorEntries) {
     if (mirrorActive) {
       e.mesh.material = e.mat;
@@ -347,6 +427,7 @@ function setMirrorRenderEnabled(on) {
     if (mirrorActive) {
       for (const e of mirrorEntries) mirrorAttachTex(e);
       refreshMirrorList(true);
+      mirrorForceAll = true;
     }
   }
 }
@@ -398,6 +479,7 @@ function mirrorSolveDir(e) {
 }
 function mirrorRefreshDirs() {
   for (const e of mirrorEntries) mirrorSolveDir(e);
+  mirrorForceAll = true;
 }
 
 function tickMirrors() {
@@ -419,6 +501,7 @@ function tickMirrors() {
     if (mirrorIdlePaused) {
       for (const e of mirrorEntries) mirrorAttachTex(e);
       refreshMirrorList(true);
+      mirrorForceAll = true;
       mirrorIdlePaused = false;
     }
   }
@@ -470,6 +553,17 @@ function tickMirrors() {
     e.mat.setVector3("foot", e.fv);
   }
   refreshMirrorList(false);
+  // Планировщик RTT: после принудительного полного кадра — по одному зеркалу
+  // за кадр по кругу.
+  if (mirrorForceAll) {
+    mirrorForceAll = false;
+    mirrorSetPipeline(mirrorEntries);
+  } else {
+    const n = mirrorEntries.length;
+    const idx = mirrorSchedIdx % n;
+    mirrorSchedIdx = (idx + 1) % n;
+    mirrorSetPipeline([mirrorEntries[idx]]);
+  }
 }
 
 function setupMirrors(opts) {
@@ -497,11 +591,11 @@ function setupMirrors(opts) {
       c = c.parent;
     }
   }
-  const sides = ["left", "right"];
   plates.forEach((p, i) => {
+    const side = p.isInterior ? "interior" : (p.center.x < 0 ? "right" : "left");
     // широкоугольная камера зеркала: направление считается один раз
     // (и при регулировке), в кадре только перенос констант кузова в мир
-    const cam = new BABYLON.UniversalCamera("mirrorCam_" + sides[i], BABYLON.Vector3.Zero(), scene);
+    const cam = new BABYLON.UniversalCamera("mirrorCam_" + side, BABYLON.Vector3.Zero(), scene);
     cam.fov = 0.5;   // перезапишет applyMirrorView() ниже
     cam.minZ = 0.1;
     cam.maxZ = 300;
@@ -509,10 +603,13 @@ function setupMirrors(opts) {
     // Без мипмапов: их генерация каждый кадр в 2048 (×2 зеркала) — чистая
     // пропускная способность в тепло. Трилинейный без мипов невозможен,
     // поэтому пара — билинейный фильтр (зеркала мелкие, всё равно давит).
-    const tex = makeMirrorTex("mirrorTex_" + sides[i], cam);
+    // Салонное зеркало рендерим в пониженном разрешении (до 512), оно мелкое
+    // и не требует полного размера боковых.
+    const res = side === "interior" ? Math.min(MIRROR_RES, 512) : MIRROR_RES;
+    const tex = makeMirrorTex("mirrorTex_" + side, cam, res);
     tex.renderList = MIRROR_NONE;
 
-    const mat = new BABYLON.ShaderMaterial("mirrorMat_" + sides[i], scene,
+    const mat = new BABYLON.ShaderMaterial("mirrorMat_" + side, scene,
       { vertex: "flatMirror", fragment: "flatMirror" },
       {
         attributes: ["position", "uv"],
@@ -528,18 +625,19 @@ function setupMirrors(opts) {
     mat.backFaceCulling = false;
 
     mirrorPlates.add(p.mesh);
-    const side = p.center.x < 0 ? "right" : "left";
     const entry = {
       mesh: p.mesh, tex, mat, cam,
       srcMat: p.mesh.material, srcVC: p.mesh.useVertexColors,
       side,
+      res,
       center: p.center.clone(),
       gptLocal: p.center.clone(), dirLocal: new BABYLON.Vector3(0, 0, 1),
       glassHalf: 0.09,   // половина ширины стекла в кузове, м (замер ниже)
       // свои объекты под uniform-ы: общие темпы на всех записях приводили к
       // тому, что оба зеркала семплировали по матрице последнего (левого)
       m4: new BABYLON.Matrix(), fv: new BABYLON.Vector3(),
-      yaw: mirrorDefault(side).yaw, pitch: mirrorDefault(side).pitch,
+      yaw: side === "interior" ? 0 : mirrorDefault(side).yaw,
+      pitch: side === "interior" ? 0 : mirrorDefault(side).pitch,
     };
     // RTT в конвейер не кладём: прицепит setMirrorsActive при входе в салон.
     // Иначе движок чистил бы 2×2048² каждый кадр даже снаружи.
@@ -620,6 +718,8 @@ function disposeMirrors() {
   mirrorList = null;
   mirrorListed = -1;
   mirrorActive = false;
+  mirrorForceAll = true;
+  mirrorSchedIdx = 0;
 }
 
 // ── крутилки из окна зеркал (index.html) ────────────────────────────────
@@ -632,8 +732,8 @@ function mirrorTunables() {
   };
 }
 // Общая заготовка RTT зеркала: без мипмапов, билинейка, MSAA по MIRROR_SAMPLES.
-function makeMirrorTex(name, cam) {
-  const tex = new BABYLON.RenderTargetTexture(name, mirrorRes(), scene, false);
+function makeMirrorTex(name, cam, res) {
+  const tex = new BABYLON.RenderTargetTexture(name, res || mirrorRes(), scene, false);
   tex.activeCamera = cam;
   tex.wrapU = BABYLON.Texture.CLAMP_ADDRESSMODE;
   tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
@@ -664,7 +764,8 @@ function recreateMirrorTex() {
     const old = e.tex;
     const oi = scene.customRenderTargets.indexOf(old);
     if (oi >= 0) scene.customRenderTargets.splice(oi, 1);
-    const tex = makeMirrorTex(old.name, e.cam);
+    const res = e.side === "interior" ? Math.min(MIRROR_RES, 512) : MIRROR_RES;
+    const tex = makeMirrorTex(old.name, e.cam, res);
     e.tex = tex;
     e.mat.setTexture("mirrorSampler", tex);
     // снаружи и при выключенном рендере — остаётся отцепленной
@@ -672,6 +773,7 @@ function recreateMirrorTex() {
     try { old.dispose(); } catch (err) {}
   }
   refreshMirrorList(true);
+  mirrorForceAll = true;
 }
 // Видимый угол V задаёт spread (угол = spread × угловой размер стекла),
 // а FOV лишь подгоняется под конус выборки, чтобы тексели не тратились
