@@ -403,10 +403,16 @@ function plateLabelTexture(name) {
   g.fillRect(0, 0, W, H);
   g.textAlign = "center";
   g.textBaseline = "middle";
-  const TARGET = 1000;
+  // textScale — необязательный множитель ширины надписи (по умолчанию 1).
+  // Для коротких номеров вроде «985» дополнительно ограничиваем высоту,
+  // иначе шрифт, растянутый по ширине, обрезается сверху и снизу.
+  const scale = Number(plateCfg().textScale);
+  const hasScale = Number.isFinite(scale) && scale > 0;
+  const TARGET = 1000 * (hasScale ? scale : 1);
   let size = 150;
   g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
   size = Math.max(1, Math.round(size * TARGET / g.measureText(PTEXT).width));
+  if (hasScale) size = Math.min(size, Math.round(H * 0.66));
   g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
   g.save();
   const flipY = plateCfg().flipY !== false;
