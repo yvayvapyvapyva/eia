@@ -16,9 +16,9 @@ const scripts = [
     'saveState.js',
 ];
 // Вьювер — отдельная страница для учеников: справочник ПДД (pdd.js,
-// ~228 КБ) и запись/воспроизведение (recplay.js, ~95 КБ) ему не нужны.
-// Остальные модули общие — они рисуют сцену и показывают районы.
-const viewerScripts = ['viewer.js'].concat(scripts.filter(file => file !== 'pdd.js' && file !== 'recplay.js'));
+// ~228 КБ) ему не нужен. Остальные модули общие — они рисуют сцену,
+// проигрывают запись движения и показывают районы.
+const viewerScripts = ['viewer.js'].concat(scripts.filter(file => file !== 'pdd.js'));
 
 // Файлы вьювера лежат в pad/viewer/, общие модули — в pad/.
 function resolvedPath(file) {
