@@ -281,9 +281,14 @@ window.setupIndicators=function(meshes){
   const indRx=new RegExp(indCfg.pattern||"indicator","i");
   const indMatRx=indCfg.material?new RegExp(indCfg.material,"i"):null;
   const leftNameRx=indCfg.leftPattern?new RegExp(indCfg.leftPattern,"i"):null;
+  const excludeRx=indCfg.exclude?new RegExp(indCfg.exclude,"i"):null;
   const xEps=(isFinite(indCfg.xEps)?indCfg.xEps:0.05);
-  const ind=meshes.filter(m=>indRx.test(m.name)||indRx.test((m.parent&&m.parent.name)||'')||
-    (indMatRx&&indMatRx.test((m.material&&m.material.name)||'')));
+  const ind=meshes.filter(m=>{
+    const nm=(m.name||'')+' '+((m.parent&&m.parent.name)||'');
+    if(excludeRx&&excludeRx.test(nm)) return false;
+    return indRx.test(m.name)||indRx.test((m.parent&&m.parent.name)||'')||
+      (indMatRx&&indMatRx.test((m.material&&m.material.name)||''));
+  });
   if(!ind.length)return;
   // Сторону фонаря берём из его положения относительно кузова, а НЕ из имени:
   // у текущей модели передняя пара названа наоборот, и разложение по именам

@@ -460,6 +460,7 @@ body.model-loading #view{pointer-events:none;}
     <div class="win-btns" id="carPick">
       <button id="carPickStd">Стандарт</button>
       <button id="carPickGranta">Лада Гранта</button>
+      <button id="carPickX55">Tiggo 4 / X55</button>
     </div>
     <div class="win-note">Смена автомобиля перезагрузит площадку</div>
   </div>
@@ -706,7 +707,8 @@ const _qs = new URLSearchParams(location.search);
 const _qModel = _qs.get("model");
 let _savedCar = "";
 try { if (!_qModel) _savedCar = localStorage.getItem("avtodrom2_car") || ""; } catch (e) {}
-const MODEL = _qModel || (_savedCar === "granta" ? "auto/granta.glb" : "auto/car.glb");
+const _savedModels = { granta: "auto/granta.glb", x55: "auto/x55.glb" };
+const MODEL = _qModel || _savedModels[_savedCar] || "auto/car.glb";
 const MODEL_CFG = _qs.get("cfg") || MODEL.replace(/\.glb(\?.*)?$/i, ".cfg.js");
 const ENV_URL = "vendor/environmentSpecular.env";
 // Декодер meshopt: модель сжата EXT_meshopt_compression, скрипт декодера
@@ -1416,22 +1418,30 @@ gearBtn.addEventListener("click", () => openSettings(!setWin.classList.contains(
 // Выбор автомобиля: сохраняем выбор в localStorage и перезагружаем площадку
 // с нужной моделью (?model=...). Явный параметр URL имеет приоритет при запуске.
 {
-  const isGranta = /granta\.glb$/i.test(MODEL);
-  const bStd = document.getElementById("carPickStd");
-  const bGr = document.getElementById("carPickGranta");
-  if (bStd) bStd.classList.toggle("on", !isGranta);
-  if (bGr) bGr.classList.toggle("on", isGranta);
+  const carList = [
+    { key: "base",   rx: /(^|\/)car\.glb$/i,    btn: "carPickStd",    model: null },
+    { key: "granta", rx: /granta\.glb$/i,       btn: "carPickGranta", model: "auto/granta.glb" },
+    { key: "x55",    rx: /x55\.glb$/i,          btn: "carPickX55",    model: "auto/x55.glb" },
+  ];
+  const cur = carList.find(c => c.rx.test(MODEL)) || carList[0];
+  for (const c of carList) {
+    const b = document.getElementById(c.btn);
+    if (b) b.classList.toggle("on", c.key === cur.key);
+  }
   const chooseCar = (key) => {
-    if ((key === "granta") === isGranta) return;
-    try { localStorage.setItem("avtodrom2_car", key === "granta" ? "granta" : "base"); } catch (e) {}
+    const c = carList.find(x => x.key === key);
+    if (!c || c.key === cur.key) return;
+    try { localStorage.setItem("avtodrom2_car", key); } catch (e) {}
     const u = new URL(location.href);
-    if (key === "granta") u.searchParams.set("model", "auto/granta.glb");
+    if (c.model) u.searchParams.set("model", c.model);
     else u.searchParams.delete("model");
     u.searchParams.delete("cfg");
     location.href = u.toString();
   };
-  if (bStd) bStd.addEventListener("click", () => chooseCar("base"));
-  if (bGr) bGr.addEventListener("click", () => chooseCar("granta"));
+  for (const c of carList) {
+    const b = document.getElementById(c.btn);
+    if (b) b.addEventListener("click", () => chooseCar(c.key));
+  }
 }
 document.getElementById("settingsClose").addEventListener("click", () => openSettings(false));
 setBackdrop.addEventListener("click", () => openSettings(false));
@@ -2860,22 +2870,27 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
       if (axis.length() < 1e-6) axis.set(0, 1, 0); else axis.normalize();
       fallbackAxis = axis;
 
-      // Центр руля — середина габаритов всех его мешей в мировых координатах.
-      let mnW = new BABYLON.Vector3(1e9, 1e9, 1e9);
-      let mxW = new BABYLON.Vector3(-1e9, -1e9, -1e9);
-      for (const m of parts) {
-        m.computeWorldMatrix(true);
-        const bb = m.getBoundingInfo().boundingBox;
-        const wm = m.getWorldMatrix();
-        for (let i = 0; i < 8; i++) {
-          BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
-          mnW = BABYLON.Vector3.Minimize(mnW, tmp);
-          mxW = BABYLON.Vector3.Maximize(mxW, tmp);
+      if (Array.isArray(st.centerVec) && st.centerVec.length >= 3) {
+        // Готовая точка центра ступицы в локальных осях кузова (из cfg).
+        pivot.position.set(+st.centerVec[0] || 0, +st.centerVec[1] || 0, +st.centerVec[2] || 0);
+      } else {
+        // Центр руля — середина габаритов всех его мешей в мировых координатах.
+        let mnW = new BABYLON.Vector3(1e9, 1e9, 1e9);
+        let mxW = new BABYLON.Vector3(-1e9, -1e9, -1e9);
+        for (const m of parts) {
+          m.computeWorldMatrix(true);
+          const bb = m.getBoundingInfo().boundingBox;
+          const wm = m.getWorldMatrix();
+          for (let i = 0; i < 8; i++) {
+            BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
+            mnW = BABYLON.Vector3.Minimize(mnW, tmp);
+            mxW = BABYLON.Vector3.Maximize(mxW, tmp);
+          }
         }
+        const centerW = BABYLON.Vector3.Center(mnW, mxW);
+        const invParent = parent.getWorldMatrix().clone().invert();
+        BABYLON.Vector3.TransformCoordinatesToRef(centerW, invParent, pivot.position);
       }
-      const centerW = BABYLON.Vector3.Center(mnW, mxW);
-      const invParent = parent.getWorldMatrix().clone().invert();
-      BABYLON.Vector3.TransformCoordinatesToRef(centerW, invParent, pivot.position);
       pivot.computeWorldMatrix(true);
     }
     if (pivot && parts.length) {
@@ -3235,7 +3250,7 @@ engine.runRenderLoop(() => {
 <script src="map.js?v=2"></script>
 <script src="scenery.js?v=1"></script>
 <script src="mirror.js?v=2"></script>
-<script src="drive-control.js?v=3"></script>
+<script src="drive-control.js?v=4"></script>
 <script src="sounds.js?v=2"></script>
 <script src="replay.js?v=3"></script>
 <script src="tts.js?v=2"></script>

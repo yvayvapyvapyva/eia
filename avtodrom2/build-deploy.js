@@ -72,9 +72,11 @@ for (const f of ['config.js', 'access-gate.js']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
 fs.copyFileSync(path.join(ROOT, 'auto', 'car.glb'), path.join(OUT, 'auto', 'car.glb'));
-// Вторая модель — Lada Granta, выбирается в настройках.
-if (!fs.existsSync(path.join(ROOT, 'auto', 'granta.glb'))) throw new Error('нет auto/granta.glb');
-fs.copyFileSync(path.join(ROOT, 'auto', 'granta.glb'), path.join(OUT, 'auto', 'granta.glb'));
+// Дополнительные модели выбираются в настройках.
+for (const f of ['granta.glb', 'x55.glb']) {
+  if (!fs.existsSync(path.join(ROOT, 'auto', f))) throw new Error('нет auto/' + f);
+  fs.copyFileSync(path.join(ROOT, 'auto', f), path.join(OUT, 'auto', f));
+}
 // Колёса основной модели запечены в car.glb; отдельный wheel.glb в deploy не нужен.
 // Исходник auto/wheel.glb остаётся в репозитории для пересборки/fallback.
 // Надстройки моделей (<модель>.cfg.js) грузятся рантаймом отдельно — копируем как есть.
