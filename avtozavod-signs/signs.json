@@ -1,0 +1,1034 @@
+{
+  "schema": "avtozavod-signs/1",
+  "updatedAt": "2027-01-02T13:12:22Z",
+  "district": {
+    "name": "Автозавод",
+    "sceneId": "yp45fi88",
+    "source": "PAD scene",
+    "polygon": [
+      [
+        43.8876178,
+        56.2297791
+      ],
+      [
+        43.8885108,
+        56.2291907
+      ],
+      [
+        43.8888898,
+        56.2283778
+      ],
+      [
+        43.8881705,
+        56.2279149
+      ],
+      [
+        43.8879172,
+        56.2269537
+      ],
+      [
+        43.8886302,
+        56.2261042
+      ],
+      [
+        43.889435,
+        56.2250912
+      ],
+      [
+        43.8887743,
+        56.2249189
+      ],
+      [
+        43.8878589,
+        56.2251147
+      ],
+      [
+        43.8848406,
+        56.2275102
+      ],
+      [
+        43.8835544,
+        56.2278089
+      ],
+      [
+        43.8803677,
+        56.2263809
+      ],
+      [
+        43.8777533,
+        56.2253858
+      ],
+      [
+        43.8753562,
+        56.2244615
+      ],
+      [
+        43.874157,
+        56.2238511
+      ],
+      [
+        43.8724278,
+        56.2230932
+      ],
+      [
+        43.8681414,
+        56.2214877
+      ],
+      [
+        43.8681614,
+        56.2210704
+      ],
+      [
+        43.8711864,
+        56.2185725
+      ],
+      [
+        43.8666136,
+        56.2168198
+      ],
+      [
+        43.8596794,
+        56.2146122
+      ],
+      [
+        43.8583763,
+        56.2151551
+      ],
+      [
+        43.8561345,
+        56.2171174
+      ],
+      [
+        43.8502078,
+        56.2219265
+      ],
+      [
+        43.856363,
+        56.2244623
+      ],
+      [
+        43.8662763,
+        56.2283478
+      ],
+      [
+        43.8722137,
+        56.2306391
+      ],
+      [
+        43.8784968,
+        56.2331026
+      ],
+      [
+        43.8792533,
+        56.2327888
+      ],
+      [
+        43.884375,
+        56.2289168
+      ],
+      [
+        43.8850768,
+        56.2289999
+      ],
+      [
+        43.8876178,
+        56.2297791
+      ]
+    ]
+  },
+  "note": "Локальная база знаков района Автозавод. Импортированы существующие знаки слоя PAD внутри контура; просмотр панорам и добавление остальных знаков ещё не завершены.",
+  "streets": [
+    {
+      "name": "Газонная улица",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "Отрадная улица",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "Южное шоссе",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "Южный бульвар",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 19,
+      "note": ""
+    },
+    {
+      "name": "Южный проезд",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "улица Аркадия Гайдара",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "улица Булавина",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "улица Веденяпина",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 4,
+      "note": ""
+    },
+    {
+      "name": "улица Героя Советского Союза Прыгунова",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "улица Героя Шнитникова",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 12,
+      "note": ""
+    },
+    {
+      "name": "улица Новая Стройка",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "улица Старых Производственников",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 0,
+      "note": ""
+    },
+    {
+      "name": "улица Фучика",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 6,
+      "note": ""
+    },
+    {
+      "name": "улица Янки Купалы",
+      "status": "pending",
+      "reviewedAt": null,
+      "importedSigns": 8,
+      "note": ""
+    }
+  ],
+  "signs": [
+    {
+      "id": "az-001",
+      "kind": "znak",
+      "code": "3.18.2",
+      "file": "webp/3.18.2.webp",
+      "lat": 56.2155211,
+      "lon": 43.8596221,
+      "heading": -34.7,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 14.4,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-002",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2170108,
+      "lon": 43.8659007,
+      "heading": 55.1,
+      "leg": false,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 9.4,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-003",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2170266,
+      "lon": 43.8659427,
+      "heading": 54.8,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 9.4,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-004",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2172734,
+      "lon": 43.8658445,
+      "heading": -216.5,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 0.7,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-005",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2172951,
+      "lon": 43.865815,
+      "heading": 52.5,
+      "leg": false,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 0.9,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-006",
+      "kind": "znak",
+      "code": "2.4",
+      "file": "webp/2.4.webp",
+      "lat": 56.2172965,
+      "lon": 43.8662433,
+      "heading": -123.6,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 5.3,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-007",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2173111,
+      "lon": 43.8662852,
+      "heading": -302.9,
+      "leg": false,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 5.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-008",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2173863,
+      "lon": 43.8670205,
+      "heading": 54.4,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 12.8,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-009",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2175328,
+      "lon": 43.8657763,
+      "heading": -35.9,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 11.8,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-010",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2175826,
+      "lon": 43.8654521,
+      "heading": -217.1,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 1.8,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-011",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2178113,
+      "lon": 43.8654096,
+      "heading": -35.7,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 10.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-012",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2182766,
+      "lon": 43.864598,
+      "heading": -214.7,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 2.5,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-013",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2184905,
+      "lon": 43.8645748,
+      "heading": -36.6,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 9.9,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-014",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2185657,
+      "lon": 43.8642227,
+      "heading": -214.4,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 2.6,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-015",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2190368,
+      "lon": 43.8636338,
+      "heading": -213.5,
+      "leg": true,
+      "plates": [
+        "3.24-40"
+      ],
+      "street": "Южный бульвар",
+      "streetDistanceM": 0.9,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-016",
+      "kind": "znak",
+      "code": "2.4",
+      "file": "webp/2.4.webp",
+      "lat": 56.2191095,
+      "lon": 43.8633142,
+      "heading": 53.5,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 9.7,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-017",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2191377,
+      "lon": 43.8637419,
+      "heading": -34.8,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 11.0,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-018",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2193581,
+      "lon": 43.863183,
+      "heading": -214.9,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 17.5,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-019",
+      "kind": "znak",
+      "code": "2.4",
+      "file": "webp/2.4.webp",
+      "lat": 56.2194051,
+      "lon": 43.8636416,
+      "heading": -124.8,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "streetDistanceM": 23.9,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-020",
+      "kind": "znak",
+      "code": "5.31_40",
+      "file": "webp/5.31_40.webp",
+      "lat": 56.2196215,
+      "lon": 43.8628457,
+      "heading": -216.7,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 43.7,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-021",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2197204,
+      "lon": 43.8617262,
+      "heading": -122.4,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 3.3,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-022",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2199805,
+      "lon": 43.861947,
+      "heading": -35.6,
+      "leg": true,
+      "plates": [
+        "3.27"
+      ],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 9.6,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-023",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2199994,
+      "lon": 43.8629143,
+      "heading": 54.7,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 11.5,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-024",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2206773,
+      "lon": 43.8610783,
+      "heading": -33.7,
+      "leg": true,
+      "plates": [],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 10.4,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-025",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2207074,
+      "lon": 43.8607431,
+      "heading": -216.1,
+      "leg": true,
+      "plates": [],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 4.6,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-026",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2211352,
+      "lon": 43.8658575,
+      "heading": 53.2,
+      "leg": true,
+      "plates": [
+        "8.2.4"
+      ],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 11.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-027",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2215831,
+      "lon": 43.8599144,
+      "heading": -36.9,
+      "leg": true,
+      "plates": [],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 9.6,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-028",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2216125,
+      "lon": 43.8670266,
+      "heading": 58.1,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 8.7,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-029",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2218341,
+      "lon": 43.8592953,
+      "heading": -212.8,
+      "leg": true,
+      "plates": [],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 5.6,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-030",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2220347,
+      "lon": 43.8681165,
+      "heading": 54.6,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 7.1,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-031",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2220553,
+      "lon": 43.8677134,
+      "heading": -123.7,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 8.0,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-032",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2223785,
+      "lon": 43.8588985,
+      "heading": -33.7,
+      "leg": true,
+      "plates": [],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 9.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-033",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2226529,
+      "lon": 43.8585471,
+      "heading": -35.9,
+      "leg": true,
+      "plates": [],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 9.0,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-034",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2228209,
+      "lon": 43.8698023,
+      "heading": -125.2,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 5.9,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-035",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2229076,
+      "lon": 43.8579306,
+      "heading": -214.7,
+      "leg": true,
+      "plates": [
+        "3.27"
+      ],
+      "street": "улица Янки Купалы",
+      "streetDistanceM": 5.8,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-036",
+      "kind": "znak",
+      "code": "3.25-40",
+      "file": "webp/3.25-40.webp",
+      "lat": 56.2231012,
+      "lon": 43.8710597,
+      "heading": 54.0,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 13.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-037",
+      "kind": "znak",
+      "code": "3.24-40",
+      "file": "webp/3.24-40.webp",
+      "lat": 56.2244669,
+      "lon": 43.8739613,
+      "heading": -124.4,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 7.6,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-038",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2269442,
+      "lon": 43.8808005,
+      "heading": 53.1,
+      "leg": false,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 11.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-039",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2269609,
+      "lon": 43.8808406,
+      "heading": 52.8,
+      "leg": true,
+      "plates": [],
+      "street": "улица Героя Шнитникова",
+      "streetDistanceM": 11.9,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-040",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2272269,
+      "lon": 43.8806434,
+      "heading": -212.9,
+      "leg": true,
+      "plates": [],
+      "street": "улица Веденяпина",
+      "streetDistanceM": 8.0,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-041",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2272489,
+      "lon": 43.8806164,
+      "heading": 56.5,
+      "leg": false,
+      "plates": [],
+      "street": "улица Веденяпина",
+      "streetDistanceM": 8.0,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-042",
+      "kind": "znak",
+      "code": "2.4",
+      "file": "webp/2.4.webp",
+      "lat": 56.2273333,
+      "lon": 43.8810867,
+      "heading": -125.3,
+      "leg": true,
+      "plates": [],
+      "street": "улица Веденяпина",
+      "streetDistanceM": 21.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-043",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2273486,
+      "lon": 43.8811261,
+      "heading": -305.3,
+      "leg": false,
+      "plates": [],
+      "street": "улица Веденяпина",
+      "streetDistanceM": 24.2,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-044",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2283485,
+      "lon": 43.884,
+      "heading": 55.4,
+      "leg": false,
+      "plates": [],
+      "street": "улица Фучика",
+      "streetDistanceM": 22.8,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-045",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2283646,
+      "lon": 43.8840431,
+      "heading": 55.9,
+      "leg": true,
+      "plates": [],
+      "street": "улица Фучика",
+      "streetDistanceM": 19.7,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-046",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2284232,
+      "lon": 43.8846306,
+      "heading": -327.3,
+      "leg": false,
+      "plates": [],
+      "street": "улица Фучика",
+      "streetDistanceM": 8.7,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-047",
+      "kind": "znak",
+      "code": "2.4",
+      "file": "webp/2.4.webp",
+      "lat": 56.2284374,
+      "lon": 43.8845888,
+      "heading": -56.8,
+      "leg": true,
+      "plates": [],
+      "street": "улица Фучика",
+      "streetDistanceM": 8.3,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-048",
+      "kind": "znak",
+      "code": "2.1",
+      "file": "webp/2.1.webp",
+      "lat": 56.2285594,
+      "lon": 43.8839869,
+      "heading": -215.6,
+      "leg": true,
+      "plates": [],
+      "street": "улица Фучика",
+      "streetDistanceM": 8.3,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-049",
+      "kind": "znak",
+      "code": "8.13",
+      "file": "webp/8.13.webp",
+      "lat": 56.2285806,
+      "lon": 43.8839576,
+      "heading": 53.7,
+      "leg": false,
+      "plates": [],
+      "street": "улица Фучика",
+      "streetDistanceM": 8.4,
+      "source": "pad-existing",
+      "status": "needs-check",
+      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    }
+  ]
+}
