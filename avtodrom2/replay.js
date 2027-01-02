@@ -18,6 +18,68 @@ let appendTargetName = null;
 // Хранятся в JSON реплея полем messages, старые записи без поля = пусто.
 let replayMessages = [];
 
+// Не даём экрану мобильного устройства гаснуть во время воспроизведения
+// записи (Screen Wake Lock API: Chrome/Android, Safari iOS 16.4+ и новее).
+// Если API нет или запрос отклонён (низкий заряд, фон, политика) — тихо
+// работаем без блокировки. При уходе вкладки в фон браузер снимает лок
+// сам; при возврате, если реплей ещё идёт, запрашиваем заново.
+let wakeLockSentinel = null;
+let wakeLockWanted = false;
+
+function acquireWakeLock() {
+  wakeLockWanted = true;
+  try {
+    if (typeof navigator === 'undefined' || !navigator.wakeLock ||
+        typeof navigator.wakeLock.request !== 'function') return;
+    if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
+    if (wakeLockSentinel && !wakeLockSentinel.released) return;
+    const req = navigator.wakeLock.request('screen');
+    if (!req || typeof req.then !== 'function') return;
+    req.then((sentinel) => {
+      if (!wakeLockWanted) {
+        try { sentinel.release(); } catch (e) {}
+        return;
+      }
+      wakeLockSentinel = sentinel;
+      try {
+        if (typeof sentinel.addEventListener === 'function') {
+          sentinel.addEventListener('release', () => {
+            if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+          });
+        }
+      } catch (e) {}
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  wakeLockWanted = false;
+  const sentinel = wakeLockSentinel;
+  wakeLockSentinel = null;
+  if (sentinel) {
+    try {
+      const p = sentinel.release();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {}
+  }
+}
+
+try {
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (wakeLockWanted) acquireWakeLock();
+      } else if (wakeLockSentinel) {
+        // Браузер мог уже снять лок при уходе в фон — просто забываем ссылку,
+        // не сбрасывая wakeLockWanted, чтобы вернуть его при возврате.
+        const s = wakeLockSentinel;
+        wakeLockSentinel = null;
+        try { s.release(); } catch (e) {}
+      }
+    });
+  }
+} catch (e) {}
+
 // Сохранение кадра в буфер.
 // Реплей кинематический: поза телепортируется из записи, входы (газ/ручник)
 // при воспроизведении не используются и не хранятся.
@@ -191,6 +253,7 @@ function startPlayback() {
     }
   } catch (e) {}
   showPlaybackUI();
+  acquireWakeLock();
   console.log('[Replay] Playback started');
 }
 
@@ -201,6 +264,7 @@ function stopPlayback() {
   replayIndex = 0;
   replayTime = 0;
   hidePlaybackUI();
+  releaseWakeLock();
   hideReplayMessages();
   voiceSeen.clear();
   if (typeof ttsStop === 'function') { try { ttsStop(); } catch (e) {} }
@@ -235,6 +299,7 @@ function togglePlaybackPause() {
   if (!isPlaying && !isPaused) return;
   isPaused = !isPaused;
   updatePauseButton();
+  if (!isPaused) acquireWakeLock();
   if (isPaused) {
     try {
       if (typeof blinkerLeft !== 'undefined') blinkerLeft = false;
