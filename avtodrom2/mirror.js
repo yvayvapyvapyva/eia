@@ -223,7 +223,7 @@ function findMirrorPlates(root, meshes) {
     const side = cx < 0 ? "-1" : "1";
     if (!found[side] || found[side].area < plate.area) found[side] = { mesh: m, normal: plate.n, center: c, area: plate.area };
   }
-  // Запасной путь для моделей (например, Lada Granta из BBMods), где стекло
+  // Запасной путь для моделей (например, Lada Granta), где стекло
   // зеркала — отдельный меш с материалом mirror, но по геометрии не проходит
   // проверку плоскости/габаритов выше. Берём боковые меши с материалом mirror
   // и центром стекла, как в основном пути.

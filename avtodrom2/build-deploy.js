@@ -72,7 +72,7 @@ for (const f of ['config.js', 'access-gate.js']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
 fs.copyFileSync(path.join(ROOT, 'auto', 'car.glb'), path.join(OUT, 'auto', 'car.glb'));
-// Вторая модель — Lada Granta (BBMods), выбирается в настройках.
+// Вторая модель — Lada Granta, выбирается в настройках.
 if (!fs.existsSync(path.join(ROOT, 'auto', 'granta.glb'))) throw new Error('нет auto/granta.glb');
 fs.copyFileSync(path.join(ROOT, 'auto', 'granta.glb'), path.join(OUT, 'auto', 'granta.glb'));
 // Колёса основной модели запечены в car.glb; отдельный wheel.glb в deploy не нужен.

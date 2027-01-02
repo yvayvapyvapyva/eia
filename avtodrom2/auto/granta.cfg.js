@@ -1,7 +1,7 @@
-// Надстройки модели auto/granta.glb (Lada Granta, бесплатный мод BBMods для BeamNG).
+// Надстройки модели auto/granta.glb (Lada Granta).
 window.CAR_MODEL = {
   name: 'Лада Гранта',
-  fileBytes: 14698028,
+  fileBytes: 16319712,
   wheels: { node: '^wheel', minR: 0.2 },
   steering: { pivot: '^__no_steering_pivot__$', mesh: 'bbmgranta_steer', axis: 'Y', turns: 1.5 },
   indicators: { pattern: '__no_indicator__', sideByPosition: true, xEps: 0.05 },
