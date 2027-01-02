@@ -2051,7 +2051,7 @@ const maxSteer = CAR.maxSteer;
     const kb = 1 - Math.exp(-dt * 7);
     CAR.bodyRoll += (rollTarget - CAR.bodyRoll) * kb;
 
-    const pitchTarget = clamp(longAcc * 0.009, -0.045, 0.045);
+    const pitchTarget = clamp(longAcc * 0.004, -0.022, 0.022);
     const remDt = Math.min(dt, 0.05);
     const steps = Math.max(1, Math.ceil(remDt * 120));
     const h = remDt / steps;
@@ -2060,7 +2060,7 @@ const maxSteer = CAR.maxSteer;
       CAR.bodyPitchVel += acc * h;
       CAR.bodyPitch += CAR.bodyPitchVel * h;
     }
-    CAR.bodyPitch = clamp(CAR.bodyPitch, -0.06, 0.06);
+    CAR.bodyPitch = clamp(CAR.bodyPitch, -0.03, 0.03);
     if (Math.abs(CAR.bodyPitch) < 1e-5 && Math.abs(CAR.bodyPitchVel) < 1e-4) {
       CAR.bodyPitch = 0; CAR.bodyPitchVel = 0;
     }
