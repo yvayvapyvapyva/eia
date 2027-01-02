@@ -72,9 +72,8 @@ for (const f of ['config.js', 'access-gate.js']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
 fs.copyFileSync(path.join(ROOT, 'auto', 'car.glb'), path.join(OUT, 'auto', 'car.glb'));
-// Колёса в сборе (CC0 JDM 8-spoke Classic + Street) — отдельный компактный GLB.
-if (!fs.existsSync(path.join(ROOT, 'auto', 'wheel.glb'))) throw new Error('нет auto/wheel.glb');
-fs.copyFileSync(path.join(ROOT, 'auto', 'wheel.glb'), path.join(OUT, 'auto', 'wheel.glb'));
+// Колёса запечены в car.glb; отдельный wheel.glb в deploy не нужен.
+// Исходник auto/wheel.glb остаётся в репозитории для tools/bake-wheels.mjs.
 // Надстройки моделей (<модель>.cfg.js) грузятся рантаймом отдельно — копируем как есть.
 for (const f of fs.readdirSync(path.join(ROOT, 'auto'))) {
   if (/\.cfg\.js$/i.test(f)) fs.copyFileSync(path.join(ROOT, 'auto', f), path.join(OUT, 'auto', f));

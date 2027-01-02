@@ -2329,7 +2329,7 @@ const preModelMeshes = new Set(scene.meshes);
 // Встроенные надстройки модели — на случай, если .cfg.js нет или не загрузился.
 // Значения один в один как в auto/car.cfg.js; конфиг их перекрывает.
 const DEFAULT_MODEL = {
-  fileBytes: 10192980,
+  fileBytes: 8314748,
   wheels: { node: '^wheel', minR: 0.2 },
   steering: { pivot: 'steeringwheel', mesh: 'steeringwheel', axis: 'Y', turns: 1.5 },
   indicators: { pattern: 'indicator', sideByPosition: true, xEps: 0.05 },
@@ -2343,7 +2343,7 @@ const DEFAULT_MODEL = {
   physics: { maxSpeedKmh: 10, accel: 3.5, reverseAccel: 3.5, brake: 24, turnDiameter: 10.5 },
 };
 let CAR_MODEL = null;   // итог: defaults + .cfg.js (см. applyModelConfig)
-let MODEL_BYTES = 10192980;
+let MODEL_BYTES = 8314748;
 const rx = (s) => new RegExp(s, "i");   // patterns конфига — строки, собираем здесь
 // Слить конфиг с defaults и применить то, что нужно ДО загрузки модели
 // (физика, шкала прогресса, ползунок скорости, обороты руля).
@@ -2371,11 +2371,6 @@ function applyModelConfig() {
 // Загрузка модели — только ПОСЛЕ конфига: разборам ниже нужны его patterns.
 // Нет файла или ошибка — едем на встроенных defaults (страница не падает).
 function startModelLoad() {
-// Колёса в сборе: отдельный компактный GLB с готовыми колёсами (диск + шина)
-// из CC0-набора Low Poly Wheels Pack Sampler (JDM 8-spoke Classic, Street).
-// Грузим параллельно с машиной; если не загрузится, остаются штатные колёса.
-const rimPromise = BABYLON.SceneLoader.ImportMeshAsync("", "auto/", "wheel.glb", scene)
-  .catch((e) => { console.warn("wheel.glb:", e); return null; });
 BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   (ev) => {
     const pct = Math.min(100, (ev.loaded || 0) / MODEL_BYTES * 100);
@@ -2383,10 +2378,19 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   }
 ).then(async () => {
   setLoadProgress(100, "Подготовка автомобиля…");
-  const rimRes = await rimPromise;
-  const rimMeshes = rimRes ? rimRes.meshes : [];
-  const rimMeshSet = new Set(rimMeshes);
-  meshes = scene.meshes.filter(m => !preModelMeshes.has(m) && !mapMeshes.has(m) && !rimMeshSet.has(m) && m.getTotalVertices() > 0);
+  meshes = scene.meshes.filter(m => !preModelMeshes.has(m) && !mapMeshes.has(m) && m.getTotalVertices() > 0);
+  // Колёса уже запечены в car.glb (материалы JDM 8-spoke) — отдельный
+  // wheel.glb не грузим. Для старых/сторонних моделей оставляем fallback:
+  // подгружаем wheel.glb и подменяем колёса в рантайме, как раньше.
+  const bakedWheels = meshes.some(m => m.material && /^JDM_8Spoke_Classic_/.test(m.material.name || ""));
+  let rimRes = null, rimMeshes = [];
+  if (!bakedWheels) {
+    rimRes = await BABYLON.SceneLoader.ImportMeshAsync("", "auto/", "wheel.glb", scene)
+      .catch((e) => { console.warn("wheel.glb:", e); return null; });
+    rimMeshes = rimRes ? rimRes.meshes : [];
+    const rimMeshSet = new Set(rimMeshes);
+    meshes = meshes.filter(m => !rimMeshSet.has(m));
+  }
   if (!meshes.length) throw new Error("в модели нет геометрии");
 
   let mn = new BABYLON.Vector3(1e9, 1e9, 1e9), mx = new BABYLON.Vector3(-1e9, -1e9, -1e9);
@@ -2490,7 +2494,7 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   // в локальных осях колеса (ось вращения — X): центрируем по Y/Z, а Z шины и
   // стекла растягиваем до круглого радиуса по Y. Y не меняем — клиренс и
   // CAR.wheelR остаются прежними.
-  {
+  if (!bakedWheels) {
     const doneGeo = new Set();
     for (const w of CAR.wheels) {
       for (const m of w.spin.getChildMeshes(false)) {
@@ -2571,6 +2575,10 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     } catch (e) { console.warn("carBody node:", e); }
   }
 
+  // Запасной путь для старых/сторонних моделей без запечённых колёс:
+  // текстура шины siyah.002 и замена гранёной шины на гладкую. Для
+  // запечённой car.glb эти блоки не нужны и не загружают лишнюю текстуру.
+  if (!bakedWheels) {
   // Текстура шины: материал siyah.002 раньше сэмплировал один пиксель старой
   // текстуры по UV1 (у шины все UV1 в нулях) — шина была просто плоским
   // чёрным цветом. Назначаем новую высокую текстуру по штатной UV0 (круговая
@@ -2671,8 +2679,12 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
       try { m.refreshBoundingInfo(); } catch (e) {}
     }
   }
+  } // !bakedWheels
 
-  // Колёса в сборе: штатный диск erdemdnmz.001 — 26,7 тыс. треугольников на
+  // Fallback для старых моделей: колёса в сборе подгружаются из wheel.glb.
+  // В актуальной car.glb колёса уже запечены (материалы JDM 8-spoke), поэтому
+  // rimRes === null и этот блок пропускается.
+  // Штатный диск erdemdnmz.001 — 26,7 тыс. треугольников на
   // колесо и кривоватые спицы, шина — гранёная. Заменяем всё колесо (диск +
   // шину) на готовое колесо из CC0-набора Low Poly Wheels Pack Sampler
   // (JDM 8-spoke Classic, Street): 7 186 треугольников на колесо (3 074 диск
@@ -2744,31 +2756,31 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
         c.metadata = Object.assign({}, c.metadata || {}, { mirror: false });
         meshes.push(c);
       }
-      // Суппорт/ступица (hub_*) в модели привязаны к кузову и не следовали
-      // за колесом: у передних при повороте вылезали сквозь спицы, у всех —
-      // отрывались от колеса при независимом ходе подвески. Перевешиваем hub
-      // на узел поворота колеса (steer), сохраняя положение относительно
-      // центра колеса. Задние steer не поворачиваются, но тоже едут по
-      // вертикали вместе с колесом.
-      {
-        const hub = meshes.find(m => m.name === "hub_" + w.node.name.replace(/^wheel_/i, ""));
-        if (hub && hub.parent !== w.steer) {
-          hub.computeWorldMatrix(true);
-          w.steer.computeWorldMatrix(true);
-          const invSteer = w.steer.getWorldMatrix().clone().invert();
-          const localMat = hub.getWorldMatrix().clone().multiply(invSteer);
-          hub.parent = w.steer;
-          if (!hub.rotationQuaternion) hub.rotationQuaternion = BABYLON.Quaternion.Identity();
-          localMat.decompose(hub.scaling, hub.rotationQuaternion, hub.position);
-          hub.computeWorldMatrix(true);
-        }
-      }
     }
     // Исходные меши wheel.glb в сцене больше не нужны (геометрия общая с
     // клонами): выключаем и исключаем из зеркал.
     for (const m of rimMeshes) {
       try { m.setEnabled(false); m.visibility = 0; } catch (e) {}
       m.metadata = Object.assign({}, m.metadata || {}, { mirror: false });
+    }
+  }
+
+  // Суппорт/ступица (hub_*) в модели привязаны к кузову и не следовали за
+  // колесом: у передних при повороте вылезали сквозь спицы, у всех —
+  // отрывались при независимом ходе подвески. Перевешиваем hub на узел
+  // поворота колеса (steer), сохраняя положение относительно центра колеса.
+  // Работает и для запечённых колёс, и для fallback-подмены.
+  for (const w of CAR.wheels) {
+    const hub = meshes.find(m => m.name === "hub_" + w.node.name.replace(/^wheel_/i, ""));
+    if (hub && hub.parent !== w.steer) {
+      hub.computeWorldMatrix(true);
+      w.steer.computeWorldMatrix(true);
+      const invSteer = w.steer.getWorldMatrix().clone().invert();
+      const localMat = hub.getWorldMatrix().clone().multiply(invSteer);
+      hub.parent = w.steer;
+      if (!hub.rotationQuaternion) hub.rotationQuaternion = BABYLON.Quaternion.Identity();
+      localMat.decompose(hub.scaling, hub.rotationQuaternion, hub.position);
+      hub.computeWorldMatrix(true);
     }
   }
 
