@@ -302,8 +302,8 @@ async function writeWebp(name, w, h, rgba, quality) {
   const buf = Buffer.alloc(N * N * 4);
   const cx = N / 2, cy = N / 2;
   const outer = N / 2 - 1;       // r=1.0 в UV (внешний радиус шины)
-  const inner = outer * 0.808;   // внутренняя граница используемой области UV
-  const ringCenters = [0.820, 0.861, 0.894, 0.922, 0.948, 0.972].map(k => outer * k);
+  const inner = outer * 0.69;    // внутренняя граница используемой области UV
+  const ringCenters = [0.72, 0.76, 0.80, 0.84, 0.88, 0.915, 0.948, 0.978].map(k => outer * k);
   for (let y = 0; y < N; y++) {
     for (let x = 0; x < N; x++) {
       const dx = x - cx, dy = y - cy;
@@ -322,7 +322,7 @@ async function writeWebp(name, w, h, rgba, quality) {
           else if (d < 5) v += 3.2 * (1 - (d - 2.1) / 2.9);
         }
         // протектор у внешней кромки: шашки и ламели
-        if (r > outer * 0.955) {
+        if (r > outer * 0.925) {
           const seg = ang / (Math.PI * 2) * 64;
           const f = seg - Math.floor(seg);
           v += f < 0.30 ? -8 : 2.5;
@@ -330,7 +330,7 @@ async function writeWebp(name, w, h, rgba, quality) {
           if (sip > 0.75) v -= 4;
         }
         // чуть светлее к плечу шины
-        if (r > outer * 0.9) v += 3;
+        if (r > outer * 0.88) v += 3;
       } else {
         v = 18 + grain * 3;
       }

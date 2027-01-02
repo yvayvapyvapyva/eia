@@ -2301,6 +2301,81 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     }
   }
 
+  // Высококачественная геометрия шины: штатный меш шины был очень грубым
+  // (всего 285 треугольников, гранёный профиль). Заменяем его на гладкое тело
+  // вращения: 128 сегментов по кругу × 23 точки профиля с боковинами,
+  // округлыми плечами и протектором. Центр по X, ширина и внешний радиус
+  // берутся из старого меша — посадка на диск, клиренс и CAR.wheelR те же.
+  {
+    const TIRE_SEG = 128;
+    const HALF = [
+      [0.88, 0.725], [0.95, 0.752], [0.99, 0.785], [1.00, 0.820],
+      [0.99, 0.855], [0.96, 0.890], [0.91, 0.925], [0.84, 0.952],
+      [0.75, 0.974], [0.62, 0.989], [0.46, 0.997], [0.26, 1.000], [0.00, 1.000],
+    ];
+    for (const m of meshes) {
+      const mt = m.material;
+      if (!mt || mt.name !== "siyah.002") continue;
+      const old = m.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+      if (!old || old.length < 3) continue;
+      let minX = 1e9, maxX = -1e9, R = 0;
+      for (let i = 0; i < old.length; i += 3) {
+        const x = old[i], y = old[i + 1];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        const ay = Math.abs(y); if (ay > R) R = ay;
+      }
+      const cx = (minX + maxX) / 2;
+      const hw = (maxX - minX) / 2 || 0.128;
+      if (!(R > 0.05)) R = 0.3165;
+      const prof = [];
+      for (const [xr, rr] of HALF) prof.push([xr * hw, rr * R]);
+      for (let i = HALF.length - 2; i >= 0; i--) prof.push([-HALF[i][0] * hw, HALF[i][1] * R]);
+      const M = prof.length;
+      // Нормали профиля в плоскости (x, rho): поворот касательной на 90°.
+      const pn = [];
+      for (let j = 0; j < M; j++) {
+        const a = prof[Math.max(0, j - 1)], b = prof[Math.min(M - 1, j + 1)];
+        const dx = b[0] - a[0], dr = b[1] - a[1];
+        let nx = dr, nr = -dx;
+        const L = Math.hypot(nx, nr) || 1;
+        pn.push([nx / L, nr / L]);
+      }
+      const pos = new Float32Array(TIRE_SEG * M * 3);
+      const nrm = new Float32Array(TIRE_SEG * M * 3);
+      const uv = new Float32Array(TIRE_SEG * M * 2);
+      const TWO_PI = Math.PI * 2;
+      for (let i = 0; i < TIRE_SEG; i++) {
+        const th = (i / TIRE_SEG) * TWO_PI, c = Math.cos(th), s = Math.sin(th);
+        for (let j = 0; j < M; j++) {
+          const px = prof[j][0], pr = prof[j][1];
+          const nx = pn[j][0], nr = pn[j][1];
+          const k = i * M + j;
+          pos[k * 3] = cx + px;
+          pos[k * 3 + 1] = pr * c;
+          pos[k * 3 + 2] = pr * s;
+          nrm[k * 3] = nx;
+          nrm[k * 3 + 1] = nr * c;
+          nrm[k * 3 + 2] = nr * s;
+          uv[k * 2] = 0.5 + 0.49 * (s * pr / R);
+          uv[k * 2 + 1] = 0.5 + 0.49 * (c * pr / R);
+        }
+      }
+      const idx = [];
+      for (let i = 0; i < TIRE_SEG; i++) {
+        const i2 = (i + 1) % TIRE_SEG;
+        for (let j = 0; j < M - 1; j++) {
+          const a = i * M + j, b = i2 * M + j, c2 = i2 * M + j + 1, d = i * M + j + 1;
+          idx.push(a, b, c2, a, c2, d);
+        }
+      }
+      const vd = new BABYLON.VertexData();
+      vd.positions = pos; vd.normals = nrm; vd.uvs = uv; vd.indices = idx;
+      try { vd.applyToMesh(m, false); } catch (e) { continue; }
+      mt.backFaceCulling = false;
+      try { m.refreshBoundingInfo(); } catch (e) {}
+    }
+  }
+
   const _swLocal = BABYLON.Matrix.Identity();
 
   // --- руль в салоне. Поворачивается вместе с колёсами: на полный отворот
