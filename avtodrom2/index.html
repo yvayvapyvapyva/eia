@@ -61,12 +61,13 @@
   #hud { position:fixed; left:12px; top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top)); z-index:5; pointer-events:none;
     display:flex; align-items:flex-start; gap:12px; }
   body.tg-app #hud { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
-  #spd { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 12px 7px; border-radius:var(--rad);
+  #spd { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    width:38px; padding:6px 0; border-radius:14px;
     background:var(--glass); border:1px solid var(--stroke); box-shadow:var(--shadow);
     backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    font-size:31px; font-weight:600; line-height:1; letter-spacing:-1.4px;
+    font-size:25px; font-weight:600; line-height:1; letter-spacing:-1px;
     font-variant-numeric:tabular-nums; text-shadow:0 1px 8px rgba(0,0,0,.35); }
-  #spd small { font-size:10.5px; font-weight:600; color:var(--dim); margin-left:0; letter-spacing:.35px; text-transform:uppercase; line-height:1; }
+  #spd small { font-size:9px; font-weight:600; color:var(--dim); margin-left:0; letter-spacing:.15px; text-transform:uppercase; line-height:1; }
   #toast { position:fixed; left:50%; bottom:calc(176px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%) translateY(4px); z-index:6; pointer-events:none;
     font-size:13px; font-weight:600; color:#fff; background:rgba(28,16,18,.86); border:1px solid rgba(255,107,107,.6);
     border-radius:14px; padding:10px 18px; box-shadow:0 8px 24px rgba(0,0,0,.42);
@@ -130,7 +131,8 @@
   #exBtn:hover { border-color:var(--stroke-strong); color:var(--acc); }
   #exBtn:active { transform:translateX(-50%) scale(.96); background:rgba(255,138,61,.16); }
   @media (max-width:380px){
-    #spd{font-size:27px;padding:5px 10px 6px;}
+    #spd{width:35px;font-size:23px;padding:5px 0;border-radius:13px;}
+    #spd small{font-size:8.5px;}
     #exBtn{padding:0 13px 0 11px;font-size:12px;height:40px;}
     #topActions{padding:3px;width:41px;}
     #gearBtn,#timeBtn,#recBtn{width:35px;height:35px;}
