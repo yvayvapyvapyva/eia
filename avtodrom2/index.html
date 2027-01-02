@@ -1967,7 +1967,7 @@ const maxSteer = CAR.maxSteer;
   // тянет так же, как по ровному, сама под горку не катится.
   // Ручник (Space) — резкая остановка.
   const ARCADE_COAST = 3.5;   // торможение на отпущенном газу, м/с²
-  const ARCADE_BRAKE = 8;     // тормоз (S по ходу движения), м/с²
+  const ARCADE_BRAKE = 14;    // тормоз (S по ходу движения), м/с²
   // один шаг к цели темпом rate: приезжаем точно в цель, без недолёта
   const approach = (v, target, rate) => v + clamp(target - v, -rate * dt, rate * dt);
   let targetSpeed = 0;
@@ -2234,7 +2234,7 @@ const DEFAULT_MODEL = {
   excludeWidth: 'wheel|mirror|slipstream|exhaust',
   excludeBody: 'wheel|mirror|slipstream|exhaust|steering',
   eye: { aboveWheel: 0.19, belowGlass: 0.1, forwardOfWheel: 0.5, driverSideK: 0.3 },
-  physics: { maxSpeedKmh: 10, accel: 2.5, reverseAccel: 2.5, brake: 18, turnDiameter: 10.5 },
+  physics: { maxSpeedKmh: 10, accel: 3.5, reverseAccel: 3.5, brake: 24, turnDiameter: 10.5 },
 };
 let CAR_MODEL = null;   // итог: defaults + .cfg.js (см. applyModelConfig)
 let MODEL_BYTES = 10192980;
