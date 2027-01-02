@@ -1,6 +1,6 @@
 {
   "schema": "avtozavod-signs/1",
-  "updatedAt": "2027-01-02T13:38:02Z",
+  "updatedAt": "2027-01-02T14:02:21Z",
   "district": {
     "name": "Автозавод",
     "sceneId": "yp45fi88",
@@ -164,7 +164,7 @@
       "status": "in-progress",
       "reviewedAt": null,
       "importedSigns": 19,
-      "note": "Просмотрен перекрёсток у домов 15/19 (панорама 15.09.2026); координаты новых знаков ориентировочные"
+      "note": "Просмотрены: перекрёсток у домов 15/19, участок до дома 19 и парковка у ТЦ (панорамы 15.09.2026)"
     },
     {
       "name": "Южный проезд",
@@ -507,7 +507,7 @@
       "leg": true,
       "plates": [],
       "street": "Южный бульвар",
-      "streetDistanceM": 11.0,
+      "streetDistanceM": 11,
       "source": "pad-existing",
       "status": "checked",
       "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
@@ -735,7 +735,7 @@
       "leg": true,
       "plates": [],
       "street": "улица Героя Шнитникова",
-      "streetDistanceM": 8.0,
+      "streetDistanceM": 8,
       "source": "pad-existing",
       "status": "checked",
       "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
@@ -767,7 +767,7 @@
       "leg": true,
       "plates": [],
       "street": "улица Янки Купалы",
-      "streetDistanceM": 9.0,
+      "streetDistanceM": 9,
       "source": "pad-existing",
       "status": "checked",
       "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
@@ -813,7 +813,7 @@
       "file": "webp/3.25-40.webp",
       "lat": 56.2231012,
       "lon": 43.8710597,
-      "heading": 54.0,
+      "heading": 54,
       "leg": true,
       "plates": [],
       "street": "улица Героя Шнитникова",
@@ -881,7 +881,7 @@
       "leg": true,
       "plates": [],
       "street": "улица Веденяпина",
-      "streetDistanceM": 8.0,
+      "streetDistanceM": 8,
       "source": "pad-existing",
       "status": "checked",
       "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
@@ -897,7 +897,7 @@
       "leg": false,
       "plates": [],
       "street": "улица Веденяпина",
-      "streetDistanceM": 8.0,
+      "streetDistanceM": 8,
       "source": "pad-existing",
       "status": "checked",
       "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
@@ -1042,7 +1042,7 @@
       "plates": [],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1050,7 +1050,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "Одиночный знак у флагштоков; координаты ориентировочные"
+      "comment": "Одиночный знак у флагштоков; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:18.195Z"
     },
     {
       "id": "az-051",
@@ -1064,7 +1065,7 @@
       "plates": [],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1072,7 +1073,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "Временный/направляющий знак у входа в магазин; координаты ориентировочные"
+      "comment": "Временный/направляющий знак у входа в магазин; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:14.680Z"
     },
     {
       "id": "az-052",
@@ -1086,7 +1088,7 @@
       "plates": [],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1094,7 +1096,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "Пара к знаку 3.27 слева от перекрёстка; координаты ориентировочные"
+      "comment": "Пара к знаку 3.27 слева от перекрёстка; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:33.096Z"
     },
     {
       "id": "az-053",
@@ -1110,7 +1113,7 @@
       ],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1118,7 +1121,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "С табличкой 8.24; координаты ориентировочные"
+      "comment": "С табличкой 8.24; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:28.513Z"
     },
     {
       "id": "az-054",
@@ -1132,7 +1136,7 @@
       "plates": [],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1140,7 +1144,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "Под знаком 1.17 у пешеходного перехода; координаты ориентировочные"
+      "comment": "Под знаком 1.17 у пешеходного перехода; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:26.330Z"
     },
     {
       "id": "az-055",
@@ -1154,7 +1159,7 @@
       "plates": [],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1162,7 +1167,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "Над знаком 5.19.1; координаты ориентировочные"
+      "comment": "Над знаком 5.19.1; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:22.247Z"
     },
     {
       "id": "az-056",
@@ -1171,12 +1177,12 @@
       "file": "webp/5.19.1_with_fluoro_board.webp",
       "lat": 56.217335,
       "lon": 43.8663932,
-      "heading": 36.0,
+      "heading": 36,
       "leg": true,
       "plates": [],
       "street": "Южный бульвар",
       "source": "yandex-panorama",
-      "status": "needs-check",
+      "status": "checked",
       "approx": true,
       "panoId": "1335413636_668293681_23_1790509434",
       "panoPoint": [
@@ -1184,7 +1190,8 @@
         56.217152
       ],
       "panoTimestamp": 1789473600,
-      "comment": "Справа у дома 19; координаты ориентировочные"
+      "comment": "Справа у дома 19; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:24.514Z"
     },
     {
       "id": "az-057",
@@ -1193,7 +1200,104 @@
       "file": "webp/3.27.webp",
       "lat": 56.217335,
       "lon": 43.8663932,
-      "heading": 36.0,
+      "heading": 36,
+      "leg": true,
+      "plates": [
+        "8.24"
+      ],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "checked",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "С табличкой 8.24 справа у дома 19; координаты ориентировочные",
+      "checkedAt": "2027-01-02T13:48:20.080Z"
+    },
+    {
+      "id": "az-058",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2176859,
+      "lon": 43.8674037,
+      "heading": 250.8,
+      "leg": true,
+      "plates": [
+        "8.2.4",
+        "8.24"
+      ],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335423628_668287075_23_1790509450",
+      "panoPoint": [
+        43.867830999999995,
+        56.21776899999998
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "С табличками 8.2.4 и 8.24; координаты ориентировочные"
+    },
+    {
+      "id": "az-059",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2182303,
+      "lon": 43.868762,
+      "heading": 22.4,
+      "leg": true,
+      "plates": [
+        "8.24",
+        "8.2.3"
+      ],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335428448_668283928_23_1790509458",
+      "panoPoint": [
+        43.868638999999995,
+        56.21806300000001
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "С табличками 8.24 и 8.2.3; координаты ориентировочные"
+    },
+    {
+      "id": "az-060",
+      "kind": "znak",
+      "code": "5.21",
+      "file": "webp/5.21.webp",
+      "lat": 56.2182379,
+      "lon": 43.8688951,
+      "heading": 39.4,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335428448_668283928_23_1790509458",
+      "panoPoint": [
+        43.868638999999995,
+        56.21806300000001
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Знак «Жилая зона» у въезда; координаты ориентировочные"
+    },
+    {
+      "id": "az-061",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2168072,
+      "lon": 43.8656396,
+      "heading": 181.7,
       "leg": true,
       "plates": [
         "8.24"
@@ -1202,13 +1306,101 @@
       "source": "yandex-panorama",
       "status": "needs-check",
       "approx": true,
-      "panoId": "1335413636_668293681_23_1790509434",
+      "panoId": "1335410606_668295629_23_1790509427",
       "panoPoint": [
-        43.866156,
-        56.217152
+        43.86564799999999,
+        56.21696999999999
       ],
       "panoTimestamp": 1789473600,
-      "comment": "С табличкой 8.24 справа у дома 19; координаты ориентировочные"
+      "comment": "У въезда на парковку, с табличкой 8.24; координаты ориентировочные"
+    },
+    {
+      "id": "az-062",
+      "kind": "znak",
+      "code": "3.4 (without any values)",
+      "file": "webp/3.4_without_any_values.webp",
+      "lat": 56.2168264,
+      "lon": 43.8656157,
+      "heading": 187.2,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335410606_668295629_23_1790509427",
+      "panoPoint": [
+        43.86564799999999,
+        56.21696999999999
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Перед въездом на парковку; координаты ориентировочные"
+    },
+    {
+      "id": "az-063",
+      "kind": "znak",
+      "code": "5.29",
+      "file": "webp/5.29.webp",
+      "lat": 56.2168264,
+      "lon": 43.8656157,
+      "heading": 187.2,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335410606_668295629_23_1790509427",
+      "panoPoint": [
+        43.86564799999999,
+        56.21696999999999
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Под знаком 3.4, зона регулируемой стоянки; координаты ориентировочные"
+    },
+    {
+      "id": "az-064",
+      "kind": "znak",
+      "code": "5.31",
+      "file": "webp/5.31.webp",
+      "lat": 56.2168264,
+      "lon": 43.8656157,
+      "heading": 187.2,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335410606_668295629_23_1790509427",
+      "panoPoint": [
+        43.86564799999999,
+        56.21696999999999
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "На панораме значение 10 км/ч; в каталоге PAD стандартная картинка 5.31 — требует проверки/варианта"
+    },
+    {
+      "id": "az-065",
+      "kind": "znak",
+      "code": "3.11",
+      "file": "webp/3.11.webp",
+      "lat": 56.2168523,
+      "lon": 43.8657314,
+      "heading": 158.4,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335410606_668295629_23_1790509427",
+      "panoPoint": [
+        43.86564799999999,
+        56.21696999999999
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "На панораме значение 6 т; в каталоге PAD стандартная картинка 3.11 — требует проверки/варианта"
     }
   ]
 }
