@@ -408,12 +408,14 @@ function plateLabelTexture(name) {
   // иначе шрифт, растянутый по ширине, обрезается сверху и снизу.
   const scale = Number(plateCfg().textScale);
   const hasScale = Number.isFinite(scale) && scale > 0;
+  const weight = plateCfg().fontWeight || 'bold';
+  const maxHeightK = Number(plateCfg().maxHeight);
   const TARGET = 1000 * (hasScale ? scale : 1);
   let size = 150;
-  g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
+  g.font = weight + ' ' + size + 'px Arial, Helvetica, sans-serif';
   size = Math.max(1, Math.round(size * TARGET / g.measureText(PTEXT).width));
-  if (hasScale) size = Math.min(size, Math.round(H * 0.66));
-  g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
+  if (hasScale) size = Math.min(size, Math.round(H * (Number.isFinite(maxHeightK) && maxHeightK > 0 ? maxHeightK : 0.66)));
+  g.font = weight + ' ' + size + 'px Arial, Helvetica, sans-serif';
   g.save();
   const flipY = plateCfg().flipY !== false;
   const flipX = plateCfg().flipX === true;
@@ -423,9 +425,13 @@ function plateLabelTexture(name) {
   }
   g.lineJoin = "round";
   g.miterLimit = 2;
-  g.strokeStyle = "#111111";
-  g.lineWidth = 14;
-  g.strokeText(PTEXT, W / 2, H / 2);
+  const swCfg = Number(plateCfg().strokeWidth);
+  const strokeW = Number.isFinite(swCfg) ? swCfg : 14;
+  if (strokeW > 0) {
+    g.strokeStyle = "#111111";
+    g.lineWidth = strokeW;
+    g.strokeText(PTEXT, W / 2, H / 2);
+  }
   g.fillStyle = PCOLOR;
   g.fillText(PTEXT, W / 2, H / 2);
   g.restore();
