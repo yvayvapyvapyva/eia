@@ -1,6 +1,6 @@
 {
   "schema": "avtozavod-signs/1",
-  "updatedAt": "2027-01-02T13:12:22Z",
+  "updatedAt": "2027-01-02T13:34:04Z",
   "district": {
     "name": "Автозавод",
     "sceneId": "yp45fi88",
@@ -136,7 +136,7 @@
       ]
     ]
   },
-  "note": "Локальная база знаков района Автозавод. Импортированы существующие знаки слоя PAD внутри контура; просмотр панорам и добавление остальных знаков ещё не завершены.",
+  "note": "Локальная база знаков района Автозавод. Импортированы существующие знаки слоя PAD; начат сбор по панорамам (Южный бульвар, частично).",
   "streets": [
     {
       "name": "Газонная улица",
@@ -161,10 +161,10 @@
     },
     {
       "name": "Южный бульвар",
-      "status": "pending",
+      "status": "in-progress",
       "reviewedAt": null,
       "importedSigns": 19,
-      "note": ""
+      "note": "Просмотрен перекрёсток у домов 15/19 (панорама 15.09.2026); координаты новых знаков ориентировочные"
     },
     {
       "name": "Южный проезд",
@@ -1029,6 +1029,186 @@
       "source": "pad-existing",
       "status": "needs-check",
       "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+    },
+    {
+      "id": "az-050",
+      "kind": "znak",
+      "code": "5.19.1 (with fluoro board)",
+      "file": "webp/5.19.1_with_fluoro_board.webp",
+      "lat": 56.2171926,
+      "lon": 43.8664376,
+      "heading": 75.5,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Одиночный знак у флагштоков; координаты ориентировочные"
+    },
+    {
+      "id": "az-051",
+      "kind": "znak",
+      "code": "1.34.3 B",
+      "file": "webp/1.34.3_B.webp",
+      "lat": 56.2170436,
+      "lon": 43.8661678,
+      "heading": 176.5,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Временный/направляющий знак у входа в магазин; координаты ориентировочные"
+    },
+    {
+      "id": "az-052",
+      "kind": "znak",
+      "code": "5.19.1 (with fluoro board)",
+      "file": "webp/5.19.1_with_fluoro_board.webp",
+      "lat": 56.2170788,
+      "lon": 43.8656893,
+      "heading": 254.3,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Пара к знаку 3.27 слева от перекрёстка; координаты ориентировочные"
+    },
+    {
+      "id": "az-053",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.2170765,
+      "lon": 43.8656905,
+      "heading": 253.8,
+      "leg": true,
+      "plates": [
+        "8.24"
+      ],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "С табличкой 8.24; координаты ориентировочные"
+    },
+    {
+      "id": "az-054",
+      "kind": "znak",
+      "code": "5.19.1 (with fluoro board)",
+      "file": "webp/5.19.1_with_fluoro_board.webp",
+      "lat": 56.2173037,
+      "lon": 43.8660505,
+      "heading": 338.7,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Под знаком 1.17 у пешеходного перехода; координаты ориентировочные"
+    },
+    {
+      "id": "az-055",
+      "kind": "znak",
+      "code": "1.17",
+      "file": "webp/1.17.webp",
+      "lat": 56.2173037,
+      "lon": 43.8660505,
+      "heading": 338.7,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Над знаком 5.19.1; координаты ориентировочные"
+    },
+    {
+      "id": "az-056",
+      "kind": "znak",
+      "code": "5.19.1 (with fluoro board)",
+      "file": "webp/5.19.1_with_fluoro_board.webp",
+      "lat": 56.217335,
+      "lon": 43.8663932,
+      "heading": 36.0,
+      "leg": true,
+      "plates": [],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "Справа у дома 19; координаты ориентировочные"
+    },
+    {
+      "id": "az-057",
+      "kind": "znak",
+      "code": "3.27",
+      "file": "webp/3.27.webp",
+      "lat": 56.217335,
+      "lon": 43.8663932,
+      "heading": 36.0,
+      "leg": true,
+      "plates": [
+        "8.24"
+      ],
+      "street": "Южный бульвар",
+      "source": "yandex-panorama",
+      "status": "needs-check",
+      "approx": true,
+      "panoId": "1335413636_668293681_23_1790509434",
+      "panoPoint": [
+        43.866156,
+        56.217152
+      ],
+      "panoTimestamp": 1789473600,
+      "comment": "С табличкой 8.24 справа у дома 19; координаты ориентировочные"
     }
   ]
 }
