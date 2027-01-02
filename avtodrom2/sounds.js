@@ -269,16 +269,16 @@ function tickEngineSound(dt) {
     else if (keys.KeyS && (!car || car.v <= 0.2)) throttle = 1;
   }
   const rev = Math.min(1, throttle * 0.72 + speedN * 0.28);
-  const targetFreq = 40 + 58 * rev;          // ~40 Гц холостые → ~98 Гц под газом
+  const targetFreq = 28 + 24 * rev;          // ~28 Гц холостые → ~52 Гц на 10 км/ч
   const inCockpit = !!(car && car.mode === 1);
-  const baseGain = inCockpit ? 0.045 : 0.032;
-  const gasGain = 0.095 * throttle * (0.65 + 0.35 * speedN);
-  const targetGain = isReady ? baseGain + gasGain : 0;
+  const baseGain = inCockpit ? 0.026 : 0.018;
+  // Под газом не громче, чем в 2 раза от холостых.
+  const targetGain = isReady ? baseGain * (1 + rev) : 0;
   try {
     engineSoundNode.oscA.frequency.setTargetAtTime(targetFreq, now, 0.08);
     engineSoundNode.oscB.frequency.setTargetAtTime(targetFreq * 2.01, now, 0.08);
     engineSoundNode.oscC.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.08);
-    engineSoundNode.filter.frequency.setTargetAtTime(420 + 380 * rev, now, 0.10);
+    engineSoundNode.filter.frequency.setTargetAtTime(260 + 220 * rev, now, 0.10);
     engineSoundNode.out.gain.setTargetAtTime(targetGain, now, 0.12);
   } catch (e) {}
 }
