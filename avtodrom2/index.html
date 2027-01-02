@@ -93,6 +93,25 @@
     backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
   body.tg-app #topActions { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
   body.model-loading #topActions, body.playback-active #topActions { display:none !important; }
+
+  /* Выбор автомобиля — в самом верху по центру */
+  #carSelectWrap { position:fixed; z-index:8; left:50%; transform:translateX(-50%);
+    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top)); }
+  body.tg-app #carSelectWrap { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
+  body.model-loading #carSelectWrap, body.playback-active #carSelectWrap { display:none !important; }
+  #carSelect { -webkit-appearance:none; appearance:none; height:42px; min-width:168px; max-width:62vw;
+    padding:0 36px 0 16px; border-radius:14px; border:1px solid var(--stroke); outline:none; cursor:pointer;
+    color:var(--fg); background:var(--glass); box-shadow:var(--shadow);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    font:inherit; font-size:12.5px; font-weight:600; letter-spacing:.15px; text-overflow:ellipsis;
+    -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+    transition:border-color .15s, color .15s; }
+  #carSelect:hover { border-color:var(--stroke-strong); color:var(--acc); }
+  #carSelect:focus-visible { border-color:rgba(255,138,61,.65); }
+  #carSelect option { background:#12161e; color:var(--fg); }
+  #carSelectWrap::after { content:''; position:absolute; right:15px; top:50%; width:7px; height:7px;
+    border-right:2px solid var(--dim); border-bottom:2px solid var(--dim);
+    transform:translateY(-65%) rotate(45deg); pointer-events:none; }
   #gearBtn, #timeBtn, #recBtn {
     position:static; width:38px; height:38px; padding:0; border-radius:12px; border:1px solid transparent;
     background:transparent; box-shadow:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
@@ -101,7 +120,7 @@
   }
   #gearBtn:active, #timeBtn:active, #recBtn:active, #exBtn:active { transform:scale(.95); }
   #gearBtn:hover, #timeBtn:hover { background:rgba(255,255,255,.07); }
-  #gearBtn { font-size:16px; font-weight:600; line-height:1; }
+  #gearBtn svg { width:19px; height:19px; display:block; }
   #gearBtn.on { background:rgba(255,138,61,.15); border-color:rgba(255,138,61,.5); color:var(--acc); }
   #timeBtn svg { width:19px; height:19px; display:block; }
   #timeBtn .ico-moon { display:none; }
@@ -117,7 +136,7 @@
   #recBtn { display:none; }
   body.showRecBtn #recBtn { display:flex; }
   #exBtn { position:fixed; z-index:7; left:50%; transform:translateX(-50%);
-    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top));
+    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 52px);
     height:42px; padding:0 16px 0 14px; border-radius:14px; cursor:pointer;
     display:flex; align-items:center; justify-content:center;
     color:var(--fg); background:var(--glass); border:1px solid var(--stroke);
@@ -130,10 +149,12 @@
     margin-right:8px; box-shadow:0 0 8px rgba(255,138,61,.8); flex:0 0 auto; }
   #exBtn:hover { border-color:var(--stroke-strong); color:var(--acc); }
   #exBtn:active { transform:translateX(-50%) scale(.96); background:rgba(255,138,61,.16); }
+  body.tg-app #exBtn { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 102px); }
   @media (max-width:380px){
     #spd{width:35px;font-size:23px;padding:5px 0;border-radius:13px;}
     #spd small{font-size:8.5px;}
     #exBtn{padding:0 13px 0 11px;font-size:12px;height:40px;}
+    #carSelect{height:40px;min-width:150px;font-size:12px;padding:0 32px 0 13px;}
     #topActions{padding:3px;width:41px;}
     #gearBtn,#timeBtn,#recBtn{width:35px;height:35px;}
   }
@@ -287,6 +308,7 @@ body.model-loading #gearBtn,
 body.model-loading #timeBtn,
 body.model-loading #recBtn,
 body.model-loading #exBtn,
+body.model-loading #carSelectWrap,
 body.model-loading #driveCtrl,
 body.model-loading #playbackUI,
 body.model-loading #replayMsg,
@@ -388,8 +410,19 @@ body.model-loading #view{pointer-events:none;}
   <div class="bar"><i id="loadChipFill"></i></div>
 </div>
 
+<div id="carSelectWrap">
+  <select id="carSelect" aria-label="Выбор автомобиля" title="Автомобиль">
+    <option value="base">Стандарт</option>
+    <option value="granta">Лада Гранта</option>
+    <option value="x55">Tiggo 4 / X55</option>
+    <option value="logan">Логан Style 1.6</option>
+  </select>
+</div>
+
 <div id="topActions">
-  <button id="gearBtn" aria-label="Информация" title="Информация">?</button>
+  <button id="gearBtn" aria-label="Настройки" title="Настройки">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
   <button id="timeBtn" aria-label="Включить ночь" title="День / ночь">
     <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
     <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.3 8.3 0 1 0 10.7 10.7z"/></svg>
@@ -403,7 +436,7 @@ body.model-loading #view{pointer-events:none;}
 
 <div id="settingsBackdrop" class="win-backdrop"></div>
 <div id="settingsWin" class="win">
-  <h3>Информация<button id="settingsClose" aria-label="Закрыть">✕</button></h3>
+  <h3>Настройки и информация<button id="settingsClose" aria-label="Закрыть">✕</button></h3>
 
   <div class="win-sec">
     <h4>Клавиатура (ПК)</h4>
@@ -429,8 +462,9 @@ body.model-loading #view{pointer-events:none;}
       <div class="help-row"><span class="help-ico"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></span><span><b>Правый ▶</b> поворотник</span></div>
       <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle fill="none" cx="12" cy="12" r="3"/></svg></span><span><b>Глаз</b> — вид: следом / салон</span></div>
       <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></span><span><b>Рамка</b> — прозрачный кузов</span></div>
-      <div class="help-row"><span class="help-ico">?</span><span><b>?</b> вверху справа — это окно</span></div>
-      <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg></span><span><b>Солнце / луна</b> под «?» — день / ночь</span></div>
+      <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span><b>Шестерёнка</b> вверху справа — настройки</span></div>
+      <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg></span><span><b>Солнце / луна</b> под шестерёнкой — день / ночь</span></div>
+      <div class="help-row"><span class="help-ico" style="width:auto;padding:0 8px;font-size:11px">Авто</span><span><b>Выбор автомобиля</b> — селектор в самом верху по центру</span></div>
       <div class="help-row"><span class="help-ico" style="width:auto;padding:0 8px;font-size:11px">Упр.</span><span><b>Упражнения</b> — кнопка сверху по центру</span></div>
     </div>
     <div class="win-note" style="margin-top:8px">Палец/мышь по экрану — повернуть камеру, щипок — zoom</div>
@@ -453,17 +487,6 @@ body.model-loading #view{pointer-events:none;}
       <span class="val" id="setMaxSpeedV">10 км/ч</span>
     </div>
     <div class="win-note">Ограничение скорости вперёд и назад (км/ч)</div>
-  </div>
-
-  <div class="win-sec">
-    <h4>Автомобиль</h4>
-    <div class="win-btns" id="carPick">
-      <button id="carPickStd">Стандарт</button>
-      <button id="carPickGranta">Лада Гранта</button>
-      <button id="carPickX55">Tiggo 4 / X55</button>
-      <button id="carPickLogan">Логан Style 1.6</button>
-    </div>
-    <div class="win-note">Смена автомобиля перезагрузит площадку</div>
   </div>
 
   <div class="win-sec">
@@ -1401,33 +1424,30 @@ function fullMirrorReset() {
 }
 
 gearBtn.addEventListener("click", () => openSettings(!setWin.classList.contains("open")));
-// Выбор автомобиля: сохраняем выбор в localStorage и перезагружаем площадку
-// с нужной моделью (?model=...). Явный параметр URL имеет приоритет при запуске.
+// Выбор автомобиля в верхнем селекторе: сохраняем выбор в localStorage и
+// перезагружаем площадку с нужной моделью (?model=...).
+// Явный параметр URL имеет приоритет при запуске.
 {
   const carList = [
-    { key: "base",   rx: /(^|\/)car\.glb$/i,    btn: "carPickStd",    model: null },
-    { key: "granta", rx: /granta\.glb$/i,       btn: "carPickGranta", model: "auto/granta.glb" },
-    { key: "x55",    rx: /x55\.glb$/i,          btn: "carPickX55",    model: "auto/x55.glb" },
-    { key: "logan",  rx: /logan\.glb$/i,        btn: "carPickLogan",  model: "auto/logan.glb" },
+    { key: "base",   rx: /(^|\/)car\.glb$/i, model: null },
+    { key: "granta", rx: /granta\.glb$/i,    model: "auto/granta.glb" },
+    { key: "x55",    rx: /x55\.glb$/i,       model: "auto/x55.glb" },
+    { key: "logan",  rx: /logan\.glb$/i,     model: "auto/logan.glb" },
   ];
   const cur = carList.find(c => c.rx.test(MODEL)) || carList[0];
-  for (const c of carList) {
-    const b = document.getElementById(c.btn);
-    if (b) b.classList.toggle("on", c.key === cur.key);
-  }
-  const chooseCar = (key) => {
-    const c = carList.find(x => x.key === key);
-    if (!c || c.key === cur.key) return;
-    try { localStorage.setItem("avtodrom2_car", key); } catch (e) {}
-    const u = new URL(location.href);
-    if (c.model) u.searchParams.set("model", c.model);
-    else u.searchParams.delete("model");
-    u.searchParams.delete("cfg");
-    location.href = u.toString();
-  };
-  for (const c of carList) {
-    const b = document.getElementById(c.btn);
-    if (b) b.addEventListener("click", () => chooseCar(c.key));
+  const sel = document.getElementById("carSelect");
+  if (sel) {
+    sel.value = cur.key;
+    sel.addEventListener("change", () => {
+      const c = carList.find(x => x.key === sel.value);
+      if (!c || c.key === cur.key) return;
+      try { localStorage.setItem("avtodrom2_car", c.key); } catch (e) {}
+      const u = new URL(location.href);
+      if (c.model) u.searchParams.set("model", c.model);
+      else u.searchParams.delete("model");
+      u.searchParams.delete("cfg");
+      location.href = u.toString();
+    });
   }
 }
 document.getElementById("settingsClose").addEventListener("click", () => openSettings(false));
