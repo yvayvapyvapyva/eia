@@ -223,6 +223,35 @@ function findMirrorPlates(root, meshes) {
     const side = cx < 0 ? "-1" : "1";
     if (!found[side] || found[side].area < plate.area) found[side] = { mesh: m, normal: plate.n, center: c, area: plate.area };
   }
+  // Запасной путь для моделей (например, Lada Granta из BBMods), где стекло
+  // зеркала — отдельный меш с материалом mirror, но по геометрии не проходит
+  // проверку плоскости/габаритов выше. Берём боковые меши с материалом mirror
+  // и центром стекла, как в основном пути.
+  if (!found["-1"] || !found["1"]) {
+    for (const m of meshes) {
+      if (found["-1"] && found["1"]) break;
+      const mt = Array.isArray(m.material) ? m.material[0] : m.material;
+      const mtName = (mt && mt.name) || "";
+      const nm = m.name || "";
+      if (!/^mirror$/i.test(mtName) && !/_mir(_|$)/i.test(nm)) continue;
+      resetAabb(box);
+      fillAabb(m, toCarSpace(invRoot, m), box);
+      const cx = (box.x[0] + box.x[1]) / 2;
+      if (Math.abs(cx) < hw * 0.72) continue;   // салонное/центральное не берём
+      const side = cx < 0 ? "-1" : "1";
+      if (found[side]) continue;
+      const pos = m.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+      if (!pos || pos.length < 9) continue;
+      const count = pos.length / 3;
+      const c = BABYLON.Vector3.Zero();
+      for (let i = 0; i < count; i++) {
+        _v0.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+        c.addInPlace(BABYLON.Vector3.TransformCoordinates(_v0, _mB));
+      }
+      c.scaleInPlace(1 / count);
+      found[side] = { mesh: m, normal: MIRROR_BACK.clone(), center: c, area: 0.01 };
+    }
+  }
   return [found["-1"], found["1"]].filter(Boolean);
 }
 

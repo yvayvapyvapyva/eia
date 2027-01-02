@@ -456,6 +456,15 @@ body.model-loading #view{pointer-events:none;}
   </div>
 
   <div class="win-sec">
+    <h4>Автомобиль</h4>
+    <div class="win-btns" id="carPick">
+      <button id="carPickStd">Стандарт</button>
+      <button id="carPickGranta">Лада Гранта</button>
+    </div>
+    <div class="win-note">Модель «Лада Гранта» — BBMods. Смена автомобиля перезагрузит площадку</div>
+  </div>
+
+  <div class="win-sec">
     <h4>Поддержка</h4>
     <div class="win-btns">
       <button id="adminBtn">Написать администратору @Eliseev_I_A</button>
@@ -693,8 +702,12 @@ body.model-loading #view{pointer-events:none;}
 // Надстройки модели лежат рядом: auto/other.glb → auto/other.cfg.js
 // (см. auto/car.cfg.js — там описан весь формат). Явный путь: ?model=...&cfg=...
 // По умолчанию — auto/car.glb.
-const MODEL = new URLSearchParams(location.search).get("model") || "auto/car.glb";
-const MODEL_CFG = new URLSearchParams(location.search).get("cfg") || MODEL.replace(/\.glb(\?.*)?$/i, ".cfg.js");
+const _qs = new URLSearchParams(location.search);
+const _qModel = _qs.get("model");
+let _savedCar = "";
+try { if (!_qModel) _savedCar = localStorage.getItem("avtodrom2_car") || ""; } catch (e) {}
+const MODEL = _qModel || (_savedCar === "granta" ? "auto/granta.glb" : "auto/car.glb");
+const MODEL_CFG = _qs.get("cfg") || MODEL.replace(/\.glb(\?.*)?$/i, ".cfg.js");
 const ENV_URL = "vendor/environmentSpecular.env";
 // Декодер meshopt: модель сжата EXT_meshopt_compression, скрипт декодера
 // подгружается лениво при первом декодировании буферов (локальная копия).
@@ -1400,6 +1413,26 @@ function fullMirrorReset() {
 }
 
 gearBtn.addEventListener("click", () => openSettings(!setWin.classList.contains("open")));
+// Выбор автомобиля: сохраняем выбор в localStorage и перезагружаем площадку
+// с нужной моделью (?model=...). Явный параметр URL имеет приоритет при запуске.
+{
+  const isGranta = /granta\.glb$/i.test(MODEL);
+  const bStd = document.getElementById("carPickStd");
+  const bGr = document.getElementById("carPickGranta");
+  if (bStd) bStd.classList.toggle("on", !isGranta);
+  if (bGr) bGr.classList.toggle("on", isGranta);
+  const chooseCar = (key) => {
+    if ((key === "granta") === isGranta) return;
+    try { localStorage.setItem("avtodrom2_car", key === "granta" ? "granta" : "base"); } catch (e) {}
+    const u = new URL(location.href);
+    if (key === "granta") u.searchParams.set("model", "auto/granta.glb");
+    else u.searchParams.delete("model");
+    u.searchParams.delete("cfg");
+    location.href = u.toString();
+  };
+  if (bStd) bStd.addEventListener("click", () => chooseCar("base"));
+  if (bGr) bGr.addEventListener("click", () => chooseCar("granta"));
+}
 document.getElementById("settingsClose").addEventListener("click", () => openSettings(false));
 setBackdrop.addEventListener("click", () => openSettings(false));
 document.getElementById("replayListBtn")?.addEventListener("click", () => {
