@@ -120,7 +120,7 @@
   #gearBtn:hover, #timeBtn:hover, #carBtn:hover { background:rgba(255,255,255,.07); }
   #gearBtn svg { width:19px; height:19px; display:block; }
   #gearBtn.on { background:rgba(255,138,61,.15); border-color:rgba(255,138,61,.5); color:var(--acc); }
-  #carBtn svg { width:20px; height:20px; display:block; }
+  #carBtn .ico-car { font-size:21px; line-height:1; display:block; }
   #carBtn.on { background:rgba(255,138,61,.15); border-color:rgba(255,138,61,.5); color:var(--acc); }
   #timeBtn svg { width:19px; height:19px; display:block; }
   #timeBtn .ico-moon { display:none; }
@@ -418,7 +418,7 @@ body.model-loading #view{pointer-events:none;}
     <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.3 8.3 0 1 0 10.7 10.7z"/></svg>
   </button>
   <button id="carBtn" aria-label="Выбор автомобиля" aria-haspopup="menu" aria-expanded="false" title="Автомобиль">
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3l1.8-4.2A2 2 0 0 1 7.6 7.5h8.8a2 2 0 0 1 1.8 1.3L20 13v3"/><path d="M3 16h18"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/></svg>
+    <span class="ico-car" aria-hidden="true">🚗</span>
   </button>
   <button id="recBtn" aria-label="Запись реплея" title="Запись реплея">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#ff3b3b"/></svg>
@@ -463,7 +463,7 @@ body.model-loading #view{pointer-events:none;}
       <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></span><span><b>Рамка</b> — прозрачный кузов</span></div>
       <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span><b>Шестерёнка</b> вверху справа — настройки</span></div>
       <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg></span><span><b>Солнце / луна</b> под шестерёнкой — день / ночь</span></div>
-      <div class="help-row"><span class="help-ico line"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-3l1.8-4.2A2 2 0 0 1 7.6 7.5h8.8a2 2 0 0 1 1.8 1.3L20 13v3"/><path d="M3 16h18"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/></svg></span><span><b>Машинка</b> под солнцем/луной — выбор автомобиля</span></div>
+      <div class="help-row"><span class="help-ico">🚗</span><span><b>Машинка</b> под солнцем/луной — выбор автомобиля</span></div>
       <div class="help-row"><span class="help-ico" style="width:auto;padding:0 8px;font-size:11px">Упр.</span><span><b>Упражнения</b> — кнопка сверху по центру</span></div>
     </div>
     <div class="win-note" style="margin-top:8px">Палец/мышь по экрану — повернуть камеру, щипок — zoom</div>
