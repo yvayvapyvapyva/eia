@@ -1813,9 +1813,36 @@ const carQuat = new BABYLON.Quaternion();
 const bodyRollQ = new BABYLON.Quaternion();
 const bodyPitchQ = new BABYLON.Quaternion();
 const bodyTmpQ = new BABYLON.Quaternion();
+const susUpWorld = new BABYLON.Vector3(0, 1, 0);
+const susAxisWorld = new BABYLON.Vector3(1, 0, 0);
+const susCenterWorld = new BABYLON.Vector3();
 // gp — уклон вперёд, gq — уклон вбок: это те же pitch/roll, что в рабочем
 // проекте, только в виде наклона нормали вместо углов
 const supY = { y: 0, gp: 0, gq: 0, steep: 0, hit: true };
+
+// Подготовка независимого хода колёс (визуальная подвеска): запоминаем
+// центр колеса в системе кузова и локальное направление в узле рулевого
+// управления, соответствующее вертикали кузова (+Y). Тогда при диагональном
+// заезде на эстакаду каждое колесо можно опустить/поднять на свою высоту
+// опоры, не наклоняя колёса вместе с кузовом.
+function setupWheelSuspension() {
+  if (!CAR.root || !CAR.wheels || !CAR.wheels.length) return;
+  CAR.root.computeWorldMatrix(true);
+  const invRoot = CAR.root.getWorldMatrix().clone().invert();
+  for (const w of CAR.wheels) {
+    if (!w || !w.steer) continue;
+    w.steerBase = w.steer.position.clone();
+    const parent = w.steer.parent || w.node;
+    parent.computeWorldMatrix(true);
+    const parentToRoot = parent.getWorldMatrix().clone().multiply(invRoot);
+    const invP = parentToRoot.clone().invert();
+    w.susDir = new BABYLON.Vector3();
+    BABYLON.Vector3.TransformNormalToRef(new BABYLON.Vector3(0, 1, 0), invP, w.susDir);
+    w.node.computeWorldMatrix(true);
+    w.centerLocal = BABYLON.Vector3.TransformCoordinates(w.node.getAbsolutePosition(), invRoot);
+    w.susOffset = 0;
+  }
+}
 
 // Опора под четырьмя колёсами — как в рабочем проекте: четыре рейкаста,
 // высота кузова это среднее четырёх контактов, наклон берётся из разницы их
@@ -1859,7 +1886,11 @@ function applySupport() {
   const c = Math.cos(CAR.yaw), s = Math.sin(CAR.yaw);
   // нормаль плоскости, проходящей через четыре контакта: минус уклон вперёд и
   // вбок. Сглаживать нельзя — на стыках настила лаг ориентации топит колеса.
-  upTarget.set(-(s * supY.gp + c * supY.gq), 1, -(-c * supY.gp + s * supY.gq));
+  // Нормаль к плоскости опоры в мировых осях. supY.gq посчитан как
+  // (левая сторона − правая), т.е. это минус производная высоты по rx,
+  // поэтому в компонентах нормали знак gq обратный — иначе кузов на
+  // боковом/диагональном уклоне наклонялся в сторону склона, а не по нему.
+  upTarget.set(-s * supY.gp + c * supY.gq, 1, c * supY.gp + s * supY.gq);
   if (upTarget.y < 0.05) { upTarget.y = 0.05; upTarget.normalize(); }
   carUp.copyFrom(upTarget);
 
@@ -1887,6 +1918,44 @@ function applySupport() {
     BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, CAR.bodyRoll || 0, bodyRollQ);
     bodyPitchQ.multiplyToRef(bodyRollQ, bodyTmpQ);
     CAR.bodyNode.rotationQuaternion.copyFrom(bodyTmpQ);
+  }
+
+  // Независимая подвеска колёс по высоте опоры. Кузов/рама стоят на средней
+  // плоскости (выше), а каждое колесо опускается/поднимается вдоль вертикали
+  // кузова так, чтобы его нижняя точка касалась реальной поверхности в своей
+  // точке (асфальт или настил эстакады). На диагональном заезде на эстакаду
+  // это убирает «проваливание» одного колеса в покрытие.
+  if (CAR.wheels && CAR.wheels.length && CAR.wheels[0].centerLocal) {
+    CAR.root.computeWorldMatrix(true);
+    const rwm = CAR.root.getWorldMatrix();
+    BABYLON.Vector3.TransformNormalToRef(new BABYLON.Vector3(0, 1, 0), rwm, susUpWorld);
+    BABYLON.Vector3.TransformNormalToRef(BABYLON.Axis.X, rwm, susAxisWorld);
+    susAxisWorld.normalize();
+    const upY = Math.abs(susUpWorld.y) > 0.2 ? susUpWorld.y : 1;
+    // Нижняя точка наклонённого колеса поднимается к центру на R·cos(наклона оси)
+    const reach = CAR.wheelR * Math.sqrt(Math.max(0, 1 - susAxisWorld.y * susAxisWorld.y));
+    for (const w of CAR.wheels) {
+      if (!w || !w.centerLocal) continue;
+      BABYLON.Vector3.TransformCoordinatesToRef(w.centerLocal, rwm, susCenterWorld);
+      let surfY = 0;
+      // Высота настила эстакады считается аналитически (дёшево, без лучей):
+      // 4 рейкаста на колёса каждый кадр на телефоне лишние. Если функции
+      // карты нет — откатываемся на общий surfaceProbe.
+      if (typeof estacadaTopAt === "function") {
+        const t = estacadaTopAt(susCenterWorld.x, susCenterWorld.z);
+        if (t !== null && t !== undefined) surfY = Math.max(0, t);
+      } else if (surfaceProbe) {
+        const pr = surfaceProbe(susCenterWorld.x, susCenterWorld.z, CAR.y);
+        if (pr) surfY = Math.max(0, pr.y);
+      }
+      const baseBottom = susCenterWorld.y - reach;
+      const off = clamp((surfY - baseBottom) / (upY || 1), -0.7, 0.7);
+      w.susOffset = off;
+      const bx = w.steerBase ? w.steerBase.x : 0;
+      const by = w.steerBase ? w.steerBase.y : 0;
+      const bz = w.steerBase ? w.steerBase.z : 0;
+      if (w.susDir) w.steer.position.set(bx + w.susDir.x * off, by + w.susDir.y * off, bz + w.susDir.z * off);
+    }
   }
 }
 
@@ -2675,13 +2744,13 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
         c.metadata = Object.assign({}, c.metadata || {}, { mirror: false });
         meshes.push(c);
       }
-      // Суппорт/ступица переднего колеса (hub_lf/hub_rf) в модели привязаны к
-      // кузову и не поворачивались вместе с рулём: при повороте колесо
-      // наезжало на них, и суппорт вылезал сквозь спицы/шину. Перевешиваем
-      // передний hub на узел поворота колеса (steer), сохраняя его положение
-      // относительно центра колеса — теперь он поворачивается вместе с колесом,
-      // но не крутится при качении.
-      if (w.front) {
+      // Суппорт/ступица (hub_*) в модели привязаны к кузову и не следовали
+      // за колесом: у передних при повороте вылезали сквозь спицы, у всех —
+      // отрывались от колеса при независимом ходе подвески. Перевешиваем hub
+      // на узел поворота колеса (steer), сохраняя положение относительно
+      // центра колеса. Задние steer не поворачиваются, но тоже едут по
+      // вертикали вместе с колесом.
+      {
         const hub = meshes.find(m => m.name === "hub_" + w.node.name.replace(/^wheel_/i, ""));
         if (hub && hub.parent !== w.steer) {
           hub.computeWorldMatrix(true);
@@ -2918,6 +2987,7 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   }
   if (typeof setupMirrors === "function") setupMirrors({ root: CAR.root, meshes });
   initPostFx();
+  setupWheelSuspension();
   applyCamMode();
 
   // Тени машины: прозрачные стёкла/линзы не отбрасывают тень.
