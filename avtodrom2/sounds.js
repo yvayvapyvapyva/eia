@@ -258,9 +258,7 @@ function tickEngineSound(dt) {
   const now = ctx.currentTime;
   const isReady = (typeof ready !== 'undefined' && ready);
   const car = (typeof CAR !== 'undefined' && CAR) ? CAR : null;
-  const maxV = Math.max(0.01, (car && car.maxSpeed) || (10 / 3.6));
   const v = car && isFinite(car.v) ? Math.abs(car.v) : 0;
-  const speedN = Math.max(0, Math.min(1, v / maxV));
   let throttle = 0;
   if (typeof touchThrottle === 'number' && Math.abs(touchThrottle) > 0.02) {
     throttle = Math.abs(touchThrottle);
@@ -268,8 +266,11 @@ function tickEngineSound(dt) {
     if (keys.KeyW) throttle = 1;
     else if (keys.KeyS && (!car || car.v <= 0.2)) throttle = 1;
   }
-  const rev = Math.min(1, throttle * 0.72 + speedN * 0.28);
-  const targetFreq = 28 + 7 * rev;           // ~28 Гц холостые → ~35 Гц на 10 км/ч
+  const speedKmh = v * 3.6;
+  // Тон растёт со скоростью: ~28 Гц холостые → ~35 Гц на 10 км/ч → ~42 Гц на 20 км/ч.
+  // Газ на месте слегка повышает тон, но на 10 км/ч и выше не влияет.
+  const targetFreq = 28 + 0.7 * speedKmh + 4 * throttle * (1 - Math.min(1, speedKmh / 10));
+  const rev = Math.min(1, speedKmh / 20 + throttle * 0.25);
   const inCockpit = !!(car && car.mode === 1);
   // Громкость одинаковая на холостых и на 10 км/ч (в 1.5 раза громче
   // прежнего максимума); меняется только частота по газу/скорости.
