@@ -2274,6 +2274,22 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     }
   }
 
+  // Подвеска: в исходной модели кузов сидит вплотную к колёсам — арки почти
+  // без зазора, машина выглядит просевшей со сжатыми пружинами. Приподнимаем
+  // кузов относительно колёс на 6 см. Колёса, ступицы и рычаги остаются на
+  // месте (сцепление с землёй и CAR.wheelR не меняются), а кузов, стёкла,
+  // салон, свет, руль и прочее уезжают вверх вместе.
+  {
+    const RIDE_RAISE = 0.06;
+    const wheelNodes = new Set(CAR.wheels.map(w => w.node));
+    const modelRoot = CAR.root.getChildren().find(n => n.name === "__root__") || CAR.root;
+    for (const c of modelRoot.getChildren()) {
+      if (!c || wheelNodes.has(c)) continue;
+      if (/^(hub_|suspension_)/i.test(c.name || "")) continue; // остаются у колёс
+      c.position.y += RIDE_RAISE;
+    }
+  }
+
   const _swLocal = BABYLON.Matrix.Identity();
 
   // --- руль в салоне. Поворачивается вместе с колёсами: на полный отворот
