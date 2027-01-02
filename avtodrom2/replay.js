@@ -458,8 +458,12 @@ function applyReplayFrame(frame) {
 // Сбросить машину в состояние кадра (позиция, yaw, скорость)
 function resetCarToFrame(frame) {
   if (!CAR.root) return;
-  // Восстанавливаем только x,z — y устанавливает физика через groundY + lift
-  CAR.root.position.set(frame.pos.x, frame.lift || 0, frame.pos.z);
+  // Высоту кузова над землёй считает физика: groundY + lift текущей модели.
+  // Записанный в упражнении lift — это постоянный сдвиг исходной модели
+  // (у стандартной машины 0.396, у Гранты 0), и подставлять его чужой модели
+  // нельзя: кузов уезжал вверх на ~0.4 м, а колёса оставались на земле.
+  // Поэтому lift модели не перезаписываем, а берём текущий CAR.lift.
+  CAR.root.position.set(frame.pos.x, CAR.lift, frame.pos.z);
   CAR.yaw = frame.yaw;
   CAR.v = frame.v;
   CAR.bodyRoll = 0;
@@ -468,7 +472,6 @@ function resetCarToFrame(frame) {
   CAR.steer = frame.steer || 0;
   CAR.vy = frame.vy ?? 0;
   CAR.y = frame.groundY ?? frame.pos.y; // fallback на старый формат
-  CAR.lift = frame.lift ?? 0;
   setCarYawQuat();
   // колёса: доворот — из steer кадра (как в drive()), прокрут продолжает
   // интегрироваться из скорости сам. Старые файлы с wheelAngles тоже грузятся:
