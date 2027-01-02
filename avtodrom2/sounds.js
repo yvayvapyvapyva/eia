@@ -175,23 +175,24 @@ window.setMasterVolume = (v) => {
 };
 window.getMasterVolume = () => masterVolume;
 
-// Громкий БИП при сбитии конуса
+// Мягкий звук касания конуса: короткий глухой удар пластика + тихий
+// негромкий бип-предупреждение (не резкая «пищалка» и не сигнал авто).
 function createConeHitBuffer(ctx) {
   const sampleRate = ctx.sampleRate;
-  const duration = 0.25;
+  const duration = 0.16;
   const samples = Math.floor(sampleRate * duration);
   const buffer = ctx.createBuffer(1, samples, sampleRate);
   const data = buffer.getChannelData(0);
 
-  // Резкий пик 1200 Гц -> 800 Гц с быстрым затуханием, много гармоник
   for (let i = 0; i < samples; i++) {
     const t = i / sampleRate;
-    const freq = 1200 * Math.exp(-t * 8) + 800;
-    const envelope = Math.exp(-t * 12);
-    // Добавляем квадратную волну для "пищалки"
-    const square = Math.sign(Math.sin(2 * Math.PI * freq * t));
-    const sine = Math.sin(2 * Math.PI * freq * t);
-    data[i] = (square * 0.6 + sine * 0.4) * envelope * 0.8;
+    // Глухой удар конуса: низкие быстро затухающие гармоники
+    const knock = Math.sin(2 * Math.PI * 150 * t) * Math.exp(-t * 38) * 0.5
+                + Math.sin(2 * Math.PI * 310 * t) * Math.exp(-t * 55) * 0.22;
+    // Мягкий короткий бип без квадратной волны
+    const beepFreq = 620 * Math.exp(-t * 4) + 500;
+    const beep = Math.sin(2 * Math.PI * beepFreq * t) * Math.exp(-t * 28) * 0.3;
+    data[i] = (knock + beep) * 0.65;
   }
   return buffer;
 }
@@ -206,7 +207,7 @@ function playConeHit() {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   const gain = ctx.createGain();
-  gain.gain.value = 1.0; // громко
+  gain.gain.value = 0.7; // умеренно, не резко
   source.connect(gain).connect(soundOut(ctx));
   source.start();
 }
