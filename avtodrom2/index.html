@@ -2107,11 +2107,11 @@ function applyModelConfig() {
 // Загрузка модели — только ПОСЛЕ конфига: разборам ниже нужны его patterns.
 // Нет файла или ошибка — едем на встроенных defaults (страница не падает).
 function startModelLoad() {
-// Диски: отдельный компактный GLB с моделями дисков (CC0, Low Poly Wheels Pack
-// Sampler — JDM 8-spoke Classic). Грузим параллельно с машиной; если не
-// загрузится, остаются штатные диски.
-const rimPromise = BABYLON.SceneLoader.ImportMeshAsync("", "auto/", "rim.glb", scene)
-  .catch((e) => { console.warn("rim.glb:", e); return null; });
+// Колёса в сборе: отдельный компактный GLB с готовыми колёсами (диск + шина)
+// из CC0-набора Low Poly Wheels Pack Sampler (JDM 8-spoke Classic, Street).
+// Грузим параллельно с машиной; если не загрузится, остаются штатные колёса.
+const rimPromise = BABYLON.SceneLoader.ImportMeshAsync("", "auto/", "wheel.glb", scene)
+  .catch((e) => { console.warn("wheel.glb:", e); return null; });
 BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   (ev) => {
     const pct = Math.min(100, (ev.loaded || 0) / MODEL_BYTES * 100);
@@ -2385,19 +2385,22 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     }
   }
 
-  // Диски: штатный диск erdemdnmz.001 — 26,7 тыс. треугольников на колесо и
-  // кривоватые спицы. Заменяем его на ровный лёгкий диск из CC0-набора
-  // Low Poly Wheels Pack Sampler (JDM 8-spoke Classic): 3 074 треугольника
-  // на колесо (~12,3 тыс. на 4 вместо ~106,8 тыс. — минус ~94 тыс. треугольников).
-  // Модель диска уже в локальных осях колеса (ось вращения X, центр в нуле,
-  // радиус 0.2349 при посадочном 0.2159 — садится на штатную шину без зазора).
-  // _L-диск смотрит наружу +X, _R — -X: колёсам с world x > 0 (левая сторона
-  // машины в этой сцене) ставим _L, колёсам с x < 0 (правая) — _R.
+  // Колёса в сборе: штатный диск erdemdnmz.001 — 26,7 тыс. треугольников на
+  // колесо и кривоватые спицы, шина — гранёная. Заменяем всё колесо (диск +
+  // шину) на готовое колесо из CC0-набора Low Poly Wheels Pack Sampler
+  // (JDM 8-spoke Classic, Street): 7 186 треугольников на колесо (3 074 диск
+  // + 4 112 шина) — ~28,7 тыс. на 4 вместо ~107 тыс. только дисков, и без
+  // щелей между шиной и диском. Модель уже в осях колеса (ось вращения X,
+  // центр в нуле); равномерно масштабируем под штатный радиус CAR.wheelR,
+  // чтобы сохранить клиренс и пятно контакта.
+  // _L-колесо смотрит наружу +X, _R — -X. В локальных осях штатного колеса
+  // наружу смотрит знак смещения старого диска: у левых колёс это -X, у
+  // правых +X (поэтому левым нужен _R, правым — _L, иначе видна изнанка).
   if (rimRes) {
     const src = rimMeshes.filter(m => m.material && m.getTotalVertices() > 0);
-    // Материалы диска: светлый серебристый металл вместо тёмного/цветного
-    // стока, чтобы диск сочетался с белым кузовом; отражения среды умеренные
-    // (metallic 0.35), иначе студийное окружение даёт радужные блики.
+    // Материалы: светлый серебристый металл диска под белый кузов (metallic
+    // умеренный, иначе студийное окружение даёт радужные блики) и тёмная
+    // матовая резина шины.
     for (const m of src) {
       const mat = m.material;
       if (!mat) continue;
@@ -2409,6 +2412,10 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
         mat.albedoColor = new BABYLON.Color3(0.85, 0.87, 0.90);
         mat.metallic = 0.8;
         mat.roughness = 0.22;
+      } else if (/Tire_Rubber/.test(mat.name)) {
+        mat.albedoColor = new BABYLON.Color3(0.045, 0.045, 0.048);
+        mat.metallic = 0;
+        mat.roughness = 0.78;
       }
       mat.backFaceCulling = false;
     }
@@ -2417,17 +2424,26 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
       if (/(^|_)L(_|$)/.test(m.name)) bySide.L.push(m);
       else if (/(^|_)R(_|$)/.test(m.name)) bySide.R.push(m);
     }
-    const carX = CAR.root ? CAR.root.getAbsolutePosition().x : 0;
+    const WHEEL_SRC_R = 0.3219; // радиус колеса из набора (Street, диаметр 0.6438)
+    const wheelScale = (CAR.wheelR > 0.05 ? CAR.wheelR : 0.3166) / WHEEL_SRC_R;
     for (const w of CAR.wheels) {
-      const side = w.node.getAbsolutePosition().x < carX ? "R" : "L";
-      // Прячем старые детали колеса: штатный диск, его прозрачную накладку и
-      // тормозной диск/хаб — они стояли на месте старой лицевой части диска и
-      // торчали бы перед новым диском.
-      for (const m of w.spin.getChildMeshes(false)) {
+      const oldMeshes = w.spin.getChildMeshes(false);
+      // Направление «наружу» в локальных осях колеса — по знаку смещения
+      // старого диска относительно центра колеса.
+      let outSign = 1;
+      const oldRim = oldMeshes.find(m => ((m.material && m.material.name) || "").indexOf("erdemdnmz.001") === 0);
+      if (oldRim) {
+        try { outSign = oldRim.getBoundingInfo().boundingBox.center.x < 0 ? -1 : 1; } catch (e) {}
+      }
+      const side = outSign < 0 ? "R" : "L";
+      // Прячем старые детали колеса: штатный диск, шину, прозрачную накладку
+      // и тормозной диск — всё колесо теперь из wheel.glb.
+      for (const m of oldMeshes) {
         const mn = (m.material && m.material.name) || "";
         if (mn.indexOf("erdemdnmz.001") === 0 ||
             mn.indexOf("sultan_lights_glass") === 0 ||
-            mn.indexOf("crp1") === 0) {
+            mn.indexOf("crp1") === 0 ||
+            mn.indexOf("siyah.002") === 0) {
           try { m.setEnabled(false); m.visibility = 0; } catch (e) {}
         }
       }
@@ -2436,13 +2452,13 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
         if (!c) continue;
         c.position.set(0, 0, 0);
         c.rotationQuaternion = BABYLON.Quaternion.Identity();
-        c.scaling.set(1, 1, 1);
+        c.scaling.set(wheelScale, wheelScale, wheelScale);
         c.visibility = 1;
         c.metadata = Object.assign({}, c.metadata || {}, { mirror: false });
         meshes.push(c);
       }
     }
-    // Исходные меши rim.glb в сцене больше не нужны (геометрия общая с
+    // Исходные меши wheel.glb в сцене больше не нужны (геометрия общая с
     // клонами): выключаем и исключаем из зеркал.
     for (const m of rimMeshes) {
       try { m.setEnabled(false); m.visibility = 0; } catch (e) {}
