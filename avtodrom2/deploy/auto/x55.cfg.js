@@ -1,7 +1,7 @@
 // Надстройки модели auto/x55.glb (MVM X55 / Chery Tiggo 4).
 window.CAR_MODEL = {
   name: 'MVM X55',
-  fileBytes: 18403888,
+  fileBytes: 18308932,
   wheels: { node: '^wheel', minR: 0.2 },
   rideRaise: 0,
   spec: {

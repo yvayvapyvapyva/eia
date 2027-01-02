@@ -1,7 +1,7 @@
 // Надстройки модели auto/granta.glb (Lada Granta).
 window.CAR_MODEL = {
   name: 'Лада Гранта',
-  fileBytes: 17611720,
+  fileBytes: 17600336,
   wheels: { node: '^wheel', minR: 0.2 },
   rideRaise: 0,
   spec: {
