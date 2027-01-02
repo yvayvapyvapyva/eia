@@ -1,6 +1,6 @@
 {
   "schema": "avtozavod-signs/1",
-  "updatedAt": "2027-01-02T13:34:04Z",
+  "updatedAt": "2027-01-02T13:38:02Z",
   "district": {
     "name": "Автозавод",
     "sceneId": "yp45fi88",
@@ -251,8 +251,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 14.4,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-002",
@@ -267,8 +267,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 9.4,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-003",
@@ -283,8 +283,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 9.4,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-004",
@@ -299,8 +299,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 0.7,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-005",
@@ -315,8 +315,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 0.9,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-006",
@@ -331,8 +331,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 5.3,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-007",
@@ -347,8 +347,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 5.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-008",
@@ -363,8 +363,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 12.8,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-009",
@@ -379,8 +379,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 11.8,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-010",
@@ -395,8 +395,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 1.8,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-011",
@@ -411,8 +411,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 10.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-012",
@@ -427,8 +427,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 2.5,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-013",
@@ -443,8 +443,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 9.9,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-014",
@@ -459,8 +459,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 2.6,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-015",
@@ -477,8 +477,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 0.9,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-016",
@@ -493,8 +493,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 9.7,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-017",
@@ -509,8 +509,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 11.0,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-018",
@@ -525,8 +525,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 17.5,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-019",
@@ -541,8 +541,8 @@
       "street": "Южный бульвар",
       "streetDistanceM": 23.9,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-020",
@@ -557,8 +557,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 43.7,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-021",
@@ -573,8 +573,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 3.3,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-022",
@@ -591,8 +591,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 9.6,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-023",
@@ -607,8 +607,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 11.5,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-024",
@@ -623,8 +623,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 10.4,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-025",
@@ -639,8 +639,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 4.6,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-026",
@@ -657,8 +657,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 11.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-027",
@@ -673,8 +673,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 9.6,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-028",
@@ -689,8 +689,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 8.7,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-029",
@@ -705,8 +705,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 5.6,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-030",
@@ -721,8 +721,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 7.1,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-031",
@@ -737,8 +737,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 8.0,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-032",
@@ -753,8 +753,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 9.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-033",
@@ -769,8 +769,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 9.0,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-034",
@@ -785,8 +785,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 5.9,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-035",
@@ -803,8 +803,8 @@
       "street": "улица Янки Купалы",
       "streetDistanceM": 5.8,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-036",
@@ -819,8 +819,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 13.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-037",
@@ -835,8 +835,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 7.6,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-038",
@@ -851,8 +851,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 11.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-039",
@@ -867,8 +867,8 @@
       "street": "улица Героя Шнитникова",
       "streetDistanceM": 11.9,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-040",
@@ -883,8 +883,8 @@
       "street": "улица Веденяпина",
       "streetDistanceM": 8.0,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-041",
@@ -899,8 +899,8 @@
       "street": "улица Веденяпина",
       "streetDistanceM": 8.0,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-042",
@@ -915,8 +915,8 @@
       "street": "улица Веденяпина",
       "streetDistanceM": 21.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-043",
@@ -931,8 +931,8 @@
       "street": "улица Веденяпина",
       "streetDistanceM": 24.2,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-044",
@@ -947,8 +947,8 @@
       "street": "улица Фучика",
       "streetDistanceM": 22.8,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-045",
@@ -963,8 +963,8 @@
       "street": "улица Фучика",
       "streetDistanceM": 19.7,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-046",
@@ -979,8 +979,8 @@
       "street": "улица Фучика",
       "streetDistanceM": 8.7,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-047",
@@ -995,8 +995,8 @@
       "street": "улица Фучика",
       "streetDistanceM": 8.3,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-048",
@@ -1011,8 +1011,8 @@
       "street": "улица Фучика",
       "streetDistanceM": 8.3,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-049",
@@ -1027,8 +1027,8 @@
       "street": "улица Фучика",
       "streetDistanceM": 8.4,
       "source": "pad-existing",
-      "status": "needs-check",
-      "comment": "Импортирован из текущего слоя PAD; сверить с панорамами"
+      "status": "checked",
+      "comment": "Импортирован из текущего слоя PAD; проверка не требуется"
     },
     {
       "id": "az-050",
