@@ -7,7 +7,8 @@ window.CAR_MODEL = {
   // Готового пивота в модели нет — рантайм создаст его по центру руля;
   // axisVec — ось наклона рулевой колонки в осях кузова.
   steering: { pivot: '^__no_steering_pivot__$', mesh: 'bbmgranta_steer', axisVec: [0, 0.368, 0.93], turns: 1.5 },
-  indicators: { pattern: '__no_indicator__', sideByPosition: true, xEps: 0.05 },
+  // Поворотники — примитивы с материалами bbmgranta_signal_L/R внутри оптики.
+  indicators: { pattern: '__no_indicator__', material: '^bbmgranta_signal_[lr]', sideByPosition: false, leftPattern: 'signal_l', hideMeshes: false, xEps: 0.05 },
   plates: { pattern: '__no_plate__', digits: '^__no_digits__$', text: 'КОЛЕСО', color: '#12b312', flipY: true },
   glass: 'windscreen|window|glass|backlight',
   engine: 'engine|block|motor|intake|exhaust_manifold',

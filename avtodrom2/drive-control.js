@@ -279,8 +279,11 @@ window.setupIndicators=function(meshes){
   // Паттерн фонарей и допуск оси — из конфига модели (indicators).
   const indCfg=((typeof CAR_MODEL!=="undefined"&&CAR_MODEL&&CAR_MODEL.indicators)||{});
   const indRx=new RegExp(indCfg.pattern||"indicator","i");
+  const indMatRx=indCfg.material?new RegExp(indCfg.material,"i"):null;
+  const leftNameRx=indCfg.leftPattern?new RegExp(indCfg.leftPattern,"i"):null;
   const xEps=(isFinite(indCfg.xEps)?indCfg.xEps:0.05);
-  const ind=meshes.filter(m=>indRx.test(m.name)||indRx.test((m.parent&&m.parent.name)||''));
+  const ind=meshes.filter(m=>indRx.test(m.name)||indRx.test((m.parent&&m.parent.name)||'')||
+    (indMatRx&&indMatRx.test((m.material&&m.material.name)||'')));
   if(!ind.length)return;
   // Сторону фонаря берём из его положения относительно кузова, а НЕ из имени:
   // у текущей модели передняя пара названа наоборот, и разложение по именам
@@ -300,7 +303,8 @@ window.setupIndicators=function(meshes){
     BABYLON.Vector3.TransformCoordinatesToRef(wp,invRoot,lp);
     // если фонарь почти на оси — модель неоднозначна, откатываемся на имя.
     // sideByPosition:false в конфиге — делить строго по именам.
-    const byName=/indicator_l[a-z]/i.test(m.name)||/indicator_l[a-z]/i.test((m.parent&&m.parent.name)||'');
+    const indName=(m.name||'')+' '+((m.parent&&m.parent.name)||'')+' '+((m.material&&m.material.name)||'');
+    const byName=/indicator_l[a-z]/i.test(indName)||(leftNameRx&&leftNameRx.test(indName));
     const isLeft=indCfg.sideByPosition===false?byName:(Math.abs(lp.x)>xEps?lp.x<0:byName);
     (isLeft?left:right).push(m);
     // Локальный центр фонаря — для наружного ореола, видимого издалека.
@@ -311,7 +315,9 @@ window.setupIndicators=function(meshes){
     g.x+=cpos.x; g.y+=cpos.y; g.z+=cpos.z; g.n++;
   }
   // Сами меши фонарей не показываем — остаётся только ореол в их точке.
-  for(const m of left.concat(right)) m.isVisible=false;
+  // Если фонари являются частью общего меша (оптика Гранты), их не скрываем:
+  // цветная линза остаётся на месте, а мигание показывает ореол.
+  if(indCfg.hideMeshes!==false) for(const m of left.concat(right)) m.isVisible=false;
   indSides={left,right};
 
   // Ореолы поворотников: аддитивные билборды ровно в точке источника света
