@@ -37,8 +37,8 @@ let MIRROR_SAMPLES = 4;
 // Регулировка зеркал по умолчанию, градусы: левое смотрит чуть влево-назад,
 // правое — чуть вправо-назад, оба чуть вниз на дорогу.
 const MIRROR_DEFAULT_DEG = {
-  left:  { yaw: 7, pitch: -7 },
-  right: { yaw: -7, pitch: -7 },
+  left:  { yaw: 9, pitch: -7 },
+  right: { yaw: -9, pitch: -7 },
 };
 const mirrorDefault = side => {
   const d = MIRROR_DEFAULT_DEG[side] || { yaw: 0, pitch: 0 };
