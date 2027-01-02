@@ -409,9 +409,11 @@ function plateLabelTexture(name) {
   size = Math.max(1, Math.round(size * TARGET / g.measureText(PTEXT).width));
   g.font = 'bold ' + size + 'px Arial, Helvetica, sans-serif';
   g.save();
-  if (plateCfg().flipY !== false) {
-    g.translate(0, H);
-    g.scale(1, -1);
+  const flipY = plateCfg().flipY !== false;
+  const flipX = plateCfg().flipX === true;
+  if (flipX || flipY) {
+    g.translate(flipX ? W : 0, flipY ? H : 0);
+    g.scale(flipX ? -1 : 1, flipY ? -1 : 1);
   }
   g.lineJoin = "round";
   g.miterLimit = 2;
@@ -471,10 +473,11 @@ window.setupPlateLabels = function (meshes) {
         && (b2.minimum.z < mn.z - 0.001 || b2.maximum.z > mx.z + 0.001);
     };
     const nums = meshes.filter((m) => m !== plate && m.material && digitRx.test(m.material.name) && near(m));
-    if (!nums.length) continue;                 // цифр нет — наклейку не куда класть
-    const front = nums[0] && localBox(nums[0]).minimum.z < mn.z;
+    const front = nums.length ? (nums[0] && localBox(nums[0]).minimum.z < mn.z) : false;
     for (const n of nums) n.isVisible = false;
 
+    // У части моделей (Logan 1.6) табличка уже готова, без отдельных мешей цифр —
+    // всё равно накладываем текстуру с номером из конфига (plates.text).
     plateLayers(plate, front);
   }
 };
