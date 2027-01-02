@@ -2840,6 +2840,44 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
     for (const m of meshes) {
       if (m.parent && rx(CAR_MODEL.steering.mesh).test(m.parent.name) && m.getTotalVertices() > 0) parts.push(m);
     }
+    // Если готового пивота в модели нет (например, у Гранты руль — обычный
+    // меш без узла вращения), создаём пивот в рантайме: в центре габаритов
+    // руля, с осью колонки из steering.axisVec (в локальных осях кузова).
+    let fallbackAxis = null;
+    if (!pivot && parts.length) {
+      const parent = CAR.bodyNode || root;
+      pivot = new BABYLON.TransformNode("steerWheelPivot", scene);
+      pivot.parent = parent;
+      parent.computeWorldMatrix(true);
+      const st = CAR_MODEL.steering || {};
+      const swAxis = String(st.axis || "Y").toUpperCase();
+      let axis;
+      if (Array.isArray(st.axisVec) && st.axisVec.length >= 3) {
+        axis = new BABYLON.Vector3(+st.axisVec[0] || 0, +st.axisVec[1] || 0, +st.axisVec[2] || 0);
+      } else {
+        axis = (BABYLON.Axis[swAxis] || BABYLON.Axis.Y).clone();
+      }
+      if (axis.length() < 1e-6) axis.set(0, 1, 0); else axis.normalize();
+      fallbackAxis = axis;
+
+      // Центр руля — середина габаритов всех его мешей в мировых координатах.
+      let mnW = new BABYLON.Vector3(1e9, 1e9, 1e9);
+      let mxW = new BABYLON.Vector3(-1e9, -1e9, -1e9);
+      for (const m of parts) {
+        m.computeWorldMatrix(true);
+        const bb = m.getBoundingInfo().boundingBox;
+        const wm = m.getWorldMatrix();
+        for (let i = 0; i < 8; i++) {
+          BABYLON.Vector3.TransformCoordinatesToRef(bb.vectors[i], wm, tmp);
+          mnW = BABYLON.Vector3.Minimize(mnW, tmp);
+          mxW = BABYLON.Vector3.Maximize(mxW, tmp);
+        }
+      }
+      const centerW = BABYLON.Vector3.Center(mnW, mxW);
+      const invParent = parent.getWorldMatrix().clone().invert();
+      BABYLON.Vector3.TransformCoordinatesToRef(centerW, invParent, pivot.position);
+      pivot.computeWorldMatrix(true);
+    }
     if (pivot && parts.length) {
       // мировые матрицы деталей ДО перевешивания
       const worlds = parts.map(m => { m.computeWorldMatrix(true); return m.getWorldMatrix().clone(); });
@@ -2851,8 +2889,12 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
         const invPivot = pivot.computeWorldMatrix(true).invert();
         CAR.steerWheel = pivot;
         CAR.steerWheelBase = pivot.rotationQuaternion.clone();
-        const swAxis = String((CAR_MODEL.steering && CAR_MODEL.steering.axis) || "Y").toUpperCase();
-        CAR.steerWheelAxis = BABYLON.Axis[swAxis] || BABYLON.Axis.Y;
+        if (fallbackAxis) {
+          CAR.steerWheelAxis = fallbackAxis;
+        } else {
+          const swAxis = String((CAR_MODEL.steering && CAR_MODEL.steering.axis) || "Y").toUpperCase();
+          CAR.steerWheelAxis = BABYLON.Axis[swAxis] || BABYLON.Axis.Y;
+        }
         parts.forEach((m, i) => {
           m.parent = pivot;
           m.rotationQuaternion = m.rotationQuaternion || new BABYLON.Quaternion();
