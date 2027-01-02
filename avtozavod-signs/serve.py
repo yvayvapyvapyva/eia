@@ -78,7 +78,16 @@ def main():
         except ValueError:
             print("Порт должен быть числом")
             return 1
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = None
+    for attempt in range(10):
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            break
+        except OSError:
+            port += 1
+    if server is None:
+        print("Не удалось подобрать свободный порт (8000–8009)")
+        return 1
     print(f"Просмотрщик: http://localhost:{port}/")
     print(f"Файл данных: {SIGNS_FILE}")
     print("Остановка: Ctrl+C")

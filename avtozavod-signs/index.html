@@ -89,6 +89,9 @@
             color: var(--text); font-size: 12px; font-weight: 800; cursor: pointer;
         }
         .side-foot button:active { transform: scale(0.98); }
+        .save-mode { margin-bottom: 8px; font-size: 10px; line-height: 1.35; font-weight: 700; text-align: center; color: var(--muted); }
+        .save-mode.ok { color: var(--green); }
+        .save-mode.warn { color: var(--orange); }
         .map-area { position: relative; min-height: 0; overflow: hidden; background: #d7dde5; }
         #map { position: absolute; inset: 0; }
         .map-controls {
@@ -212,6 +215,7 @@
         <div class="list-meta" id="listMeta"></div>
         <div class="sign-list" id="signList"></div>
         <div class="side-foot">
+            <div class="save-mode" id="saveMode">Сохранение: проверка…</div>
             <button type="button" id="exportBtn" title="Скачать markers в формате слоя знаков PAD">Скачать JSON для PAD</button>
         </div>
     </aside>
@@ -246,6 +250,8 @@
         selectedId: null,
         bounds: null,
         canSave: false,
+        saveMode: 'checking',
+        fileHandle: null,
         toastTimer: null
     };
 
@@ -261,6 +267,7 @@
         loading: document.getElementById('loading'),
         fitBtn: document.getElementById('fitBtn'),
         exportBtn: document.getElementById('exportBtn'),
+        saveMode: document.getElementById('saveMode'),
         toast: document.getElementById('viewerToast')
     };
 
@@ -275,17 +282,60 @@
         }, duration || 3000);
     }
 
-    function downloadSignsJson() {
-        var text = JSON.stringify(state.data, null, 2) + '\n';
-        var blob = new Blob([text], { type: 'application/json' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'signs.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+    function updateSaveMode() {
+        if (!els.saveMode) return;
+        els.saveMode.classList.remove('ok', 'warn');
+        if (state.canSave) {
+            els.saveMode.textContent = 'Сохранение: автоматически в signs.json';
+            els.saveMode.classList.add('ok');
+        } else if (state.fileHandle) {
+            els.saveMode.textContent = 'Сохранение: в выбранный файл ' + state.fileHandle.name;
+            els.saveMode.classList.add('ok');
+        } else if (typeof window.showOpenFilePicker === 'function') {
+            els.saveMode.textContent = 'Сохранение: при первом нажатии выберите signs.json';
+        } else {
+            els.saveMode.textContent = 'Сохранение: запустите python3 avtozavod-signs/serve.py';
+            els.saveMode.classList.add('warn');
+        }
+    }
+
+    async function pickSignsFile() {
+        if (typeof window.showOpenFilePicker !== 'function') return false;
+        try {
+            var handles = await window.showOpenFilePicker({
+                multiple: false,
+                types: [{
+                    description: 'signs.json',
+                    accept: { 'application/json': ['.json'] }
+                }]
+            });
+            var handle = handles && handles[0];
+            if (!handle) return false;
+            if (handle.requestPermission) {
+                var permission = await handle.requestPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') return false;
+            }
+            state.fileHandle = handle;
+            state.saveMode = 'file';
+            updateSaveMode();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function writeSignsToFileHandle() {
+        if (!state.fileHandle) return false;
+        try {
+            var writable = await state.fileHandle.createWritable();
+            await writable.write(JSON.stringify(state.data, null, 2) + '\n');
+            await writable.close();
+            return true;
+        } catch (e) {
+            state.fileHandle = null;
+            updateSaveMode();
+            return false;
+        }
     }
 
     async function persistSignsToServer() {
@@ -301,14 +351,21 @@
                 return true;
             } catch (e) {
                 state.canSave = false;
+                updateSaveMode();
             }
         }
-        downloadSignsJson();
-        return false;
+        if (!state.fileHandle) {
+            var picked = await pickSignsFile();
+            if (!picked) return false;
+        }
+        return await writeSignsToFileHandle();
     }
 
     async function toggleSignChecked(sign) {
         if (!sign) return;
+        var prevStatus = sign.status;
+        var prevCheckedAt = sign.checkedAt;
+        var prevUpdatedAt = state.data.updatedAt;
         var next = sign.status === 'checked' ? 'needs-check' : 'checked';
         sign.status = next;
         if (next === 'checked' && sign.source !== 'pad-existing') {
@@ -325,8 +382,22 @@
         var saved = await persistSignsToServer();
         if (saved) {
             showToast(next === 'checked' ? 'Знак отмечен проверенным — signs.json сохранён' : 'Отметка снята — знак снова требует проверки');
+            return;
+        }
+        sign.status = prevStatus;
+        if (prevCheckedAt !== undefined) sign.checkedAt = prevCheckedAt;
+        else delete sign.checkedAt;
+        state.data.updatedAt = prevUpdatedAt;
+        updateStats();
+        state.visibleSigns = getFilteredSigns();
+        renderList();
+        renderMarkers();
+        renderDetail(sign);
+        syncSelectedMarker();
+        if (typeof window.showOpenFilePicker !== 'function' && !state.canSave) {
+            showToast('Не удалось сохранить: запустите python3 avtozavod-signs/serve.py и откройте его адрес', 5000);
         } else {
-            showToast('Сервер сохранения недоступен: скачан обновлённый signs.json — замените им файл в папке', 5000);
+            showToast('Изменение не сохранено: выберите файл avtozavod-signs/signs.json', 4500);
         }
     }
 
@@ -798,6 +869,8 @@
         } catch (e) {
             state.canSave = false;
         }
+        state.saveMode = state.canSave ? 'server' : (typeof window.showOpenFilePicker === 'function' ? 'file' : 'none');
+        updateSaveMode();
     }
 
     async function init() {
