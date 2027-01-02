@@ -1881,7 +1881,10 @@ function applySupport() {
   if (CAR.bodyNode) {
     if (!CAR.bodyNode.rotationQuaternion) CAR.bodyNode.rotationQuaternion = new BABYLON.Quaternion();
     BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.X, CAR.bodyPitch || 0, bodyPitchQ);
-    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, -(CAR.bodyRoll || 0), bodyRollQ);
+    // В локальных осях кузова (+X — влево, вперёд — −Z) поворот вокруг +Z
+    // наклоняет верх кузова вправо (−X). При левом повороте bodyRoll > 0 —
+    // значит, кузов кренится наружу, как и должно быть от центробежной силы.
+    BABYLON.Quaternion.RotationAxisToRef(BABYLON.Axis.Z, CAR.bodyRoll || 0, bodyRollQ);
     bodyPitchQ.multiplyToRef(bodyRollQ, bodyTmpQ);
     CAR.bodyNode.rotationQuaternion.copyFrom(bodyTmpQ);
   }
