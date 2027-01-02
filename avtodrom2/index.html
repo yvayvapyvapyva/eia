@@ -838,23 +838,14 @@ function applyCockpitNightLighting() {
       if (!l) continue;
       try { l.excludedMeshes = dark ? carMeshes.slice() : []; } catch (e) {}
     }
-    // Фонари — PointLight без теней, поэтому их свет проходил сквозь кузов и
-    // освещал колёса с обратной стороны (на дисках появлялись «отражения»
-    // фонарей, которых не должно быть). Исключаем колёса/ступицы/рычаги из
-    // фонарей: снаружи они освещаются луной и заполняющим светом, а из салона
-    // ночью исключается весь кузов.
-    const wheelSet = new Set();
-    if (CAR.wheels) {
-      for (const w of CAR.wheels) for (const m of w.spin.getChildMeshes(false)) wheelSet.add(m);
-    }
-    for (const m of carMeshes) {
-      if (/^(hub_|suspension_)/i.test(m.name || "") ||
-          /^(hub_|suspension_)/i.test((m.parent && m.parent.name) || "")) wheelSet.add(m);
-    }
-    const wheelMeshes = [...wheelSet];
+    // Фонари — PointLight без теней: снаружи они должны давать блики/засветы
+    // на дисках и колёсах (вернули по просьбе: раньше колёса исключались из
+    // фонарей и диски ночью оставались тусклыми). Из салона ночью, как и
+    // раньше, исключаем весь кузов от фонарей/луны/заполняющего света, чтобы
+    // интерьер не светился сквозь крышу.
     for (const l of lampLights) {
       if (!l) continue;
-      try { l.excludedMeshes = dark ? carMeshes.slice() : wheelMeshes; } catch (e) {}
+      try { l.excludedMeshes = dark ? carMeshes.slice() : []; } catch (e) {}
     }
   }
   if (cockpit) {
