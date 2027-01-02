@@ -48,6 +48,7 @@ const mirrorDefault = side => {
 let mirrorEntries = [];   // { mesh, tex, mat, cam, srcMat, srcVC, side, center, gptLocal, dirLocal, yaw, pitch }
 let mirrorPlates = null;  // Set мешей-стёкол: их нельзя рисовать в самом RTT
 let mirrorNearMeshes = null; // Set деталей у стекла (корпус зеркала): не рисуем в RTT
+let mirrorHousingMeshes = null; // Set корпуса боковых зеркал: в X-ray оставляем непрозрачными
 let mirrorList = null;    // общий список мешей для RTT
 let mirrorListed = -1;    // сколько мешей было в сцене на прошлой сборке
 let mirrorActive = false;
@@ -364,11 +365,16 @@ function refreshMirrorList(force) {
     mirrorList = [];
     for (const e of mirrorEntries) if (mirrorActive) e.tex.renderList = mirrorList;
   }
+  // В X-ray-режиме кузов становится полупрозрачным (xrayMat), и в отражении
+  // зеркал появляются его призрачные части. В зеркалах на это время убираем
+  // кузов совсем — остаётся чистый вид мира.
+  const hideCarInMirror = (typeof xrayOn !== "undefined" && xrayOn);
   mirrorList.length = 0;
   for (const m of all) {
     if (mirrorPlates.has(m)) continue;   // стекло в своё отражение не рисуем
     if (m.metadata && m.metadata.mirror === false) continue;   // дальний фон/декор — мимо зеркал
     if (mirrorNearMeshes && mirrorNearMeshes.has(m)) continue;  // корпус зеркала/близкие детали
+    if (hideCarInMirror && mirrorCarMeshes && mirrorCarMeshes.has(m)) continue;
     // В отражениях рисуем весь кузов целиком: в боковых зеркалах виден борт
     // и корма машины, в салонном — задние сиденья/стойки/крыша. Стекло самого
     // зеркала и близкие к камере детали по-прежнему исключены выше.
@@ -481,6 +487,10 @@ function mirrorSolveDir(e) {
 function mirrorRefreshDirs() {
   for (const e of mirrorEntries) mirrorSolveDir(e);
   mirrorForceAll = true;
+}
+function mirrorOnXrayChanged() {
+  mirrorForceAll = true;
+  if (mirrorActive) refreshMirrorList(true);
 }
 
 function tickMirrors() {
@@ -703,6 +713,30 @@ function setupMirrors(opts) {
       }
     }
   }
+  // Корпус боковых зеркал (не стекло): небольшие детали рядом со стеклом.
+  // В X-ray-режиме их не делаем прозрачными, иначе они накладываются на
+  // отражение и выглядят как полупрозрачные части перед зеркалом.
+  mirrorHousingMeshes = new Set();
+  {
+    root.computeWorldMatrix(true);
+    const invR = BABYLON.Matrix.Invert(root.getWorldMatrix());
+    const hb = resetAabb({ x: [0, 0], y: [0, 0], z: [0, 0] });
+    for (const e of mirrorEntries) {
+      if (e.side === "interior") continue;
+      const c = e.center;
+      for (const m of opts.meshes) {
+        if (mirrorPlates.has(m)) continue;
+        resetAabb(hb);
+        fillAabb(m, toCarSpace(invR, m), hb);
+        const sx = hb.x[1] - hb.x[0], sy = hb.y[1] - hb.y[0], sz = hb.z[1] - hb.z[0];
+        if (sx > 0.45 || sy > 0.45 || sz > 0.45) continue;
+        const dx = (hb.x[0] + hb.x[1]) / 2 - c.x;
+        const dy = (hb.y[0] + hb.y[1]) / 2 - c.y;
+        const dz = (hb.z[0] + hb.z[1]) / 2 - c.z;
+        if (dx * dx + dy * dy + dz * dz < 0.22 * 0.22) mirrorHousingMeshes.add(m);
+      }
+    }
+  }
   refreshMirrorList(true);
   setMirrorsActive(CAR.mode === 1);
 }
@@ -718,6 +752,7 @@ function disposeMirrors() {
   mirrorEntries = [];
   mirrorPlates = null;
   mirrorNearMeshes = null;
+  mirrorHousingMeshes = null;
   mirrorList = null;
   mirrorListed = -1;
   mirrorActive = false;

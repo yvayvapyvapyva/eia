@@ -1608,6 +1608,9 @@ function toggleXray() {
   const isIndicator = (m) => /indicator/i.test(m.name) || /indicator/i.test((m.parent && m.parent.name) || '');
   // зеркала не трогаем: у них свой шейдер с RTT, он должен оставаться
   const isMirror = (m) => typeof mirrorEntries !== "undefined" && mirrorEntries.some(e => e.mesh === m);
+  // корпус боковых зеркал в X-ray оставляем обычным (непрозрачным), иначе
+  // полупрозрачные детали накладываются на отражение перед зеркалом
+  const isMirrorHousing = (m) => typeof mirrorHousingMeshes !== "undefined" && !!mirrorHousingMeshes && mirrorHousingMeshes.has(m);
   // колёса не делаем прозрачными (они крутятся/поворачиваются и должны быть видны)
   const isWheel = (m) => {
     if (!CAR.wheels) return false;
@@ -1620,7 +1623,7 @@ function toggleXray() {
 
   if (xrayOn) {
     for (const m of meshes) {
-      if (!m.material || isIndicator(m) || isMirror(m) || isWheel(m)) continue;
+      if (!m.material || isIndicator(m) || isMirror(m) || isMirrorHousing(m) || isWheel(m)) continue;
       if (!originalMaterials.has(m)) originalMaterials.set(m, m.material);
       m.material = mat;
       m.renderingGroupId = 1;
@@ -1629,7 +1632,7 @@ function toggleXray() {
     for (const m of CAR.engineMeshes || []) m.isVisible = false;
   } else {
     for (const m of meshes) {
-      if (isIndicator(m) || isMirror(m) || isWheel(m)) continue;
+      if (isIndicator(m) || isMirror(m) || isMirrorHousing(m) || isWheel(m)) continue;
       const orig = originalMaterials.get(m);
       if (orig) {
         m.material = orig;
@@ -1640,6 +1643,7 @@ function toggleXray() {
     // показать двигатель при выходе из X-ray
     for (const m of CAR.engineMeshes || []) m.isVisible = true;
   }
+  if (typeof mirrorOnXrayChanged === "function") mirrorOnXrayChanged();
 }
 
 setMaxSpeed.addEventListener("input", () => {
