@@ -3,6 +3,7 @@ window.CAR_MODEL = {
   name: 'Лада Гранта',
   fileBytes: 16427692,
   wheels: { node: '^wheel', minR: 0.2 },
+  rideRaise: 0,
   steering: { pivot: '^__no_steering_pivot__$', mesh: 'bbmgranta_steer', axis: 'Y', turns: 1.5 },
   indicators: { pattern: '__no_indicator__', sideByPosition: true, xEps: 0.05 },
   plates: { pattern: '__no_plate__', digits: '^__no_digits__$', text: 'КОЛЕСО', color: '#12b312', flipY: true },

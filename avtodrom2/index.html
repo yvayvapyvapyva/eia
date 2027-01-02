@@ -2575,7 +2575,9 @@ BABYLON.SceneLoader.AppendAsync("", MODEL, scene,
   // месте (сцепление с землёй и CAR.wheelR не меняются), а кузов, стёкла,
   // салон, свет, руль и прочее уезжают вверх вместе.
   {
-    const RIDE_RAISE = 0.06;
+    // Высота подъёма кузова над колёсами задаётся моделью (rideRaise в cfg):
+    // основной машине нужно +6 см, у Гранты кузов уже стоит на штатном клиренсе.
+    const RIDE_RAISE = Number.isFinite(+CAR_MODEL.rideRaise) ? +CAR_MODEL.rideRaise : 0.06;
     const wheelNodes = new Set(CAR.wheels.map(w => w.node));
     const modelRoot = CAR.root.getChildren().find(n => n.name === "__root__") || CAR.root;
     for (const c of modelRoot.getChildren()) {
