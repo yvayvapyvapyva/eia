@@ -22,8 +22,8 @@ const DV_LOCK = () => CAR.maxSteer;
   const slider = document.getElementById('dvSlider');
   const handle = document.getElementById('dvSliderH');
   if (!slider || !handle) return;
-  let travel = 1;
-  const measure = () => { travel = Math.max(1, (slider.clientWidth - handle.offsetWidth) / 2); };
+  let travel = 1, lastSliderW = 0;
+  const measure = () => { lastSliderW = slider.clientWidth; travel = Math.max(1, (lastSliderW - handle.offsetWidth) / 2); };
   measure();
   addEventListener('resize', measure);
   let pos = 0, drag = null;
@@ -64,7 +64,12 @@ const DV_LOCK = () => CAR.maxSteer;
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
   window.addEventListener('blur', () => { if (drag) { drag = null; slider.classList.remove('dragging'); touchSteerEnabled = false; } });
-  window.syncDvWheel = () => { if (drag) return; pos = Math.max(-1, Math.min(1, -CAR.steer / DV_LOCK())); draw(pos); };
+  window.syncDvWheel = () => {
+    if (drag) return;
+    if (slider.clientWidth !== lastSliderW) measure();
+    pos = Math.max(-1, Math.min(1, -CAR.steer / DV_LOCK()));
+    draw(pos);
+  };
 })();
 
 // ── Газ/тормоз: две кнопки-педали (вперёд/назад) ──────────────────────────

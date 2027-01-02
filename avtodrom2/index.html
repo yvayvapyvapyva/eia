@@ -82,54 +82,56 @@
 #turnHud span svg{width:24px;height:24px;fill:#2a3328;transition:fill .08s;}
 #turnHud span.lit svg{fill:#42ff75;filter:drop-shadow(0 0 7px rgba(66,255,117,.85));}
 
-  /* ── верхние кнопки: единая стеклянная форма и отступы от safe-area ── */
-  #gearBtn, #timeBtn, #recBtn, #exBtn {
-    position:fixed; z-index:7; height:42px; padding:0; cursor:pointer;
-    display:flex; align-items:center; justify-content:center;
-    color:var(--fg); background:var(--glass); border:1px solid var(--stroke);
-    box-shadow:var(--shadow); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+  /* ── верхняя панель: скорость слева, упражнения по центру, действия справа ── */
+  #topActions { position:fixed; z-index:7; right:max(12px,env(safe-area-inset-right,0px));
+    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top));
+    display:flex; align-items:center; gap:2px; padding:4px; border-radius:16px;
+    background:var(--glass); border:1px solid var(--stroke); box-shadow:var(--shadow);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  body.tg-app #topActions { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
+  body.model-loading #topActions, body.playback-active #topActions { display:none !important; }
+  #gearBtn, #timeBtn, #recBtn {
+    position:static; width:38px; height:38px; padding:0; border-radius:12px; border:1px solid transparent;
+    background:transparent; box-shadow:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    color:var(--fg); font:inherit; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
     transition:background .15s, border-color .15s, color .15s, transform .1s;
   }
-  #gearBtn:active, #timeBtn:active, #recBtn:active, #exBtn:active { transform:scale(.96); }
-  #gearBtn, #timeBtn, #recBtn { width:42px; border-radius:14px; }
-  #gearBtn { right:max(12px,env(safe-area-inset-right,0px));
-    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top));
-    font-size:17px; font-weight:600; line-height:1; }
-  #gearBtn:hover { border-color:var(--stroke-strong); color:var(--acc); }
-  #gearBtn.on { background:rgba(255,138,61,.14); border-color:rgba(255,138,61,.65); color:var(--acc); }
-  body.tg-app #gearBtn { top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top) + 50px); }
-  #exBtn { left:50%; transform:translateX(-50%);
-    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top));
-    padding:0 16px 0 14px; border-radius:14px; font:inherit; font-size:12.5px; font-weight:600;
-    letter-spacing:.15px; white-space:nowrap; }
-  #exBtn::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--acc);
-    margin-right:8px; box-shadow:0 0 8px rgba(255,138,61,.8); flex:0 0 auto; }
-  #exBtn:hover { border-color:var(--stroke-strong); color:var(--acc); }
-  #exBtn:active { transform:translateX(-50%) scale(.96); background:rgba(255,138,61,.16); }
-  #timeBtn { right:max(12px,env(safe-area-inset-right,0px));
-    top:calc(max(12px,env(safe-area-inset-top,0px)) + 50px + var(--tg-top)); }
-  #timeBtn svg { width:20px; height:20px; display:block; }
+  #gearBtn:active, #timeBtn:active, #recBtn:active, #exBtn:active { transform:scale(.95); }
+  #gearBtn:hover, #timeBtn:hover { background:rgba(255,255,255,.07); }
+  #gearBtn { font-size:16px; font-weight:600; line-height:1; }
+  #gearBtn.on { background:rgba(255,138,61,.15); border-color:rgba(255,138,61,.5); color:var(--acc); }
+  #timeBtn svg { width:19px; height:19px; display:block; }
   #timeBtn .ico-moon { display:none; }
   #timeBtn.night .ico-sun { display:none; }
   #timeBtn.night .ico-moon { display:block; color:#ffe08a; }
-  #timeBtn:hover { border-color:var(--stroke-strong); color:var(--acc); }
-  body.tg-app #timeBtn { top:calc(max(12px,env(safe-area-inset-top,0px)) + 50px + var(--tg-top) + 50px); }
-  #recBtn { right:max(12px,env(safe-area-inset-right,0px));
-    top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px + var(--tg-top)); }
-  body.tg-app #recBtn { top:calc(max(12px,env(safe-area-inset-top,0px)) + 100px + var(--tg-top) + 50px); }
-  #recBtn svg { width:20px; height:20px; }
-  #recBtn:hover { border-color:rgba(255,90,90,.6); }
-  #recBtn.recording { background:rgba(255,59,59,.16); border-color:rgba(255,90,90,.7); animation:pulse 1s infinite; }
+  #recBtn svg { width:19px; height:19px; }
+  #recBtn:hover { background:rgba(255,90,90,.1); }
+  #recBtn.recording { background:rgba(255,59,59,.16); border-color:rgba(255,90,90,.65); animation:pulse 1s infinite; }
   #recBtn.recording svg { animation:blink 1s infinite; }
   @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,59,59,.35); } 50% { box-shadow:0 0 0 7px rgba(255,59,59,0); } }
   @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
   /* Кнопка записи скрыта по умолчанию (включается переключателем в меню записи) */
   #recBtn { display:none; }
   body.showRecBtn #recBtn { display:flex; }
+  #exBtn { position:fixed; z-index:7; left:50%; transform:translateX(-50%);
+    top:calc(max(12px,env(safe-area-inset-top,0px)) + var(--tg-top));
+    height:42px; padding:0 16px 0 14px; border-radius:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--fg); background:var(--glass); border:1px solid var(--stroke);
+    box-shadow:var(--shadow); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    font:inherit; font-size:12.5px; font-weight:600; letter-spacing:.15px; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+    transition:background .15s, border-color .15s, color .15s, transform .1s;
+  }
+  #exBtn::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--acc);
+    margin-right:8px; box-shadow:0 0 8px rgba(255,138,61,.8); flex:0 0 auto; }
+  #exBtn:hover { border-color:var(--stroke-strong); color:var(--acc); }
+  #exBtn:active { transform:translateX(-50%) scale(.96); background:rgba(255,138,61,.16); }
   @media (max-width:380px){
-    #spd{font-size:28px;padding:5px 10px 6px;}
-    #exBtn{padding:0 13px 0 11px;font-size:12px;}
+    #spd{font-size:27px;padding:5px 10px 6px;}
+    #exBtn{padding:0 13px 0 11px;font-size:12px;height:40px;}
+    #topActions{padding:3px;}
+    #gearBtn,#timeBtn,#recBtn{width:35px;height:35px;}
   }
   .win-btns button.on { background:rgba(255,138,61,.14); border-color:rgba(255,138,61,.65); color:var(--acc); }
   /* Переключатель (рамка 9:16 в меню записи): пилюля с бегунком */
@@ -214,40 +216,60 @@
     border:1px solid rgba(255,200,160,.65); box-shadow:0 2px 6px rgba(0,0,0,.4); }
 </style>
 <style id="drivePanelStyle">
-/* Стили нижней панели управления — каждый элемент position:fixed отдельно */
+/* Нижние доки: слева педали + вторичные кнопки, справа поворотники + руль.
+   Внутри общего стеклянного корпуса — меньше визуального шума и цельный вид. */
 #driveCtrl{position:fixed;left:0;right:0;bottom:0;top:0;z-index:8;pointer-events:none}
-#driveCtrl > *{position:fixed;pointer-events:auto}
-.dv-btn{width:48px;height:48px;padding:0;color:var(--fg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,rgba(27,36,49,.74),rgba(11,16,23,.80));border:1px solid var(--stroke);border-radius:15px;
-  box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
+.dv-pod{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;
+  padding:10px;border-radius:24px;background:var(--glass);border:1px solid var(--stroke);
+  box-shadow:var(--shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
+.dv-pod-left{left:max(12px,env(safe-area-inset-left,0px));height:152px;gap:10px;align-items:stretch}
+.dv-pod-right{right:max(12px,env(safe-area-inset-right,0px));width:clamp(160px,44vw,320px);height:152px;
+  flex-direction:column;justify-content:space-between;padding:12px}
+.dv-pedals{display:flex;flex-direction:column;gap:8px}
+.dv-tools{display:flex;flex-direction:column;justify-content:space-between}
+.dv-blinks{display:flex;justify-content:space-between;align-items:center;padding:0 8px}
+.dv-pod .dv-btn,.dv-pod .dv-slider{pointer-events:auto}
+.dv-btn{width:44px;height:44px;padding:0;color:var(--fg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid var(--stroke);border-radius:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
   transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .1s}
-.dv-btn:active{transform:scale(.96)}
-.dv-btn.on,.dv-btn:active{background:linear-gradient(180deg,var(--acc),var(--acc-deep));color:#1a1200;border-color:rgba(255,205,170,.65);box-shadow:0 6px 18px rgba(255,120,30,.28)}
+.dv-btn:active{transform:scale(.95)}
+.dv-btn.on,.dv-btn:active{background:linear-gradient(180deg,var(--acc),var(--acc-deep));color:#1a1200;border-color:rgba(255,205,170,.65);box-shadow:0 4px 14px rgba(255,120,30,.3)}
 .dv-btn.active{background:linear-gradient(180deg,var(--acc),var(--acc-deep));color:#1a1200;border-color:rgba(255,205,170,.65)}
-.dv-btn.dv-xray.on{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.65);color:var(--acc);box-shadow:0 0 0 1px rgba(255,138,61,.12),0 6px 18px rgba(0,0,0,.28)}
+.dv-btn.dv-xray.on{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.6);color:var(--acc);box-shadow:inset 0 0 0 1px rgba(255,138,61,.1)}
 .dv-btn.dv-xray.on:active{background:var(--acc);color:#12141a}
-.dv-btn.dv-view.on{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.65);color:var(--acc);box-shadow:0 0 0 1px rgba(255,138,61,.12),0 6px 18px rgba(0,0,0,.28)}
+.dv-btn.dv-view.on{background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.6);color:var(--acc);box-shadow:inset 0 0 0 1px rgba(255,138,61,.1)}
 .dv-btn.dv-view.on:active{background:var(--acc);color:#12141a}
-/* Педали: чуть крупнее и с мягким градиентом, в одном стиле с ползунком руля */
-.dv-btn.dv-pedal{width:62px;height:62px;border-radius:20px;box-shadow:0 7px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08)}
+/* Педали — главные кнопки в левом доке */
+.dv-btn.dv-pedal{width:62px;height:62px;border-radius:18px;background:linear-gradient(180deg,rgba(35,46,62,.72),rgba(14,20,29,.82));border-color:rgba(255,255,255,.13)}
 .dv-btn.dv-pedal svg{width:27px;height:27px}
 .dv-btn.dv-pedal.on,.dv-btn.dv-pedal:active{background:linear-gradient(180deg,#ff9f58,var(--acc-deep));border-color:rgba(255,205,170,.7);color:#1a1200;box-shadow:0 7px 22px rgba(255,120,30,.35)}
 .dv-zoombtn{font-size:24px;line-height:1;color:var(--fg)}
-.dv-blink{color:var(--fg);width:48px;height:48px;border-radius:50%}
-.dv-blink.active{background:rgba(16,30,22,.82);border-color:rgba(66,255,117,.75);box-shadow:0 0 0 2px rgba(66,255,117,.14),0 6px 18px rgba(0,0,0,.28)}
-.dv-blink.active svg{fill:#42ff75;filter:drop-shadow(0 0 7px rgba(66,255,117,.9));}
+.dv-btn.dv-blink{color:var(--fg);width:44px;height:44px;border-radius:50%}
+.dv-btn.dv-blink.active{background:rgba(16,30,22,.72);border-color:rgba(66,255,117,.75);box-shadow:0 0 0 2px rgba(66,255,117,.12),0 4px 14px rgba(0,0,0,.25)}
+.dv-btn.dv-blink.active svg{fill:#42ff75;filter:drop-shadow(0 0 7px rgba(66,255,117,.9));}
 /* Нажатие не должно мигать чужим оранжевым: фон остаётся тёмным */
-.dv-btn.dv-blink:active{background:linear-gradient(180deg,rgba(27,36,49,.74),rgba(11,16,23,.80));border-color:var(--stroke);transform:scale(.96);}
-.dv-btn svg{width:23px;height:23px;fill:currentColor;}
-.dv-slider-wrap{width:280px;max-width:45vw;height:60px}
+.dv-btn.dv-blink:active{background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border-color:var(--stroke);transform:scale(.95);}
+.dv-btn svg{width:22px;height:22px;fill:currentColor;}
+.dv-slider-wrap{width:100%;height:60px}
 .dv-slider{position:relative;width:100%;height:100%;pointer-events:auto;touch-action:pan-x;cursor:grab;-webkit-tap-highlight-color:transparent;box-sizing:border-box;overflow:hidden;
-  background:linear-gradient(180deg,rgba(25,34,47,.72),rgba(10,15,22,.82));border:1px solid var(--stroke);border-radius:20px;
-  box-shadow:0 8px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.07)}
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--stroke);border-radius:18px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 .dv-slider.dragging{cursor:grabbing;touch-action:none}
-.dv-slider::before{content:'';position:absolute;left:50%;top:22%;bottom:22%;width:2px;background:rgba(255,255,255,.16);border-radius:1px;transform:translateX(-50%)}
+.dv-slider::before{content:'';position:absolute;left:50%;top:22%;bottom:22%;width:2px;background:rgba(255,255,255,.18);border-radius:1px;transform:translateX(-50%)}
 .dv-slider-h{position:absolute;top:50%;left:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:15px;
   background:linear-gradient(180deg,#ffa35f,var(--acc-deep));border:1px solid rgba(255,205,170,.65);
   box-shadow:0 4px 12px rgba(255,120,30,.32),0 2px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+@media (max-width:380px){
+  .dv-pod-left{height:136px;padding:8px;gap:8px}
+  .dv-btn.dv-pedal{width:56px;height:56px;border-radius:16px}
+  .dv-btn.dv-pedal svg{width:24px;height:24px}
+  .dv-pod-left .dv-btn:not(.dv-pedal){width:40px;height:40px;border-radius:13px}
+  .dv-pod-right{height:136px;padding:10px;width:clamp(156px,44vw,320px)}
+  .dv-btn.dv-blink{width:40px;height:40px}
+  .dv-slider-wrap{height:56px}
+  .dv-slider-h{width:42px;height:42px;border-radius:14px}
+}
 #driveCtrl,#driveCtrl *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 body.playback-active #driveCtrl{display:none !important}
 body.playback-active #gearBtn,body.playback-active #recBtn,body.playback-active #exBtn,body.playback-active #timeBtn{display:none !important}
@@ -360,16 +382,16 @@ body.model-loading #view{pointer-events:none;}
   <div class="bar"><i id="loadChipFill"></i></div>
 </div>
 
-<button id="gearBtn" aria-label="Информация" title="Информация">?</button>
-
-<button id="timeBtn" aria-label="Включить ночь" title="День / ночь">
-  <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
-  <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.3 8.3 0 1 0 10.7 10.7z"/></svg>
-</button>
-
-<button id="recBtn" aria-label="Запись реплея" title="Запись реплея">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#ff3b3b"/></svg>
-</button>
+<div id="topActions">
+  <button id="gearBtn" aria-label="Информация" title="Информация">?</button>
+  <button id="timeBtn" aria-label="Включить ночь" title="День / ночь">
+    <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+    <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.3 8.3 0 1 0 10.7 10.7z"/></svg>
+  </button>
+  <button id="recBtn" aria-label="Запись реплея" title="Запись реплея">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#ff3b3b"/></svg>
+  </button>
+</div>
 
 <button id="exBtn" aria-label="Упражнения" title="Упражнения">Упражнения</button>
 
@@ -525,18 +547,28 @@ body.model-loading #view{pointer-events:none;}
 </div>
 
 <div id="driveCtrl">
-  <!-- Левая сторона: педали вперёд/назад вместо ползунка -->
-  <button class="dv-btn dv-pedal" id="dvGas" aria-label="Газ (вперёд)" style="left:max(16px,env(safe-area-inset-left,0px));bottom:calc(90px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 L21 15 L17.5 15 L17.5 19 L6.5 19 L6.5 15 L3 15 Z"/></svg></button>
-  <button class="dv-btn dv-pedal" id="dvBrake" aria-label="Тормоз (назад)" style="left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 L3 9 L6.5 9 L6.5 5 L17.5 5 L17.5 9 L21 9 Z"/></svg></button>
-  <button class="dv-btn dv-view" id="dvView" aria-label="Переключить вид" style="left:calc(92px + env(safe-area-inset-left,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle fill="none" cx="12" cy="12" r="3"/></svg></button>
-  <button class="dv-btn dv-xray" id="dvXray" aria-label="Прозрачность кузова" style="left:calc(92px + env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <!-- Левый док: педали + вторичные действия -->
+  <div class="dv-pod dv-pod-left">
+    <div class="dv-pedals">
+      <button class="dv-btn dv-pedal" id="dvGas" aria-label="Газ (вперёд)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 L21 15 L17.5 15 L17.5 19 L6.5 19 L6.5 15 L3 15 Z"/></svg></button>
+      <button class="dv-btn dv-pedal" id="dvBrake" aria-label="Тормоз (назад)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 L3 9 L6.5 9 L6.5 5 L17.5 5 L17.5 9 L21 9 Z"/></svg></button>
+    </div>
+    <div class="dv-tools">
+      <button class="dv-btn dv-view" id="dvView" aria-label="Переключить вид"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle fill="none" cx="12" cy="12" r="3"/></svg></button>
+      <button class="dv-btn dv-xray" id="dvXray" aria-label="Прозрачность кузова"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>
+  </div>
 
-  <!-- Правая сторона -->
-  <button class="dv-btn dv-blink" id="dvBlinkL" aria-label="Левый поворотник" style="right:calc(76px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));"><svg viewBox="2 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M14 2 L2 12 L14 22 Z"/></svg></button>
-  <button class="dv-btn dv-blink" id="dvBlinkR" aria-label="Правый поворотник" style="right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></button>
-  <div class="dv-slider-wrap" style="right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));">
-    <div class="dv-slider" id="dvSlider" role="slider" aria-label="Руль" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
-      <div class="dv-slider-h" id="dvSliderH"></div>
+  <!-- Правый док: поворотники + руль -->
+  <div class="dv-pod dv-pod-right">
+    <div class="dv-blinks">
+      <button class="dv-btn dv-blink" id="dvBlinkL" aria-label="Левый поворотник"><svg viewBox="2 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M14 2 L2 12 L14 22 Z"/></svg></button>
+      <button class="dv-btn dv-blink" id="dvBlinkR" aria-label="Правый поворотник"><svg viewBox="14 0 24 24" aria-hidden="true"><rect x="14" y="7.5" width="12" height="9" rx="2"/><path d="M26 2 L38 12 L26 22 Z"/></svg></button>
+    </div>
+    <div class="dv-slider-wrap">
+      <div class="dv-slider" id="dvSlider" role="slider" aria-label="Руль" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+        <div class="dv-slider-h" id="dvSliderH"></div>
+      </div>
     </div>
   </div>
 </div>
